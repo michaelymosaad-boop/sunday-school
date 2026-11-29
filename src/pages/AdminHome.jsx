@@ -3,8 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import AdminKids from './AdminKids.jsx';
 import AdminEvents from './AdminEvents.jsx';
 import AdminServants from './AdminServants.jsx';
-import { AttendanceConsole } from './ServantHome.jsx';
-import StaffBoard from '../components/StaffBoard.jsx';
+import AdminMessages from './AdminMessages.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
@@ -40,8 +39,7 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'kids'}   onClick={() => setTab('kids')}>المخدومين والفصول</Tab>
         <Tab active={tab === 'events'} onClick={() => setTab('events')}>الفعاليات</Tab>
         <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
-        <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
-        <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
+        <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
       </nav>
 
       {tab === 'home' && (
@@ -58,12 +56,7 @@ export default function AdminHome({ profile }) {
       {tab === 'kids'   && <AdminKids />}
       {tab === 'events' && <AdminEvents />}
       {tab === 'servants' && <AdminServants />}
-      {tab === 'attendance' && (
-        <div className="mx-auto max-w-md space-y-4">
-          <AttendanceConsole profile={profile} />
-        </div>
-      )}
-      {tab === 'board' && <StaffBoard />}
+      {tab === 'messages' && <AdminMessages />}
     </div>
   );
 }
