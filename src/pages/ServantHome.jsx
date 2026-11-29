@@ -1,10 +1,38 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import StaffBoard from '../components/StaffBoard.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
+  const [section, setSection] = useState('attendance'); // attendance | board
+
+  return (
+    <div className="mx-auto max-w-md space-y-4 p-6">
+      <header className="flex items-center justify-between">
+        <h1 className="text-xl font-extrabold text-indigo-900">أهلاً {profile.display_name}</h1>
+        <button
+          onClick={() => supabase.auth.signOut()}
+          className="rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-700"
+        >
+          خروج
+        </button>
+      </header>
+
+      <nav className="flex gap-2">
+        <Tab active={section === 'attendance'} onClick={() => setSection('attendance')}>تسجيل الحضور</Tab>
+        <Tab active={section === 'board'} onClick={() => setSection('board')}>الترتيب والنقط</Tab>
+      </nav>
+
+      {section === 'attendance' && <AttendanceConsole profile={profile} />}
+      {section === 'board' && <StaffBoard />}
+    </div>
+  );
+}
+
+// كونسول تسجيل الحضور: مشترك بين شاشة الخادم وتاب "تسجيل الحضور" عند الأدمن
+export function AttendanceConsole({ profile }) {
   const [tab, setTab] = useState('camera');
   const [events, setEvents] = useState(null); // null = لسه بيحمّل
   const [selEvent, setSelEvent] = useState('');
@@ -26,17 +54,7 @@ export default function ServantHome({ profile }) {
   const ended = isEnded(event);
 
   return (
-    <div className="mx-auto max-w-md space-y-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-extrabold text-indigo-900">أهلاً {profile.display_name}</h1>
-        <button
-          onClick={() => supabase.auth.signOut()}
-          className="rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-700"
-        >
-          خروج
-        </button>
-      </header>
-
+    <>
       {events === null && <p className="text-center text-slate-500">جاري التحميل...</p>}
 
       {events?.length === 0 && (
@@ -79,7 +97,7 @@ export default function ServantHome({ profile }) {
           {tab === 'summary' && <SummaryTab event={event} profile={profile} ended={ended} />}
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -355,8 +373,7 @@ function SummaryTab({ event, profile, ended }) {
     try {
       const { data, error } = await supabase.rpc('undo_scan', { p_scan_id: scan.id });
       if (error) throw error;
-      if (data?.type === 'not_today') return { ok: false, text: 'الفعالية دي مش النهارده' };
-  if (data?.type === 'closed') throw new Error('الفعالية خلصت — مينفعش تراجع');
+      if (data?.type === 'closed') throw new Error('الفعالية خلصت — مينفعش تراجع');
       setConfirmId(null);
       await load();
     } catch (e) {

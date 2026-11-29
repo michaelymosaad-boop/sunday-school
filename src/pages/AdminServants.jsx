@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 
 // إدارة الخدام: إنشاء حساب + تحديد الفعاليات + تفعيل/إيقاف + مسح
@@ -23,6 +24,11 @@ export default function AdminServants() {
   const [expandedId, setExpandedId] = useState(null);
   // الفعاليات المعدّلة في وضع التعديل
   const [editEvts, setEditEvts] = useState(new Set());
+
+  // استيراد جماعي من إكسل
+  const [importProgress, setImportProgress] = useState('');
+  const [importReport, setImportReport] = useState(null); // { ok: [...], failed: [...] }
+  const fileInputRef = useRef(null);
 
   async function load() {
     const [{ data: sData, error: sErr }, { data: eData, error: eErr }] = await Promise.all([
@@ -139,6 +145,64 @@ export default function AdminServants() {
     });
   }
 
+  // ——— قالب الإكسل: عمودين ثابتين + عمود لكل فعالية مسجلة دلوقتي ———
+  function downloadTemplate() {
+    const headers = ['اسم الخادم', 'كلمة السر', ...events.map((ev) => ev.name)];
+    const ws = XLSX.utils.aoa_to_sheet([headers]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'خدام');
+    XLSX.writeFile(wb, 'قالب_الخدام.xlsx');
+  }
+
+  // ——— استيراد جماعي: صف لكل خادم، وعلامة (أي حاجة غير فاضي) في عمود الفعالية بتسندها له ———
+  async function importFromExcel(file) {
+    setErr(''); setMsg(''); setImportReport(null);
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+      const ok = [];
+      const failed = [];
+      const valid = rows.filter((r) => String(r['اسم الخادم'] ?? '').trim());
+
+      for (let i = 0; i < valid.length; i++) {
+        const row = valid[i];
+        const login = String(row['اسم الخادم'] ?? '').trim();
+        const pass = String(row['كلمة السر'] ?? '').trim();
+        setImportProgress(`بيضيف ${i + 1} من ${valid.length}: ${login}...`);
+
+        if (!pass || pass.length < 8) {
+          failed.push({ name: login, reason: 'كلمة السر ناقصة أو أقل من 8 حروف' });
+          continue;
+        }
+
+        const eventIds = events
+          .filter((ev) => String(row[ev.name] ?? '').trim() && String(row[ev.name]).trim() !== '0')
+          .map((ev) => ev.id);
+
+        try {
+          const { data, error } = await supabase.functions.invoke('create-servant', {
+            body: { login_name: login, display_name: login, password: pass, event_ids: eventIds },
+          });
+          if (error) throw error;
+          if (data?.error) throw new Error(data.error);
+          ok.push(login);
+        } catch (e) {
+          failed.push({ name: login, reason: e.message });
+        }
+      }
+
+      setImportProgress('');
+      setImportReport({ ok, failed });
+      await load();
+    } catch (e) {
+      setImportProgress('');
+      setErr(e.message);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {msg && <p className="rounded-xl bg-emerald-50 p-3 font-semibold text-emerald-700">{msg}</p>}
@@ -146,15 +210,61 @@ export default function AdminServants() {
 
       {/* ——— هيدر + زرار إضافة ——— */}
       <section className="rounded-2xl bg-white p-5 shadow space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-indigo-900">الخدام ({servants.length})</h2>
-          <button
-            onClick={() => setShowForm((v) => !v)}
-            className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white"
-          >
-            {showForm ? 'إلغاء' : '+ خادم جديد'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={downloadTemplate} className="rounded-xl bg-slate-100 px-4 py-2 font-bold text-slate-700">
+              تحميل قالب إكسل
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!!importProgress}
+              className="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white disabled:opacity-50"
+            >
+              استيراد من إكسل
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) importFromExcel(f);
+              }}
+            />
+            <button
+              onClick={() => setShowForm((v) => !v)}
+              className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white"
+            >
+              {showForm ? 'إلغاء' : '+ خادم جديد'}
+            </button>
+          </div>
         </div>
+
+        {importProgress && (
+          <p className="rounded-xl bg-indigo-50 p-3 text-sm font-semibold text-indigo-700">{importProgress}</p>
+        )}
+
+        {importReport && (
+          <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+            <p className="font-bold text-emerald-700">تم إنشاء {importReport.ok.length} خادم بنجاح{importReport.ok.length > 0 ? `: ${importReport.ok.join('، ')}` : ''}</p>
+            {importReport.failed.length > 0 && (
+              <div>
+                <p className="font-bold text-red-600">فشل {importReport.failed.length}:</p>
+                <ul className="list-inside list-disc text-sm text-red-600">
+                  {importReport.failed.map((f, i) => (
+                    <li key={i}>{f.name || `صف ${i + 1}`} — {f.reason}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <button onClick={() => setImportReport(null)} className="text-sm font-semibold text-slate-500 underline">
+              إخفاء
+            </button>
+          </div>
+        )}
 
         {/* ——— فورم الإضافة ——— */}
         {showForm && (
