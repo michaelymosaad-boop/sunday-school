@@ -204,7 +204,7 @@ function ListTab({ eventId }) {
     supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data ?? []));
     supabase
       .from('kids')
-      .select('id,full_name,card_code,short_code,class_id')
+      .select('id,full_name,card_code,short_code,class_id,photo_url')
       .eq('is_active', true)
       .order('full_name')
       .then(({ data }) => setKids(data ?? []));
@@ -274,16 +274,24 @@ function ListTab({ eventId }) {
             <button
               type="button"
               onClick={() => { setSelKid(k); setMsg(null); }}
-              className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-start ${
+              className={`flex w-full items-center gap-2 px-3 py-2 text-start ${
                 selKid?.id === k.id ? 'bg-indigo-50 font-bold text-indigo-800' : 'text-slate-700'
               }`}
             >
-              <span>{k.full_name}</span>
+              <KidAvatar kid={k} size={32} />
+              <span className="min-w-0 flex-1 truncate">{k.full_name}</span>
               <span className="shrink-0 text-xs text-slate-400">{className(k.class_id)}</span>
             </button>
           </li>
         ))}
       </ul>
+
+      {selKid && (
+        <div className="flex items-center gap-2 rounded-xl bg-indigo-50 p-2">
+          <KidAvatar kid={selKid} size={40} />
+          <span className="font-bold text-indigo-900">{selKid.full_name}</span>
+        </div>
+      )}
 
       {msg && (
         <p className={`rounded-xl p-3 text-sm font-semibold ${msg.ok ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
@@ -455,6 +463,21 @@ function Stat({ label, value }) {
       <div className="text-3xl font-extrabold text-indigo-900">{value}</div>
       <div className="text-sm text-slate-500">{label}</div>
     </div>
+  );
+}
+
+// الحجم بالبكسل مباشرة (مش كلاس Tailwind) عشان يتحسب ديناميكيًا من غير مشاكل purge
+function KidAvatar({ kid, size = 32 }) {
+  const px = size;
+  return kid.photo_url ? (
+    <img src={kid.photo_url} alt="" className="shrink-0 rounded-full object-cover" style={{ height: px, width: px }} />
+  ) : (
+    <span
+      className="grid shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700"
+      style={{ height: px, width: px, fontSize: px * 0.4 }}
+    >
+      {kid.full_name?.charAt(0)}
+    </span>
   );
 }
 

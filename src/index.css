@@ -19,3 +19,29 @@ body {
   .kid-card { break-inside: avoid; }
   .no-print { display: none !important; }
 }
+
+/* ——— احتفال صفحة الترتيب (أبطال الخدمة) ——— */
+@keyframes board-pop {
+  0% { transform: translateY(16px) scale(0.9); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.board-pop { animation: board-pop 0.5s ease-out both; }
+
+@keyframes sparkle-spin {
+  0%, 100% { transform: rotate(-12deg) scale(1); }
+  50% { transform: rotate(14deg) scale(1.2); }
+}
+.sparkle { display: inline-block; animation: sparkle-spin 1.6s ease-in-out infinite; }
+
+@keyframes float-up {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-130px) scale(1.1); opacity: 0; }
+}
+.floating-star { position: absolute; bottom: 0; animation: float-up linear infinite; }
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in-up { animation: fade-in-up 0.6s ease-out both; }

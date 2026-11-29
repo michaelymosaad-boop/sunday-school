@@ -53,17 +53,24 @@ export default function AdminKids() {
   const [confirmDeleteKidId, setConfirmDeleteKidId] = useState(null);
 
   const [selected, setSelected] = useState(() => new Set());
+  const [points, setPoints] = useState({}); // kid_id -> مجموع النقط
+  const [view, setView] = useState('manage'); // manage | roster
   const [downloadProgress, setDownloadProgress] = useState('');
 
   async function load() {
     const [c, k] = await Promise.all([
       supabase.from('classes').select('id,name').order('name'),
-      supabase.from('kids').select('id,full_name,card_code,short_code,class_id').order('full_name'),
+      supabase.from('kids').select('id,full_name,card_code,short_code,class_id,photo_url').order('full_name'),
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
     setClasses(c.data);
     setKids(k.data);
+
+    const { data: board } = await supabase.from('public_leaderboard').select('kid_id,total_points');
+    const map = {};
+    (board ?? []).forEach((r) => { map[r.kid_id] = r.total_points; });
+    setPoints(map);
   }
 
   useEffect(() => {
@@ -407,6 +414,21 @@ export default function AdminKids() {
 
       {/* قائمة المخدومين */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setView('manage')}
+            className={`rounded-xl px-4 py-2 text-sm font-bold ${view === 'manage' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'}`}
+          >
+            إدارة وطباعة الكروت
+          </button>
+          <button
+            onClick={() => setView('roster')}
+            className={`rounded-xl px-4 py-2 text-sm font-bold ${view === 'roster' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'}`}
+          >
+            بيانات المخدومين ونقطهم
+          </button>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-indigo-900">المخدومين ({visibleKids.length})</h2>
           <div className="flex gap-2">
@@ -423,13 +445,19 @@ export default function AdminKids() {
                 </option>
               ))}
             </select>
-            <button onClick={() => window.print()} className="no-print rounded-xl bg-slate-200 px-4 py-2 font-semibold">
-              طباعة الكروت
-            </button>
+            {view === 'manage' && (
+              <button onClick={() => window.print()} className="no-print rounded-xl bg-slate-200 px-4 py-2 font-semibold">
+                طباعة الكروت
+              </button>
+            )}
           </div>
         </div>
 
-        {visibleKids.length > 0 && (
+        {view === 'roster' && (
+          <RosterGrid kids={visibleKids} classes={classes} points={points} qrs={qrs} className={className} />
+        )}
+
+        {view === 'manage' && visibleKids.length > 0 && (
           <div className="no-print flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 p-3">
             <label className="flex cursor-pointer items-center gap-2 font-semibold text-indigo-900">
               <input
@@ -467,6 +495,7 @@ export default function AdminKids() {
           </div>
         )}
 
+        {view === 'manage' && (
         <div className="print-area grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {visibleKids.map((k) =>
             editingKidId === k.id ? (
@@ -555,8 +584,37 @@ export default function AdminKids() {
             )
           )}
         </div>
+        )}
         {visibleKids.length === 0 && <p className="text-slate-500">مفيش مخدومين لسه.</p>}
       </section>
+    </div>
+  );
+}
+
+/* ——— بيانات المخدومين ونقطهم: صورته الحقيقية + اسمه + فصله + مجموع نقطه + QR الكارت ——— */
+function RosterGrid({ kids, classes, points, qrs, className }) {
+  if (kids.length === 0) {
+    return <p className="text-slate-500">مفيش مخدومين لسه.</p>;
+  }
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+      {kids.map((k) => (
+        <div key={k.id} className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 p-3 text-center">
+          {k.photo_url ? (
+            <img src={k.photo_url} alt={k.full_name} className="h-16 w-16 rounded-full object-cover" />
+          ) : (
+            <div className="grid h-16 w-16 place-items-center rounded-full bg-indigo-100 text-xl font-extrabold text-indigo-700">
+              {k.full_name.charAt(0)}
+            </div>
+          )}
+          <div className="font-bold text-slate-800">{k.full_name}</div>
+          <div className="text-xs text-slate-500">{className(k.class_id)}</div>
+          <div className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+            {points[k.id] ?? 0} نقطة
+          </div>
+          {qrs[k.id] && <img src={qrs[k.id]} alt="" className="mt-1 h-16 w-16" />}
+        </div>
+      ))}
     </div>
   );
 }
