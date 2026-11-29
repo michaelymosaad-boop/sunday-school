@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase.js';
 import AdminKids from './AdminKids.jsx';
 import AdminEvents from './AdminEvents.jsx';
 import AdminServants from './AdminServants.jsx';
+import { AttendanceConsole } from './ServantHome.jsx';
+import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
 
 export default function AdminHome({ profile }) {
@@ -35,10 +37,12 @@ export default function AdminHome({ profile }) {
       </header>
 
       <nav className="no-print flex flex-wrap gap-2">
-        <Tab active={tab === 'home'}   onClick={() => setTab('home')}>الرئيسية</Tab>
-        <Tab active={tab === 'kids'}   onClick={() => setTab('kids')}>المخدومين والفصول</Tab>
+        <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>
+        <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين والفصول</Tab>
         <Tab active={tab === 'events'} onClick={() => setTab('events')}>الفعاليات</Tab>
         <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
+        <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
+        <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
       </nav>
 
@@ -47,15 +51,21 @@ export default function AdminHome({ profile }) {
           <p className="text-slate-600">أهلاً {profile.display_name}. الاتصال بقاعدة البيانات شغّال.</p>
           <div className="grid grid-cols-3 gap-4">
             <Stat label="المخدومين" value={counts.kids} />
-            <Stat label="الفصول"    value={counts.classes} />
+            <Stat label="الفصول" value={counts.classes} />
             <Stat label="الفعاليات" value={counts.events} />
           </div>
         </>
       )}
 
-      {tab === 'kids'   && <AdminKids />}
+      {tab === 'kids' && <AdminKids />}
       {tab === 'events' && <AdminEvents />}
       {tab === 'servants' && <AdminServants />}
+      {tab === 'attendance' && (
+        <div className="mx-auto max-w-md space-y-4">
+          <AttendanceConsole profile={profile} />
+        </div>
+      )}
+      {tab === 'board' && <StaffBoard />}
       {tab === 'messages' && <AdminMessages />}
     </div>
   );
@@ -65,7 +75,7 @@ function Tab({ active, onClick, children }) {
   return (
     <button
       onClick={onClick}
-      className={`rounded-xl px-4 py-2 font-bold ${active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-700 shadow'}`}
+      className={'rounded-xl px-4 py-2 font-bold ' + (active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-700 shadow')}
     >
       {children}
     </button>
