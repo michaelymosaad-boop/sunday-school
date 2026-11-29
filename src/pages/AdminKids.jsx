@@ -10,7 +10,7 @@ const COL = {
   card: 'رابط الكارت',
   photo: 'رابط الصورة',
   birth: 'تاريخ الميلاد',
-  phone: 'رقم التليفون',
+  phone: 'رقم واتساب ولي الأمر',
 };
 
 // توحيد كتابة العربي (ة/ه، ى/ي، أ/ا) والمسافات، عشان "الصوره" و"الصورة" يبقوا نفس العمود
@@ -277,12 +277,13 @@ export default function AdminKids() {
           cardUrl: readCol(r, COL.card),
           photoUrl: readCol(r, COL.photo),
           birth: readCol(r, COL.birth),
-          phone: readCol(r, COL.phone),
+          phone: readCol(r, COL.phone) || readCol(r, 'رقم التليفون'),
+          phoneColumnPresent: Object.keys(r).some((key) => [norm(COL.phone), norm('رقم التليفون'), norm('رقم واتساب')].includes(norm(key))),
         }))
         .filter((r) => r.name || r.cls || r.cardUrl);
       if (!rows.length) throw new Error('الملف فاضي أو أسماء الأعمدة غلط');
 
-      const total = { added: 0, skipped: [], errors: [], warnings: [] };
+      const total = { added: 0, updated: 0, skipped: [], errors: [], warnings: [] };
       for (let i = 0; i < rows.length; i += 10) {
         setMsg(`بيتم الاستيراد... ${Math.min(i + 10, rows.length)} من ${rows.length}`);
         const { data, error } = await supabase.functions.invoke('import-kids', {
@@ -290,12 +291,13 @@ export default function AdminKids() {
         });
         if (error) throw error;
         total.added += data.added;
+        total.updated += data.updated ?? 0;
         total.skipped.push(...data.skipped);
         total.errors.push(...data.errors);
         total.warnings.push(...(data.warnings ?? []));
       }
 
-      setMsg(`تم إضافة ${total.added} مخدوم. اتجاهل ${total.skipped.length}.`);
+      setMsg(`تم إضافة ${total.added} مخدوم وتحديث بيانات ${total.updated} موجودين. تم تجاهل ${total.skipped.length}.`);
       const problems = [...total.errors, ...total.warnings];
       if (problems.length) setErr(`ملاحظات (${problems.length}):\n` + problems.join('\n'));
       await load();
@@ -396,7 +398,7 @@ export default function AdminKids() {
           لازم: <b>{COL.name}</b> و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
           اختياري: <b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
           الكود منه، ولو مفيش سيبه فاضي وهنولّد كود جديد للمخدوم تلقائي. واختياري كمان: <b>{COL.birth}</b> و<b>{COL.phone}</b>.
-          الملفات في Drive لازم تكون Anyone with the link.
+          العمود الأخير: <b>{COL.phone}</b> (والملفات القديمة تقبل «رقم التليفون»). اتركه فارغًا لمسح الرقم عند تحديث البيانات. الملفات في Drive لازم تكون Anyone with the link.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={downloadTemplate} className="rounded-xl bg-slate-200 px-4 py-2 font-semibold">
