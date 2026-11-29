@@ -13,6 +13,7 @@ export default function KidPublic({ code }) {
   const [data, setData] = useState(null);
   const [board, setBoard] = useState([]);
   const [starLevels, setStarLevels] = useState(DEFAULT_STAR_LEVELS);
+  const [allEvents, setAllEvents] = useState([]);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState('me');
 
@@ -20,13 +21,14 @@ export default function KidPublic({ code }) {
     let cancelled = false;
     (async () => {
       try {
-        const [{ data: d, error }, { data: b, error: bErr }, { data: cs }] = await Promise.all([
+        const [{ data: d, error }, { data: b, error: bErr }, { data: cs }, { data: evs }] = await Promise.all([
           supabase.rpc('kid_lookup', { p_code: code }),
           supabase
             .from('public_leaderboard')
             .select('kid_id,full_name,photo_url,class_name,total_points')
             .order('total_points', { ascending: false }),
           supabase.from('church_settings').select('star_levels').eq('id', 1).maybeSingle(),
+          supabase.from('events').select('name').eq('is_active', true).order('name'),
         ]);
         if (error) throw error;
         if (bErr) throw bErr;
@@ -34,6 +36,7 @@ export default function KidPublic({ code }) {
           setData(d);
           setBoard(b ?? []);
           setStarLevels(Array.isArray(cs?.star_levels) && cs.star_levels.length ? cs.star_levels : DEFAULT_STAR_LEVELS);
+          setAllEvents((evs ?? []).map((e) => e.name));
         }
       } catch (e) {
         console.error(e);
@@ -77,7 +80,7 @@ export default function KidPublic({ code }) {
       <div className="flex-1 space-y-4 overflow-y-auto pb-24 pt-4">
         {tab === 'me' && <MeTab data={data} />}
         {tab === 'board' && <BoardTab data={data} board={board} />}
-        {tab === 'points' && <PointsTab data={data} starLevels={starLevels} />}
+        {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </div>
       <BottomNav tab={tab} setTab={setTab} />
     </Shell>
@@ -309,7 +312,7 @@ function monthKey(d = new Date()) {
   return `${cairo.getFullYear()}-${String(cairo.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function PointsTab({ data, starLevels }) {
+function PointsTab({ data, starLevels, allEvents }) {
   const [month, setMonth] = useState(monthKey());
   const [year, m] = month.split('-').map(Number);
 
@@ -317,7 +320,7 @@ function PointsTab({ data, starLevels }) {
   const maxStars = Math.max(1, ...starLevels.map((l) => l.stars ?? 0));
 
   const scansThisMonth = data.scans.filter((s) => s.date?.slice(0, 7) === month);
-  const rows = [...new Set(data.scans.map((s) => s.event))].sort();
+  const rows = [...new Set([...allEvents, ...data.scans.map((s) => s.event)])].sort();
 
   function cellFor(event, week) {
     return scansThisMonth.find((s) => s.event === event && weekOfMonth(Number(s.date.slice(8, 10))) === week);
@@ -369,11 +372,15 @@ function PointsTab({ data, starLevels }) {
                       const stars = scan ? starLevels[scan.position - 1]?.stars ?? 0 : 0;
                       return (
                         <td key={week} className="p-1">
-                          <span className="inline-flex" title={scan ? POSITION_LABEL[scan.position] ?? '' : 'غياب'}>
-                            {Array.from({ length: maxStars }, (_, j) => (
-                              <span key={j} className={j < stars ? 'text-amber-400' : 'text-slate-200'}>★</span>
-                            ))}
-                          </span>
+                          {scan ? (
+                            <span className="inline-flex" title={POSITION_LABEL[scan.position] ?? ''}>
+                              {Array.from({ length: maxStars }, (_, j) => (
+                                <span key={j} className={j < stars ? 'text-amber-400' : 'text-slate-200'}>★</span>
+                              ))}
+                            </span>
+                          ) : (
+                            <span className="text-red-400" title="لا توجد مشاركة">✗</span>
+                          )}
                         </td>
                       );
                     })}
@@ -382,6 +389,12 @@ function PointsTab({ data, starLevels }) {
               </tbody>
             </table>
           </div>
+        )}
+
+        {rows.length > 0 && (
+          <p className="rounded-xl bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
+            <span className="text-red-400">✗</span> لا توجد مشاركة — نتمنى وجودك معانا 🤍
+          </p>
         )}
       </section>
 
