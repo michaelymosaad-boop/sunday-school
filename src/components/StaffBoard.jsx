@@ -88,7 +88,7 @@ function StaffTab({ active, onClick, disabled, children }) {
       onClick={onClick}
       disabled={disabled}
       className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 ${
-        active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600 shadow-sm'
+        active ? 'bg-brand-700 text-white' : 'bg-white text-slate-600 shadow-sm'
       }`}
     >
       {children}

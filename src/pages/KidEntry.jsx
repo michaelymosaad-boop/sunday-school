@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import ChurchBranding from '../components/ChurchBranding.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -42,7 +43,7 @@ export default function KidEntry({ onStaff }) {
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 text-center shadow">
-        <h1 className="text-xl font-extrabold text-indigo-900">مدارس الأحد</h1>
+        <ChurchBranding slot="login" fallback={<h1 className="text-xl font-extrabold text-brand-900">مدارس الأحد</h1>} />
 
         {scanning ? (
           <Suspense fallback={<p className="text-slate-500">جاري فتح الكاميرا...</p>}>
@@ -76,7 +77,7 @@ export default function KidEntry({ onStaff }) {
                 autoComplete="off"
               />
               {err && <p className="text-sm font-semibold text-red-600">{err}</p>}
-              <button className="w-full rounded-xl bg-indigo-700 py-3 font-bold text-white">دخول</button>
+              <button className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white">دخول</button>
             </form>
 
             {/* زرار الخدام/الأدمن — واضح بس مش بارز عشان ما يتضايقش المخدومين */}
@@ -129,7 +130,7 @@ function StaffLogin({ onCancel, onDone }) {
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-xl font-extrabold text-indigo-900 text-center">دخول الخدام والأدمن</h1>
+        <h1 className="text-xl font-extrabold text-brand-900 text-center">دخول الخدام والأدمن</h1>
 
         <form onSubmit={submit} className="space-y-3">
           <input
@@ -154,7 +155,7 @@ function StaffLogin({ onCancel, onDone }) {
           />
           {err && <p className="text-sm font-semibold text-red-600 text-center">{err}</p>}
           <button
-            className="w-full rounded-xl bg-indigo-700 py-3 font-bold text-white disabled:opacity-50"
+            className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-50"
             disabled={loading}
           >
             {loading ? '...' : 'دخول'}

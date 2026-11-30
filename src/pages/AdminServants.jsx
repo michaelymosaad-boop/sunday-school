@@ -211,7 +211,7 @@ export default function AdminServants() {
       {/* ——— هيدر + زرار إضافة ——— */}
       <section className="rounded-2xl bg-white p-5 shadow space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-indigo-900">الخدام ({servants.length})</h2>
+          <h2 className="text-lg font-extrabold text-brand-900">الخدام ({servants.length})</h2>
           <div className="flex flex-wrap gap-2">
             <button onClick={downloadTemplate} className="rounded-xl bg-slate-100 px-4 py-2 font-bold text-slate-700">
               تحميل قالب إكسل
@@ -236,7 +236,7 @@ export default function AdminServants() {
             />
             <button
               onClick={() => setShowForm((v) => !v)}
-              className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white"
+              className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white"
             >
               {showForm ? 'إلغاء' : '+ خادم جديد'}
             </button>
@@ -244,7 +244,7 @@ export default function AdminServants() {
         </div>
 
         {importProgress && (
-          <p className="rounded-xl bg-indigo-50 p-3 text-sm font-semibold text-indigo-700">{importProgress}</p>
+          <p className="rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-700">{importProgress}</p>
         )}
 
         {importReport && (
@@ -268,8 +268,8 @@ export default function AdminServants() {
 
         {/* ——— فورم الإضافة ——— */}
         {showForm && (
-          <form onSubmit={addServant} autoComplete="off" className="space-y-4 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
-            <h3 className="font-bold text-indigo-800">خادم جديد</h3>
+          <form onSubmit={addServant} autoComplete="off" className="space-y-4 rounded-xl border border-brand-100 bg-brand-50 p-4">
+            <h3 className="font-bold text-brand-800">خادم جديد</h3>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
@@ -310,7 +310,7 @@ export default function AdminServants() {
                     <label key={ev.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-white p-3">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded accent-indigo-700"
+                        className="h-4 w-4 rounded accent-brand-700"
                         checked={selectedEvts.has(ev.id)}
                         onChange={() => toggleEvt(ev.id, setSelectedEvts)}
                       />
@@ -326,7 +326,7 @@ export default function AdminServants() {
 
             <button
               disabled={busy}
-              className="w-full rounded-xl bg-indigo-700 py-2 font-bold text-white disabled:opacity-50"
+              className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50"
             >
               {busy ? '...' : 'إنشاء الحساب'}
             </button>
@@ -349,7 +349,7 @@ export default function AdminServants() {
           <section
             key={s.id}
             className={`rounded-2xl bg-white p-5 shadow space-y-3 border-r-4 ${
-              s.is_active ? 'border-indigo-400' : 'border-slate-300'
+              s.is_active ? 'border-brand-400' : 'border-slate-300'
             }`}
           >
             {/* هيدر الخادم */}
@@ -360,7 +360,7 @@ export default function AdminServants() {
                   اسم الدخول:{' '}
                   <span className="font-mono text-slate-700">{s.login_name}</span>
                   {' · '}
-                  <span className={s.is_active ? 'font-semibold text-indigo-600' : 'text-slate-400'}>
+                  <span className={s.is_active ? 'font-semibold text-brand-600' : 'text-slate-400'}>
                     {s.is_active ? '🟢 نشط' : '⚪ موقوف'}
                   </span>
                 </p>
@@ -371,7 +371,7 @@ export default function AdminServants() {
                     <span className="text-xs text-slate-400">مش مسند له فعاليات</span>
                   ) : (
                     assignedNames.map((n) => (
-                      <span key={n} className="rounded-lg bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                      <span key={n} className="rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
                         {n}
                       </span>
                     ))
@@ -392,7 +392,7 @@ export default function AdminServants() {
                   onClick={() => toggleActive(s)}
                   disabled={busy}
                   className={`rounded-xl px-3 py-1.5 text-sm font-bold disabled:opacity-50 ${
-                    s.is_active ? 'bg-slate-200 text-slate-700' : 'bg-indigo-600 text-white'
+                    s.is_active ? 'bg-slate-200 text-slate-700' : 'bg-brand-600 text-white'
                   }`}
                 >
                   {s.is_active ? 'إيقاف' : 'تفعيل'}
@@ -434,7 +434,7 @@ export default function AdminServants() {
                     <label key={ev.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-white p-3">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded accent-indigo-700"
+                        className="h-4 w-4 rounded accent-brand-700"
                         checked={editEvts.has(ev.id)}
                         onChange={() => toggleEvt(ev.id, setEditEvts)}
                       />
@@ -448,7 +448,7 @@ export default function AdminServants() {
                 <button
                   onClick={() => saveEventAssignments(s)}
                   disabled={busy}
-                  className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+                  className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
                 >
                   {busy ? '...' : 'حفظ'}
                 </button>

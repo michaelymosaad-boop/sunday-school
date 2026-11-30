@@ -102,7 +102,7 @@ function BottomNav({ tab, setTab }) {
           key={it.id}
           onClick={() => setTab(it.id)}
           className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-bold ${
-            tab === it.id ? 'text-indigo-700' : 'text-slate-400'
+            tab === it.id ? 'text-brand-700' : 'text-slate-400'
           }`}
         >
           <span className="text-lg">{it.icon}</span>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase, loadProfile } from './lib/supabase.js';
+import { loadAndApplyTheme } from './lib/theme.js';
 import ChangePassword from './pages/ChangePassword.jsx';
 import KidPublic from './pages/KidPublic.jsx';
 import KidEntry from './pages/KidEntry.jsx';
@@ -29,6 +30,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    loadAndApplyTheme();
     refresh();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) setProfile(null);

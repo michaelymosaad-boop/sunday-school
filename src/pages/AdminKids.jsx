@@ -323,7 +323,7 @@ export default function AdminKids() {
 
       {/* الفصول */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-indigo-900">الفصول ({classes.length})</h2>
+        <h2 className="text-lg font-extrabold text-brand-900">الفصول ({classes.length})</h2>
         <form onSubmit={addClass} className="flex gap-2">
           <input
             className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
@@ -331,7 +331,7 @@ export default function AdminKids() {
             value={newClass}
             onChange={(e) => setNewClass(e.target.value)}
           />
-          <button disabled={busy} className="rounded-xl bg-indigo-700 px-4 font-bold text-white disabled:opacity-60">
+          <button disabled={busy} className="rounded-xl bg-brand-700 px-4 font-bold text-white disabled:opacity-60">
             إضافة فصل
           </button>
         </form>
@@ -365,7 +365,7 @@ export default function AdminKids() {
 
       {/* إضافة يدوية */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-indigo-900">إضافة مخدوم يدوي</h2>
+        <h2 className="text-lg font-extrabold text-brand-900">إضافة مخدوم يدوي</h2>
         <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input
             className="rounded-xl border border-slate-300 px-3 py-2"
@@ -385,7 +385,7 @@ export default function AdminKids() {
               </option>
             ))}
           </select>
-          <button disabled={busy} className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white disabled:opacity-60">
+          <button disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-60">
             إضافة
           </button>
         </form>
@@ -393,7 +393,7 @@ export default function AdminKids() {
 
       {/* استيراد من Excel */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-indigo-900">استيراد من Excel</h2>
+        <h2 className="text-lg font-extrabold text-brand-900">استيراد من Excel</h2>
         <p className="text-sm text-slate-500">
           لازم: <b>{COL.name}</b> و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
           اختياري: <b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
@@ -419,20 +419,20 @@ export default function AdminKids() {
         <div className="no-print flex flex-wrap items-center gap-2">
           <button
             onClick={() => setView('manage')}
-            className={`rounded-xl px-4 py-2 text-sm font-bold ${view === 'manage' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'}`}
+            className={`rounded-xl px-4 py-2 text-sm font-bold ${view === 'manage' ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600'}`}
           >
             إدارة وطباعة الكروت
           </button>
           <button
             onClick={() => setView('roster')}
-            className={`rounded-xl px-4 py-2 text-sm font-bold ${view === 'roster' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'}`}
+            className={`rounded-xl px-4 py-2 text-sm font-bold ${view === 'roster' ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600'}`}
           >
             بيانات المخدومين ونقطهم
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-indigo-900">المخدومين ({visibleKids.length})</h2>
+          <h2 className="text-lg font-extrabold text-brand-900">المخدومين ({visibleKids.length})</h2>
           <div className="flex gap-2">
             <select
               className="rounded-xl border border-slate-300 px-3 py-2"
@@ -460,11 +460,11 @@ export default function AdminKids() {
         )}
 
         {view === 'manage' && visibleKids.length > 0 && (
-          <div className="no-print flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 p-3">
-            <label className="flex cursor-pointer items-center gap-2 font-semibold text-indigo-900">
+          <div className="no-print flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3">
+            <label className="flex cursor-pointer items-center gap-2 font-semibold text-brand-900">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-indigo-700"
+                className="h-4 w-4 accent-brand-700"
                 checked={allSelected}
                 onChange={toggleAll}
               />
@@ -477,20 +477,20 @@ export default function AdminKids() {
               <button
                 onClick={downloadImages}
                 disabled={busy || selectedKids.length === 0}
-                className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
                 تحميل كصور
               </button>
               <button
                 onClick={downloadZip}
                 disabled={busy || selectedKids.length === 0}
-                className="rounded-xl border border-indigo-700 bg-white px-4 py-2 text-sm font-bold text-indigo-700 disabled:opacity-50"
+                className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50"
               >
                 تحميل ملف مضغوط
               </button>
             </div>
             {downloadProgress && (
-              <p className="w-full text-sm font-semibold text-indigo-700" aria-live="polite">
+              <p className="w-full text-sm font-semibold text-brand-700" aria-live="polite">
                 {downloadProgress}
               </p>
             )}
@@ -504,7 +504,7 @@ export default function AdminKids() {
               <form
                 key={k.id}
                 onSubmit={saveKid}
-                className="no-print flex flex-col gap-2 rounded-xl border border-indigo-300 bg-indigo-50 p-3"
+                className="no-print flex flex-col gap-2 rounded-xl border border-brand-300 bg-brand-50 p-3"
               >
                 <input
                   className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
@@ -524,7 +524,7 @@ export default function AdminKids() {
                   ))}
                 </select>
                 <div className="flex gap-2">
-                  <button disabled={busy} className="flex-1 rounded-lg bg-indigo-700 py-1.5 text-sm font-bold text-white">
+                  <button disabled={busy} className="flex-1 rounded-lg bg-brand-700 py-1.5 text-sm font-bold text-white">
                     حفظ
                   </button>
                   <button
@@ -540,12 +540,12 @@ export default function AdminKids() {
               <div
                 key={k.id}
                 className={`kid-card relative flex flex-col items-center rounded-xl border p-3 text-center ${
-                  selected.has(k.id) ? 'border-indigo-500 ring-2 ring-indigo-200 print:border-slate-200 print:ring-0' : 'border-slate-200'
+                  selected.has(k.id) ? 'border-brand-500 ring-2 ring-brand-200 print:border-slate-200 print:ring-0' : 'border-slate-200'
                 }`}
               >
                 <input
                   type="checkbox"
-                  className="no-print absolute end-2 top-2 h-4 w-4 cursor-pointer accent-indigo-700"
+                  className="no-print absolute end-2 top-2 h-4 w-4 cursor-pointer accent-brand-700"
                   checked={selected.has(k.id)}
                   onChange={() => toggleKid(k.id)}
                   aria-label={`اختيار ${k.full_name}`}
@@ -573,7 +573,7 @@ export default function AdminKids() {
                     </>
                   ) : (
                     <>
-                      <button onClick={() => startEditKid(k)} className="text-xs font-semibold text-indigo-700">
+                      <button onClick={() => startEditKid(k)} className="text-xs font-semibold text-brand-700">
                         تعديل
                       </button>
                       <button onClick={() => setConfirmDeleteKidId(k.id)} className="text-xs font-semibold text-red-600">
@@ -605,13 +605,13 @@ function RosterGrid({ kids, classes, points, qrs, className }) {
           {k.photo_url ? (
             <img src={k.photo_url} alt={k.full_name} className="h-16 w-16 rounded-full object-cover" />
           ) : (
-            <div className="grid h-16 w-16 place-items-center rounded-full bg-indigo-100 text-xl font-extrabold text-indigo-700">
+            <div className="grid h-16 w-16 place-items-center rounded-full bg-brand-100 text-xl font-extrabold text-brand-700">
               {k.full_name.charAt(0)}
             </div>
           )}
           <div className="font-bold text-slate-800">{k.full_name}</div>
           <div className="text-xs text-slate-500">{className(k.class_id)}</div>
-          <div className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+          <div className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700">
             {points[k.id] ?? 0} نقطة
           </div>
           {qrs[k.id] && <img src={qrs[k.id]} alt="" className="mt-1 h-16 w-16" />}

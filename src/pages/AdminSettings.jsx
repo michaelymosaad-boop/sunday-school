@@ -1,0 +1,254 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase.js';
+import { applyBrandColor, generateShades, DEFAULT_BRAND_COLOR } from '../lib/theme.js';
+
+const SLOTS = [
+  { id: 'login', label: 'شاشة الدخول' },
+  { id: 'board', label: 'شاشة الترتيب' },
+];
+
+export default function AdminSettings() {
+  const [loaded, setLoaded] = useState(false);
+  const [err, setErr] = useState('');
+  const [saved, setSaved] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [churchName, setChurchName] = useState('');
+  const [serviceName, setServiceName] = useState('');
+  const [message, setMessage] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [color, setColor] = useState(DEFAULT_BRAND_COLOR);
+  const [showOn, setShowOn] = useState([]);
+
+  const [verses, setVerses] = useState([]);
+  const [newVerseText, setNewVerseText] = useState('');
+  const [newVerseRef, setNewVerseRef] = useState('');
+  const [savingVerse, setSavingVerse] = useState(false);
+
+  async function load() {
+    const [{ data: cs }, { data: vs }] = await Promise.all([
+      supabase.from('church_settings').select('church_name,service_name,message,logo_url,theme').eq('id', 1).maybeSingle(),
+      supabase.from('verses').select('id,text,reference,sort_order').order('sort_order', { ascending: true }),
+    ]);
+    if (cs) {
+      setChurchName(cs.church_name ?? '');
+      setServiceName(cs.service_name ?? '');
+      setMessage(cs.message ?? '');
+      setLogoUrl(cs.logo_url ?? '');
+      setColor(cs.theme?.color || DEFAULT_BRAND_COLOR);
+      setShowOn(Array.isArray(cs.theme?.showOn) ? cs.theme.showOn : []);
+    }
+    setVerses(vs ?? []);
+    setLoaded(true);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  function toggleSlot(id) {
+    setShowOn((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  // معاينة حية: اللون بيتطبّق على الموقع كله وإنت لسه بتختار، قبل ما تحفظ
+  function previewColor(hex) {
+    setColor(hex);
+    applyBrandColor(hex);
+  }
+
+  async function save() {
+    setErr('');
+    setSaved('');
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('church_settings')
+        .update({
+          church_name: churchName.trim(),
+          service_name: serviceName.trim(),
+          message: message.trim(),
+          logo_url: logoUrl.trim() || null,
+          theme: { color, showOn },
+        })
+        .eq('id', 1);
+      if (error) throw error;
+      setSaved('اتحفظ ✅');
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function addVerse(e) {
+    e.preventDefault();
+    if (!newVerseText.trim()) return;
+    setSavingVerse(true);
+    setErr('');
+    try {
+      const nextOrder = verses.length ? Math.max(...verses.map((v) => v.sort_order ?? 0)) + 1 : 1;
+      const { error } = await supabase.from('verses').insert({
+        text: newVerseText.trim(),
+        reference: newVerseRef.trim() || null,
+        sort_order: nextOrder,
+      });
+      if (error) throw error;
+      setNewVerseText('');
+      setNewVerseRef('');
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setSavingVerse(false);
+    }
+  }
+
+  async function deleteVerse(id) {
+    if (!window.confirm('متأكد إنك عايز تمسح الآية دي؟')) return;
+    const { error } = await supabase.from('verses').delete().eq('id', id);
+    if (error) setErr(error.message);
+    else setVerses((prev) => prev.filter((v) => v.id !== id));
+  }
+
+  if (!loaded) return <p className="text-center text-slate-500">جاري التحميل...</p>;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+
+      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+        <h2 className="font-extrabold text-brand-900">الهوية الكنسية</h2>
+        <Field label="اسم الكنيسة">
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            value={churchName}
+            onChange={(e) => setChurchName(e.target.value)}
+            placeholder="مثال: كنيسة ..."
+          />
+        </Field>
+        <Field label="اسم الخدمة">
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            value={serviceName}
+            onChange={(e) => setServiceName(e.target.value)}
+            placeholder="مثال: مدارس الأحد"
+          />
+        </Field>
+        <Field label="رسالة ترحيبية (اختياري)">
+          <textarea
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            rows={2}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        </Field>
+        <Field label="رابط شعار الكنيسة (صورة)">
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            dir="ltr"
+            value={logoUrl}
+            onChange={(e) => setLogoUrl(e.target.value)}
+            placeholder="https://..."
+          />
+        </Field>
+        {logoUrl && <img src={logoUrl} alt="" className="h-16 w-16 rounded-full object-cover shadow" />}
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+        <h2 className="font-extrabold text-brand-900">فين تظهر الهوية؟</h2>
+        <p className="text-sm text-slate-500">لو اسم الكنيسة والشعار فاضيين، مفيش حاجة هتتعرض برضه حتى لو فعّلت المكان.</p>
+        <div className="flex flex-wrap gap-3">
+          {SLOTS.map((s) => (
+            <label key={s.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+              <input type="checkbox" checked={showOn.includes(s.id)} onChange={() => toggleSlot(s.id)} />
+              {s.label}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+        <h2 className="font-extrabold text-brand-900">ألوان الموقع</h2>
+        <p className="text-sm text-slate-500">
+          اختار لون واحد بس، وهيتولّد منه كل تدرجات الألوان في الموقع كله (الأزرار، العناوين، التبويبات، الكروت...) تلقائي —
+          تحكّم كامل في شكل الموقع من غير ما نلمس كود.
+        </p>
+        <div className="flex items-center gap-3">
+          <input
+            type="color"
+            value={color}
+            onChange={(e) => previewColor(e.target.value)}
+            className="h-12 w-20 cursor-pointer rounded-lg border border-slate-300"
+          />
+          <button
+            type="button"
+            onClick={() => previewColor(DEFAULT_BRAND_COLOR)}
+            className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600"
+          >
+            استعادة اللون الافتراضي
+          </button>
+        </div>
+        <div className="flex overflow-hidden rounded-xl">
+          {Object.values(generateShades(color)).map((hex, i) => (
+            <span key={i} style={{ background: hex }} className="h-6 flex-1" />
+          ))}
+        </div>
+      </section>
+
+      <div className="space-y-2">
+        <button
+          onClick={save}
+          disabled={saving}
+          className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-50"
+        >
+          {saving ? '...' : 'حفظ الإعدادات'}
+        </button>
+        {saved && <p className="text-center text-sm font-semibold text-emerald-600">{saved}</p>}
+      </div>
+
+      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+        <h2 className="font-extrabold text-brand-900">الآيات</h2>
+        <p className="text-sm text-slate-500">دي الآيات اللي بتتبدّل في شاشة "الترتيب" عند المخدوم والخادم والأدمن.</p>
+        <ul className="divide-y divide-slate-100">
+          {verses.map((v) => (
+            <li key={v.id} className="flex items-center justify-between gap-2 py-2">
+              <span className="text-sm text-slate-700">
+                «{v.text}»{v.reference ? ` — ${v.reference}` : ''}
+              </span>
+              <button onClick={() => deleteVerse(v.id)} className="shrink-0 text-sm font-semibold text-red-600">
+                مسح
+              </button>
+            </li>
+          ))}
+          {verses.length === 0 && <p className="py-2 text-center text-sm text-slate-400">لسه مفيش آيات.</p>}
+        </ul>
+        <form onSubmit={addVerse} className="space-y-2 border-t border-slate-100 pt-3">
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="نص الآية"
+            value={newVerseText}
+            onChange={(e) => setNewVerseText(e.target.value)}
+          />
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="المرجع (مثال: فيلبي ٤:٤) — اختياري"
+            value={newVerseRef}
+            onChange={(e) => setNewVerseRef(e.target.value)}
+          />
+          <button disabled={savingVerse} className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50">
+            {savingVerse ? '...' : '+ إضافة آية'}
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block space-y-1 text-sm">
+      <span className="font-semibold text-slate-600">{label}</span>
+      {children}
+    </label>
+  );
+}

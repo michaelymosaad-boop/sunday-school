@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/* قيم لون "brand" الافتراضية (نفس البنفسجي indigo اللي كان متثبّت في الكود).
+   شاشة إعدادات الإدمن بتغيّر المتغيرات دي وقت التشغيل (JS)، فأي حد يفتح
+   الموقع قبل ما تحمّل الإعدادات يشوف نفس الألوان الحالية بالظبط. */
+:root {
+  --brand-50: #eef2ff;
+  --brand-100: #e0e7ff;
+  --brand-200: #c7d2fe;
+  --brand-300: #a5b4fc;
+  --brand-400: #818cf8;
+  --brand-500: #6366f1;
+  --brand-600: #4f46e5;
+  --brand-700: #4338ca;
+  --brand-800: #3730a3;
+  --brand-900: #312e81;
+}
+
 body {
   @apply bg-slate-100 text-slate-900 antialiased;
 }

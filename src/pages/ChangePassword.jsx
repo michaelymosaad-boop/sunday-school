@@ -34,7 +34,7 @@ export default function ChangePassword({ profile, onDone }) {
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-center text-xl font-extrabold text-indigo-900">
+        <h1 className="text-center text-xl font-extrabold text-brand-900">
           أهلاً {profile.display_name}، غيّر الرقم السري
         </h1>
         <p className="text-sm text-slate-500">لازم تغيّره قبل ما تكمل.</p>
@@ -63,7 +63,7 @@ export default function ChangePassword({ profile, onDone }) {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-indigo-700 py-3 font-bold text-white disabled:opacity-60"
+          className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-60"
         >
           حفظ
         </button>

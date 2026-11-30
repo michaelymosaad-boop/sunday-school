@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import AdminKids from './AdminKids.jsx';
 import AdminEvents from './AdminEvents.jsx';
 import AdminServants from './AdminServants.jsx';
+import AdminSettings from './AdminSettings.jsx';
 import { AttendanceConsole } from './ServantHome.jsx';
 import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
@@ -27,7 +28,7 @@ export default function AdminHome({ profile }) {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold text-indigo-900">لوحة الأدمن</h1>
+        <h1 className="text-2xl font-extrabold text-brand-900">لوحة الأدمن</h1>
         <button
           onClick={() => supabase.auth.signOut()}
           className="rounded-xl bg-slate-200 px-4 py-2 font-semibold"
@@ -44,6 +45,7 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
         <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
+        <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
 
       {tab === 'home' && (
@@ -67,6 +69,7 @@ export default function AdminHome({ profile }) {
       )}
       {tab === 'board' && <StaffBoard />}
       {tab === 'messages' && <AdminMessages />}
+      {tab === 'settings' && <AdminSettings />}
     </div>
   );
 }
@@ -75,7 +78,7 @@ function Tab({ active, onClick, children }) {
   return (
     <button
       onClick={onClick}
-      className={'rounded-xl px-4 py-2 font-bold ' + (active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-700 shadow')}
+      className={`rounded-xl px-4 py-2 font-bold ${active ? 'bg-brand-700 text-white' : 'bg-white text-slate-700 shadow'}`}
     >
       {children}
     </button>
@@ -85,7 +88,7 @@ function Tab({ active, onClick, children }) {
 function Stat({ label, value }) {
   return (
     <div className="rounded-2xl bg-white p-4 text-center shadow">
-      <div className="text-3xl font-extrabold text-indigo-900">{value ?? '…'}</div>
+      <div className="text-3xl font-extrabold text-brand-900">{value ?? '…'}</div>
       <div className="text-sm text-slate-500">{label}</div>
     </div>
   );

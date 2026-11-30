@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase.js';
+import ChurchBranding from './ChurchBranding.jsx';
 
 // المكوّنات دي مشتركة بين:
 //  - شاشة المخدوم العامة (KidPublic.jsx): بتوصف نفسه بس، تنقل سفلي، تفاعل محدود
@@ -33,11 +35,11 @@ export function MeTab({ data }) {
       {data.photo ? (
         <img src={data.photo} alt={data.name} className="h-28 w-28 rounded-full object-cover" />
       ) : (
-        <div className="grid h-28 w-28 place-items-center rounded-full bg-indigo-100 text-3xl font-extrabold text-indigo-700">
+        <div className="grid h-28 w-28 place-items-center rounded-full bg-brand-100 text-3xl font-extrabold text-brand-700">
           {data.name.charAt(0)}
         </div>
       )}
-      <h1 className="text-xl font-extrabold text-indigo-900">{data.name}</h1>
+      <h1 className="text-xl font-extrabold text-brand-900">{data.name}</h1>
       <p className="text-slate-500">{data.class}</p>
       <div className="grid w-full grid-cols-3 gap-3 pt-2">
         <Stat label="النقاط" value={data.points} />
@@ -49,7 +51,9 @@ export function MeTab({ data }) {
 }
 
 /* ——— الترتيب ——— */
-const VERSES = [
+// احتياطي بس لو جدول الآيات فاضي أو لسه ميتهيأش — الأدمن بيدير الآيات الفعلية
+// من شاشة الإعدادات (جدول verses)
+const FALLBACK_VERSES = [
   '«افرحوا في الرب كل حين» — فيلبي ٤:٤',
   '«فرح الرب هو قوتكم» — نحميا ٨:١٠',
   '«كل واحد منكم كما ينوي بقلبه... لأن المعطي المسرور يحبه الله» — ٢كورنثوس ٩:٧',
@@ -58,14 +62,38 @@ const VERSES = [
 ];
 
 export function VerseBanner() {
+  const [verses, setVerses] = useState(null); // null = لسه بيحمّل
   const [i, setI] = useState(0);
+
   useEffect(() => {
-    const t = setInterval(() => setI((n) => (n + 1) % VERSES.length), 5000);
-    return () => clearInterval(t);
+    let active = true;
+    supabase
+      .from('verses')
+      .select('text,reference')
+      .order('sort_order', { ascending: true })
+      .then(({ data }) => {
+        if (!active) return;
+        setVerses(
+          data && data.length
+            ? data.map((v) => (v.reference ? `«${v.text}» — ${v.reference}` : `«${v.text}»`))
+            : FALLBACK_VERSES
+        );
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!verses || verses.length < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % verses.length), 5000);
+    return () => clearInterval(t);
+  }, [verses]);
+
+  if (!verses || verses.length === 0) return null;
   return (
-    <p key={i} className="fade-in-up rounded-xl bg-indigo-50 px-4 py-2 text-center text-xs font-semibold text-indigo-700">
-      {VERSES[i]}
+    <p key={i} className="fade-in-up rounded-xl bg-brand-50 px-4 py-2 text-center text-xs font-semibold text-brand-700">
+      {verses[i]}
     </p>
   );
 }
@@ -113,6 +141,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
 
   return (
     <div className="space-y-4">
+      <ChurchBranding slot="board" />
       {showVerse && <VerseBanner />}
 
       <div className="flex gap-2">
@@ -120,7 +149,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
         <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'فصل المخدوم' : 'فصلي بس'}</Chip>
       </div>
 
-      <div className="relative flex items-end justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-indigo-50 to-white p-4 pt-8 shadow">
+      <div className="relative flex items-end justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-brand-50 to-white p-4 pt-8 shadow">
         <FloatingStars />
         {[1, 0, 2].map((slotIdx, i) => {
           const r = top[slotIdx];
@@ -151,7 +180,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
                       {r.full_name}
                     </span>
                   </span>
-                  <span className="shrink-0 font-bold text-indigo-700">{r.total_points}</span>
+                  <span className="shrink-0 font-bold text-brand-700">{r.total_points}</span>
                 </Row>
               </li>
             );
@@ -167,7 +196,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
               <KidAvatar photo={me.photo_url} name={me.full_name} size={28} />
               {me.rank}. {me.full_name}
             </span>
-            <span className="shrink-0 font-bold text-indigo-700">{me.total_points}</span>
+            <span className="shrink-0 font-bold text-brand-700">{me.total_points}</span>
           </div>
         </div>
       )}
@@ -192,7 +221,7 @@ export function PodiumCard({ row, place, isMe, onClick }) {
       <span className={`w-full truncate text-center text-xs font-bold ${isMe ? 'text-amber-700' : 'text-slate-700'}`}>
         {row.full_name}
       </span>
-      <span className="text-xs font-bold text-indigo-700">{row.total_points}</span>
+      <span className="text-xs font-bold text-brand-700">{row.total_points}</span>
       <div className={`w-full rounded-t-xl ${height} ${bg}`} />
     </Wrap>
   );
@@ -217,7 +246,7 @@ export function KidAvatar({ photo, name, size = 32, ring = false }) {
     <img src={photo} alt="" className={common} style={{ height: size, width: size }} />
   ) : (
     <div
-      className={`grid shrink-0 place-items-center rounded-full bg-indigo-100 font-extrabold text-indigo-700 ${ring ? 'ring-2 ring-amber-400' : ''}`}
+      className={`grid shrink-0 place-items-center rounded-full bg-brand-100 font-extrabold text-brand-700 ${ring ? 'ring-2 ring-amber-400' : ''}`}
       style={{ height: size, width: size, fontSize: size * 0.4 }}
     >
       {name?.charAt(0)}
@@ -231,7 +260,7 @@ export function Chip({ active, onClick, children }) {
       type="button"
       onClick={onClick}
       className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${
-        active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600 shadow-sm'
+        active ? 'bg-brand-700 text-white' : 'bg-white text-slate-600 shadow-sm'
       }`}
     >
       {children}
@@ -279,7 +308,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-center font-bold text-indigo-900"
+            className="rounded-xl border border-slate-300 px-3 py-1.5 text-center font-bold text-brand-900"
           />
           <button type="button" onClick={() => shiftMonth(1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
             ›
@@ -336,7 +365,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-indigo-900">كل حضورك</h2>
+        <h2 className="font-extrabold text-brand-900">كل حضورك</h2>
         {data.scans.length === 0 && <p className="text-slate-500">لسه مفيش حضور مسجل.</p>}
         <ul className="divide-y">
           {data.scans.map((s, i) => (
@@ -345,7 +374,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
                 {new Date(s.date).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })} · {s.event}
                 <span className="text-slate-500"> · {POSITION_LABEL[s.position] ?? ''}</span>
               </span>
-              <b className="text-indigo-700">+{s.points}</b>
+              <b className="text-brand-700">+{s.points}</b>
             </li>
           ))}
         </ul>
@@ -357,7 +386,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
 export function Stat({ label, value }) {
   return (
     <div className="rounded-xl bg-slate-100 p-2">
-      <div className="text-lg font-extrabold text-indigo-900">{value}</div>
+      <div className="text-lg font-extrabold text-brand-900">{value}</div>
       <div className="text-xs text-slate-500">{label}</div>
     </div>
   );

@@ -55,7 +55,7 @@ export default function Login({ onDone, title = 'تسجيل الدخول' }) {
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-center text-2xl font-extrabold text-indigo-900">{title}</h1>
+        <h1 className="text-center text-2xl font-extrabold text-brand-900">{title}</h1>
 
         {scanning ? (
           <Suspense fallback={<p className="text-slate-500">جاري فتح الكاميرا...</p>}>
@@ -100,7 +100,7 @@ export default function Login({ onDone, title = 'تسجيل الدخول' }) {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-indigo-700 py-3 font-bold text-white disabled:opacity-60"
+          className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-60"
         >
           {busy ? 'جاري الدخول...' : 'دخول'}
         </button>

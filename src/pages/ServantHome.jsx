@@ -11,7 +11,7 @@ export default function ServantHome({ profile }) {
   return (
     <div className="mx-auto max-w-md space-y-4 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-xl font-extrabold text-indigo-900">أهلاً {profile.display_name}</h1>
+        <h1 className="text-xl font-extrabold text-brand-900">أهلاً {profile.display_name}</h1>
         <button
           onClick={() => supabase.auth.signOut()}
           className="rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-700"
@@ -293,7 +293,7 @@ function ListTab({ eventId }) {
               type="button"
               onClick={() => { setSelKid(k); setMsg(null); }}
               className={`flex w-full items-center gap-2 px-3 py-2 text-start ${
-                selKid?.id === k.id ? 'bg-indigo-50 font-bold text-indigo-800' : 'text-slate-700'
+                selKid?.id === k.id ? 'bg-brand-50 font-bold text-brand-800' : 'text-slate-700'
               }`}
             >
               <KidAvatar kid={k} size={32} />
@@ -305,9 +305,9 @@ function ListTab({ eventId }) {
       </ul>
 
       {selKid && (
-        <div className="flex items-center gap-2 rounded-xl bg-indigo-50 p-2">
+        <div className="flex items-center gap-2 rounded-xl bg-brand-50 p-2">
           <KidAvatar kid={selKid} size={40} />
-          <span className="font-bold text-indigo-900">{selKid.full_name}</span>
+          <span className="font-bold text-brand-900">{selKid.full_name}</span>
         </div>
       )}
 
@@ -320,7 +320,7 @@ function ListTab({ eventId }) {
       <button
         onClick={record}
         disabled={loading || !selKid}
-        className="w-full rounded-xl bg-indigo-700 py-3 font-bold text-white disabled:opacity-40"
+        className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-40"
       >
         {loading ? '...' : selKid ? `✓ تسجيل حضور ${selKid.full_name}` : 'اختار المخدوم من النتايج'}
       </button>
@@ -450,7 +450,7 @@ function SummaryTab({ event, profile, ended }) {
               <button
                 type="button"
                 onClick={() => setOpenClass(openClass === c.id ? null : c.id)}
-                className="flex w-full items-center justify-between px-4 py-3 font-bold text-indigo-800"
+                className="flex w-full items-center justify-between px-4 py-3 font-bold text-brand-800"
                 aria-expanded={openClass === c.id}
               >
                 <span>{c.name}</span>
@@ -477,7 +477,7 @@ function SummaryTab({ event, profile, ended }) {
 function Stat({ label, value }) {
   return (
     <div className="rounded-2xl bg-white p-4 text-center shadow">
-      <div className="text-3xl font-extrabold text-indigo-900">{value}</div>
+      <div className="text-3xl font-extrabold text-brand-900">{value}</div>
       <div className="text-sm text-slate-500">{label}</div>
     </div>
   );
@@ -490,7 +490,7 @@ function KidAvatar({ kid, size = 32 }) {
     <img src={kid.photo_url} alt="" className="shrink-0 rounded-full object-cover" style={{ height: px, width: px }} />
   ) : (
     <span
-      className="grid shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700"
+      className="grid shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-700"
       style={{ height: px, width: px, fontSize: px * 0.4 }}
     >
       {kid.full_name?.charAt(0)}
@@ -502,7 +502,7 @@ function Tab({ active, onClick, children }) {
   return (
     <button
       onClick={onClick}
-      className={`rounded-xl px-4 py-2 font-bold ${active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-700 shadow'}`}
+      className={`rounded-xl px-4 py-2 font-bold ${active ? 'bg-brand-700 text-white' : 'bg-white text-slate-700 shadow'}`}
     >
       {children}
     </button>

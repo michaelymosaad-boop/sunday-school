@@ -155,10 +155,10 @@ export default function AdminEvents() {
 
       <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-indigo-900">الفعاليات ({events.length})</h2>
+          <h2 className="text-lg font-extrabold text-brand-900">الفعاليات ({events.length})</h2>
           <button
             onClick={() => { setShowForm((v) => !v); setEditingId(null); }}
-            className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white"
+            className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white"
           >
             {showForm ? 'إلغاء' : '+ فعالية جديدة'}
           </button>
@@ -223,7 +223,7 @@ export default function AdminEvents() {
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => { setEditingId(editingId === ev.id ? null : ev.id); setShowForm(false); }}
-                  className="rounded-xl bg-indigo-50 px-3 py-1.5 text-sm font-bold text-indigo-700"
+                  className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700"
                 >
                   {editingId === ev.id ? 'إغلاق' : 'تعديل'}
                 </button>
@@ -257,7 +257,7 @@ export default function AdminEvents() {
               <div className="flex flex-wrap gap-2">
                 {[...current.tiers].sort((a, b) => a.position - b.position).map((t) => (
                   <div key={t.position} className="rounded-xl bg-slate-50 px-3 py-2 text-sm">
-                    <span className="font-bold text-indigo-700">{t.points} نقطة</span>
+                    <span className="font-bold text-brand-700">{t.points} نقطة</span>
                     <span className="mx-1 text-slate-400">·</span>
                     <span className="text-slate-600">
                       {t.up_to_minutes != null ? `حتى ${t.up_to_minutes} دقيقة` : 'لحد نهاية الفعالية'}
@@ -331,11 +331,11 @@ function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
   }
 
   const chip = (on) =>
-    `rounded-xl px-3 py-1.5 text-sm font-bold ${on ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600 shadow-sm'}`;
+    `rounded-xl px-3 py-1.5 text-sm font-bold ${on ? 'bg-brand-700 text-white' : 'bg-white text-slate-600 shadow-sm'}`;
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
-      <h3 className="font-bold text-indigo-800">{title}</h3>
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-brand-100 bg-brand-50 p-4">
+      <h3 className="font-bold text-brand-800">{title}</h3>
 
       <label className="block space-y-1">
         <span className="text-sm font-semibold text-slate-600">اسم الفعالية</span>
@@ -385,7 +385,7 @@ function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
               />
-              <button type="button" onClick={addDate} className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white">
+              <button type="button" onClick={addDate} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white">
                 إضافة
               </button>
             </div>
@@ -475,7 +475,7 @@ function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
 
       {localErr && <p className="text-sm font-semibold text-red-600">{localErr}</p>}
 
-      <button disabled={busy} className="w-full rounded-xl bg-indigo-700 py-2 font-bold text-white disabled:opacity-50">
+      <button disabled={busy} className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50">
         {busy ? '...' : submitLabel}
       </button>
     </form>
