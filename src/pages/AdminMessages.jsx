@@ -88,7 +88,7 @@ export default function AdminMessages() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-extrabold text-indigo-900">رسائل واتساب</h2>
+        <h2 className="text-xl font-extrabold text-brand-900">رسائل واتساب</h2>
         <p className="mt-1 text-sm text-slate-600">الموقع يجهّز الرسالة ويفتح محادثة واتساب؛ اضغط إرسال من واتساب، ثم سجّلها هنا كمرسلة.</p>
       </div>
 
@@ -99,7 +99,7 @@ export default function AdminMessages() {
         <div className="space-y-3 rounded-xl bg-slate-50 p-4">
           <h3 className="font-extrabold text-slate-800">رسائل الترحيب</h3>
           <p className="text-sm text-slate-600">تتضمن كود الطفل الثابت، وتُجهّز مرة واحدة لكل طفل له رقم.</p>
-          <button onClick={prepareWelcome} disabled={busy} className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white disabled:opacity-50">تجهيز رسائل الترحيب</button>
+          <button onClick={prepareWelcome} disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">تجهيز رسائل الترحيب</button>
         </div>
         <div className="space-y-3 rounded-xl bg-slate-50 p-4">
           <h3 className="font-extrabold text-slate-800">اعتماد الحضور</h3>
@@ -107,22 +107,22 @@ export default function AdminMessages() {
             <option value="">اختار الفعالية</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
           </select>
           <input type="date" value={attendanceDate} onChange={(e) => setAttendanceDate(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2" />
-          <button onClick={finalizeAttendance} disabled={busy || !eventId} className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white disabled:opacity-50">اعتماد الحضور وتجهيز الرسائل</button>
+          <button onClick={finalizeAttendance} disabled={busy || !eventId} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">اعتماد الحضور وتجهيز الرسائل</button>
         </div>
         <div className="space-y-3 rounded-xl bg-slate-50 p-4">
           <h3 className="font-extrabold text-slate-800">نتيجة الأسبوع</h3>
           <p className="text-sm text-slate-600">الأسبوع من الجمعة إلى الخميس. لا تُجهّز النتيجة قبل اعتماد حضور فعاليات الأسبوع.</p>
           <input type="date" value={weekStart} onChange={(e) => setWeekStart(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2" />
-          <button onClick={prepareWeekly} disabled={busy} className="rounded-xl bg-indigo-700 px-4 py-2 font-bold text-white disabled:opacity-50">تجهيز رسائل النتيجة</button>
+          <button onClick={prepareWeekly} disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">تجهيز رسائل النتيجة</button>
         </div>
       </section>
 
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-extrabold text-indigo-900">قائمة الرسائل</h3>
+          <h3 className="text-lg font-extrabold text-brand-900">قائمة الرسائل</h3>
           <div className="flex gap-2">
-            <button onClick={() => setStatus('ready')} className={`rounded-lg px-3 py-2 text-sm font-bold ${status === 'ready' ? 'bg-indigo-700 text-white' : 'bg-slate-100'}`}>جاهزة ({status === 'ready' ? messages.length : 'عرض'})</button>
-            <button onClick={() => setStatus('sent')} className={`rounded-lg px-3 py-2 text-sm font-bold ${status === 'sent' ? 'bg-indigo-700 text-white' : 'bg-slate-100'}`}>مرسلة ({status === 'sent' ? messages.length : 'عرض'})</button>
+            <button onClick={() => setStatus('ready')} className={`rounded-lg px-3 py-2 text-sm font-bold ${status === 'ready' ? 'bg-brand-700 text-white' : 'bg-slate-100'}`}>جاهزة ({status === 'ready' ? messages.length : 'عرض'})</button>
+            <button onClick={() => setStatus('sent')} className={`rounded-lg px-3 py-2 text-sm font-bold ${status === 'sent' ? 'bg-brand-700 text-white' : 'bg-slate-100'}`}>مرسلة ({status === 'sent' ? messages.length : 'عرض'})</button>
           </div>
         </div>
         {messages.length === 0 && <p className="text-sm text-slate-500">لا توجد رسائل في هذه القائمة.</p>}
@@ -133,7 +133,7 @@ export default function AdminMessages() {
             const kind = { welcome: 'ترحيب', attendance: 'حضور', weekly: 'نتيجة أسبوعية' }[message.kind];
             return <article key={message.id} className="space-y-2 rounded-xl border border-slate-200 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><b>{message.recipient_name}</b><span className="ms-2 rounded-full bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700">{kind}</span><span className="ms-2 text-sm text-slate-500" dir="ltr">{message.recipient_phone}</span></div>
+                <div><b>{message.recipient_name}</b><span className="ms-2 rounded-full bg-brand-50 px-2 py-1 text-xs font-bold text-brand-700">{kind}</span><span className="ms-2 text-sm text-slate-500" dir="ltr">{message.recipient_phone}</span></div>
                 <div className="flex gap-2">
                   <a href={link} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white">فتح واتساب</a>
                   {status === 'ready' && <button onClick={() => markSent(message)} disabled={busy} className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-bold disabled:opacity-50">تم الإرسال</button>}
