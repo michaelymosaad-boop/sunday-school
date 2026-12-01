@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import StaffBoard from '../components/StaffBoard.jsx';
+import { useOfflineSync } from '../lib/useOfflineSync.js';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -36,8 +37,10 @@ export function AttendanceConsole({ profile }) {
   const [tab, setTab] = useState('camera');
   const [events, setEvents] = useState(null); // null = لسه بيحمّل
   const [selEvent, setSelEvent] = useState('');
-
   const [loadErr, setLoadErr] = useState('');
+
+  const offlineSync = useOfflineSync();
+  const { isOnline, pending, syncing, lastSync } = offlineSync;
 
   // فعاليات النهارده المسموحة: السيرفر بيحدد حسب الجدول والصلاحية (الأدمن يشوف كل فعاليات النهارده)
   useEffect(() => {
@@ -65,6 +68,25 @@ export function AttendanceConsole({ profile }) {
 
       {events?.length > 0 && (
         <>
+          {/* مؤشر الحالة: offline / sync */}
+          {!isOnline && (
+            <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+              <span>🔴</span>
+              <span>أنت offline — المسحات بتتحفظ محلياً{pending > 0 ? ` (${pending} منتظِرة)` : ''}</span>
+            </div>
+          )}
+          {isOnline && pending > 0 && (
+            <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">
+              <span>{syncing ? '⏳' : '🟢'}</span>
+              <span>{syncing ? `جاري رفع ${pending} مسحة...` : `${pending} مسحة بتترفع الآن...`}</span>
+            </div>
+          )}
+          {isOnline && !syncing && lastSync && (lastSync.ok > 0 || lastSync.failed > 0) && (
+            <div className="rounded-xl bg-green-50 px-3 py-2 text-sm font-semibold text-green-800">
+              ✅ اترفعت {lastSync.ok} مسحة{lastSync.failed > 0 ? ` · فشلت ${lastSync.failed}` : ''}
+            </div>
+          )}
+
           <label className="block space-y-1">
             <span className="text-sm font-semibold text-slate-600">الفعالية</span>
             <select
@@ -92,8 +114,8 @@ export function AttendanceConsole({ profile }) {
             </p>
           )}
 
-          {tab === 'camera' && !ended && <CameraTab eventId={selEvent} />}
-          {tab === 'list' && !ended && <ListTab eventId={selEvent} />}
+          {tab === 'camera' && !ended && <CameraTab eventId={selEvent} recordScan={offlineSync.recordScan} />}
+          {tab === 'list' && !ended && <ListTab eventId={selEvent} recordScan={offlineSync.recordScan} />}
           {tab === 'summary' && <SummaryTab event={event} profile={profile} ended={ended} />}
         </>
       )}
@@ -124,7 +146,7 @@ function friendlyError(e) {
 }
 
 /* ——— مسح بالكاميرا (متواصل) ——— */
-function CameraTab({ eventId }) {
+function CameraTab({ eventId, recordScan }) {
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0); // بنغيّره عشان الكاميرا تفتح من جديد بعد كل مسح
   const [result, setResult] = useState(null);
@@ -143,12 +165,15 @@ function CameraTab({ eventId }) {
         if (k) code = k;
       } catch { /* مش لينك، نستخدم النص زي ما هو */ }
 
-      const { data, error } = await supabase.rpc('record_scan', {
-        p_card_code: code,
-        p_event_id: Number(eventRef.current),
+      const data = await recordScan({
+        card_code: code,
+        event_id: Number(eventRef.current),
       });
-      if (error) throw error;
-      setResult(describe(data));
+      if (data?.type === 'offline_queued') {
+        setResult({ ok: true, text: `📶 محفوظ محلياً — هيتسجّل لما الاتصال يرجع` });
+      } else {
+        setResult(describe(data));
+      }
     } catch (e) {
       setResult({ ok: false, text: friendlyError(e) });
     }
@@ -208,7 +233,7 @@ function norm(str) {
 }
 
 /* ——— تسجيل يدوي بالبحث بالاسم (لو الكارت ضاع) ——— */
-function ListTab({ eventId }) {
+function ListTab({ eventId, recordScan }) {
   const [classes, setClasses] = useState([]);
   const [kids, setKids] = useState([]);
   const [search, setSearch] = useState('');
@@ -240,15 +265,21 @@ function ListTab({ eventId }) {
     setLoading(true);
     setMsg(null);
     try {
-      const { data, error } = await supabase.rpc('record_scan', {
-        p_card_code: selKid.card_code || selKid.short_code,
-        p_event_id: Number(eventId),
+      const data = await recordScan({
+        card_code: selKid.card_code || selKid.short_code,
+        event_id: Number(eventId),
+        kid_name: selKid.full_name,
       });
-      if (error) throw error;
-      setMsg(describe(data, selKid.full_name));
-      if (data?.type === 'ok') {
+      if (data?.type === 'offline_queued') {
+        setMsg({ ok: true, text: `📶 "${selKid.full_name}" محفوظ محلياً — هيتسجّل لما الاتصال يرجع` });
         setSelKid(null);
         setSearch('');
+      } else {
+        setMsg(describe(data, selKid.full_name));
+        if (data?.type === 'ok') {
+          setSelKid(null);
+          setSearch('');
+        }
       }
     } catch (e) {
       setMsg({ ok: false, text: friendlyError(e) });
