@@ -14,16 +14,36 @@ function PageLoading() {
   return <div className="grid min-h-screen place-items-center text-slate-500">جاري التحميل...</div>;
 }
 
+const PROFILE_KEY = 'ss_cached_profile';
+
+function getCachedProfile() {
+  try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); } catch { return null; }
+}
+function setCachedProfile(p) {
+  try {
+    if (p) localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    else localStorage.removeItem(PROFILE_KEY);
+  } catch { /* ignore */ }
+}
+
 export default function App() {
   const [profile, setProfile] = useState(null);
   const [ready, setReady] = useState(false);
 
   async function refresh() {
     try {
-      setProfile(await loadProfile());
+      const p = await loadProfile();
+      setProfile(p);
+      setCachedProfile(p);
     } catch (e) {
       console.error(e);
+      // لو offline ومعندناش session جديدة → نستخدم الـ cache
+      if (!navigator.onLine) {
+        const cached = getCachedProfile();
+        if (cached) { setProfile(cached); setReady(true); return; }
+      }
       setProfile(null);
+      setCachedProfile(null);
     } finally {
       setReady(true);
     }
@@ -32,9 +52,18 @@ export default function App() {
   useEffect(() => {
     loadAndApplyTheme();
     refresh();
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) setProfile(null);
-      else refresh();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // TOKEN_REFRESHED_FAILED أو SIGNED_OUT وانت offline → نفضل على الـ cache
+      if (!session) {
+        if (!navigator.onLine) {
+          const cached = getCachedProfile();
+          if (cached) return; // فاضل logged in من الـ cache
+        }
+        setProfile(null);
+        setCachedProfile(null);
+      } else {
+        refresh();
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
