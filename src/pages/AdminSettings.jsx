@@ -19,6 +19,8 @@ export default function AdminSettings() {
   const [logoUrl, setLogoUrl] = useState('');
   const [color, setColor] = useState(DEFAULT_BRAND_COLOR);
   const [showOn, setShowOn] = useState([]);
+  const [nameFormat, setNameFormat] = useState('full');   // 'full' | 'short'
+  const [showGlobalRank, setShowGlobalRank] = useState(true);
 
   const [verses, setVerses] = useState([]);
   const [newVerseText, setNewVerseText] = useState('');
@@ -37,6 +39,8 @@ export default function AdminSettings() {
       setLogoUrl(cs.logo_url ?? '');
       setColor(cs.theme?.color || DEFAULT_BRAND_COLOR);
       setShowOn(Array.isArray(cs.theme?.showOn) ? cs.theme.showOn : []);
+      setNameFormat(cs.theme?.nameFormat ?? 'full');
+      setShowGlobalRank(cs.theme?.showGlobalRank ?? true);
     }
     setVerses(vs ?? []);
     setLoaded(true);
@@ -68,7 +72,7 @@ export default function AdminSettings() {
           service_name: serviceName.trim(),
           message: message.trim(),
           logo_url: logoUrl.trim() || null,
-          theme: { color, showOn },
+          theme: { color, showOn, nameFormat, showGlobalRank },
         })
         .eq('id', 1);
       if (error) throw error;
@@ -193,6 +197,35 @@ export default function AdminSettings() {
             <span key={i} style={{ background: hex }} className="h-6 flex-1" />
           ))}
         </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
+        <h2 className="font-extrabold text-brand-900">خصوصية شاشة الترتيب</h2>
+
+        <Field label="عرض اسم المخدوم">
+          <div className="flex gap-3 pt-1">
+            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 cursor-pointer">
+              <input type="radio" name="nameFormat" value="full" checked={nameFormat === 'full'} onChange={() => setNameFormat('full')} />
+              <span>الاسم كامل</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 cursor-pointer">
+              <input type="radio" name="nameFormat" value="short" checked={nameFormat === 'short'} onChange={() => setNameFormat('short')} />
+              <span>أول اسمين فقط</span>
+            </label>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">مثال: "مارك جرجس ميلاد" → "مارك جرجس"</p>
+        </Field>
+
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showGlobalRank}
+            onChange={(e) => setShowGlobalRank(e.target.checked)}
+            className="h-4 w-4 rounded"
+          />
+          <span className="text-sm font-semibold text-slate-700">إظهار الترتيب العام (على مستوى الخدمة كلها)</span>
+        </label>
+        <p className="text-xs text-slate-400 -mt-2">لو أُلغي، الترتيب بيظهر على مستوى الفصل بس.</p>
       </section>
 
       <div className="space-y-2">

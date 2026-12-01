@@ -7,6 +7,13 @@ import ChurchBranding from './ChurchBranding.jsx';
 //  - شاشة الترتيب والنقط عند الخادم/الأدمن (StaffBoard.jsx): بتعرض أي مخدوم يدوس عليه الخادم
 
 export const POSITION_LABEL = { 1: 'في الموعد', 2: 'متأخر قليلاً', 3: 'متأخر' };
+
+// تقصير الاسم لأول كلمتين لو nameFormat = 'short'
+export function displayName(fullName, nameFormat) {
+  if (nameFormat !== 'short' || !fullName) return fullName ?? '';
+  const parts = fullName.trim().split(/\s+/);
+  return parts.slice(0, 2).join(' ');
+}
 export const MEDALS = ['🥇', '🥈', '🥉'];
 export const DEFAULT_STAR_LEVELS = [
   { label: 'في الموعد', stars: 3 },
@@ -126,8 +133,13 @@ export function FloatingStars({ count = 6 }) {
 
 // meId: اللي بيتلوّن وتظهر له كارت "مركزه" لو مش ظاهر في القايمة (في شاشة المخدوم = نفسه، وعند الخادم = اللي بيتفرج عليه دلوقتي)
 // onKidClick: لو موجودة، الصفوف بتبقى قابلة للدوس عليها (عند الخادم/الأدمن) لفتح بيانات مخدوم تاني
-export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
-  const [scope, setScope] = useState('all'); // 'all' | 'class'
+// boardSettings = { nameFormat: 'full'|'short', showGlobalRank: true|false }
+export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boardSettings = {} }) {
+  const nameFormat = boardSettings.nameFormat ?? 'full';
+  const showGlobalRank = boardSettings.showGlobalRank ?? true;
+
+  // لو الترتيب العام مخفي → نبدأ على الفصل تلقائي
+  const [scope, setScope] = useState(() => showGlobalRank ? 'all' : 'class');
 
   const rows = useMemo(() => {
     const base = scope === 'class' && data.class ? board.filter((r) => r.class_name === data.class) : board;
@@ -139,15 +151,20 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
   const me = rows.find((r) => r.kid_id === meId);
   const meShown = top.some((r) => r.kid_id === meId) || rest.some((r) => r.kid_id === meId);
 
+  const dName = (full) => displayName(full, nameFormat);
+
   return (
     <div className="space-y-4">
       <ChurchBranding slot="board" />
       {showVerse && <VerseBanner />}
 
-      <div className="flex gap-2">
-        <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
-        <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'فصل المخدوم' : 'فصلي بس'}</Chip>
-      </div>
+      {/* تاب التبديل بين الكل / الفصل — بيظهر بس لو الترتيب العام مفعّل */}
+      {showGlobalRank && (
+        <div className="flex gap-2">
+          <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
+          <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'فصل المخدوم' : 'فصلي بس'}</Chip>
+        </div>
+      )}
 
       <div className="relative flex items-end justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-brand-50 to-white p-4 pt-8 shadow">
         <FloatingStars />
@@ -155,7 +172,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
           const r = top[slotIdx];
           const place = i === 1 ? 1 : i === 0 ? 2 : 3;
           return r ? (
-            <PodiumCard key={r.kid_id} row={r} place={place} isMe={r.kid_id === meId} onClick={onKidClick ? () => onKidClick(r.kid_id) : undefined} />
+            <PodiumCard key={r.kid_id} row={r} place={place} isMe={r.kid_id === meId} onClick={onKidClick ? () => onKidClick(r.kid_id) : undefined} nameFormat={nameFormat} />
           ) : (
             <PlaceholderPodiumCard key={`empty-${place}`} place={place} />
           );
@@ -177,7 +194,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
                     <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-400">{r.rank}</span>
                     <KidAvatar photo={r.photo_url} name={r.full_name} size={28} />
                     <span className={`truncate font-semibold ${r.kid_id === meId ? 'text-amber-800' : 'text-slate-700'}`}>
-                      {r.full_name}
+                      {dName(r.full_name)}
                     </span>
                   </span>
                   <span className="shrink-0 font-bold text-brand-700">{r.total_points}</span>
@@ -194,7 +211,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
           <div className="flex items-center justify-between gap-2 px-2">
             <span className="flex items-center gap-2 font-bold text-amber-800">
               <KidAvatar photo={me.photo_url} name={me.full_name} size={28} />
-              {me.rank}. {me.full_name}
+              {me.rank}. {dName(me.full_name)}
             </span>
             <span className="shrink-0 font-bold text-brand-700">{me.total_points}</span>
           </div>
@@ -204,7 +221,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true }) {
   );
 }
 
-export function PodiumCard({ row, place, isMe, onClick }) {
+export function PodiumCard({ row, place, isMe, onClick, nameFormat = 'full' }) {
   const height = place === 1 ? 'h-28' : place === 2 ? 'h-20' : 'h-16';
   const bg = place === 1 ? 'bg-amber-400' : place === 2 ? 'bg-slate-300' : 'bg-orange-300';
   const delay = place === 2 ? '0s' : place === 1 ? '0.15s' : '0.3s'; // الأول يدخل في النص شوية بعد التاني
@@ -219,7 +236,7 @@ export function PodiumCard({ row, place, isMe, onClick }) {
       <span className={place === 1 ? 'sparkle text-2xl' : 'text-2xl'}>{MEDALS[place - 1]}</span>
       <KidAvatar photo={row.photo_url} name={row.full_name} size={place === 1 ? 44 : 36} ring={place === 1} />
       <span className={`w-full truncate text-center text-xs font-bold ${isMe ? 'text-amber-700' : 'text-slate-700'}`}>
-        {row.full_name}
+        {displayName(row.full_name, nameFormat)}
       </span>
       <span className="text-xs font-bold text-brand-700">{row.total_points}</span>
       <div className={`w-full rounded-t-xl ${height} ${bg}`} />

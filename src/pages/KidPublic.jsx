@@ -7,6 +7,7 @@ export default function KidPublic({ code }) {
   const [board, setBoard] = useState([]);
   const [starLevels, setStarLevels] = useState(DEFAULT_STAR_LEVELS);
   const [allEvents, setAllEvents] = useState([]);
+  const [boardSettings, setBoardSettings] = useState({});
   const [err, setErr] = useState('');
   const [tab, setTab] = useState('me');
 
@@ -20,7 +21,7 @@ export default function KidPublic({ code }) {
             .from('public_leaderboard')
             .select('kid_id,full_name,photo_url,class_name,total_points')
             .order('total_points', { ascending: false }),
-          supabase.from('church_settings').select('star_levels').eq('id', 1).maybeSingle(),
+          supabase.from('church_settings').select('star_levels,theme').eq('id', 1).maybeSingle(),
           supabase.from('events').select('name').eq('is_active', true).order('name'),
         ]);
         if (error) throw error;
@@ -29,6 +30,7 @@ export default function KidPublic({ code }) {
           setData(d);
           setBoard(b ?? []);
           setStarLevels(Array.isArray(cs?.star_levels) && cs.star_levels.length ? cs.star_levels : DEFAULT_STAR_LEVELS);
+          setBoardSettings({ nameFormat: cs?.theme?.nameFormat ?? 'full', showGlobalRank: cs?.theme?.showGlobalRank ?? true });
           setAllEvents((evs ?? []).map((e) => e.name));
         }
       } catch (e) {
@@ -72,7 +74,7 @@ export default function KidPublic({ code }) {
     <Shell>
       <div className="flex-1 space-y-4 overflow-y-auto pb-24 pt-4">
         {tab === 'me' && <MeTab data={data} />}
-        {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} />}
+        {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </div>
       <BottomNav tab={tab} setTab={setTab} />

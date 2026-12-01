@@ -8,6 +8,7 @@ export default function StaffBoard() {
   const [board, setBoard] = useState([]);
   const [starLevels, setStarLevels] = useState(DEFAULT_STAR_LEVELS);
   const [allEvents, setAllEvents] = useState([]);
+  const [boardSettings, setBoardSettings] = useState({});
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
 
@@ -24,12 +25,13 @@ export default function StaffBoard() {
             .from('public_leaderboard')
             .select('kid_id,full_name,photo_url,class_name,total_points')
             .order('total_points', { ascending: false }),
-          supabase.from('church_settings').select('star_levels').eq('id', 1).maybeSingle(),
+          supabase.from('church_settings').select('star_levels,theme').eq('id', 1).maybeSingle(),
           supabase.from('events').select('name').eq('is_active', true).order('name'),
         ]);
         if (bErr) throw bErr;
         setBoard(b ?? []);
         setStarLevels(Array.isArray(cs?.star_levels) && cs.star_levels.length ? cs.star_levels : DEFAULT_STAR_LEVELS);
+        setBoardSettings({ nameFormat: cs?.theme?.nameFormat ?? 'full', showGlobalRank: cs?.theme?.showGlobalRank ?? true });
         setAllEvents((evs ?? []).map((e) => e.name));
       } catch (e) {
         setErr(e.message);
@@ -61,7 +63,7 @@ export default function StaffBoard() {
       </nav>
 
       {tab === 'board' && (
-        <BoardTab data={kid?.found ? kid : { class: null }} board={board} meId={kidId} onKidClick={pickKid} showVerse={false} />
+        <BoardTab data={kid?.found ? kid : { class: null }} board={board} meId={kidId} onKidClick={pickKid} showVerse={false} boardSettings={boardSettings} />
       )}
 
       {tab !== 'board' && !kidId && (
