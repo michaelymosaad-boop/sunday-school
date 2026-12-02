@@ -53,31 +53,27 @@ as $$
     select e.id as event_id
     from public.events e
     where e.is_active
-  ),
-  versioned as (
-    select
-      ae.event_id,
-      md.day,
-      -- النسخة السارية في اليوم ده
-      (select v.* from public.event_versions v
-       where v.event_id = ae.event_id
-         and v.effective_from <= md.day
-       order by v.effective_from desc
-       limit 1) as ver
-    from active_events ae
-    cross join month_days md
   )
   select
-    v.event_id,
-    v.day as event_day
-  from versioned v
-  where (v.ver).id is not null
-    and (
-      ((v.ver).kind = 'weekly' and extract(dow from v.day)::smallint = any((v.ver).weekdays))
-      or
-      ((v.ver).kind in ('once','dates') and v.day = any((v.ver).dates))
-    )
-  order by v.day;
+    ae.event_id,
+    md.day as event_day
+  from active_events ae
+  cross join month_days md
+  -- lateral: بيجيب النسخة السارية في اليوم ده لكل فعالية
+  join lateral (
+    select v.kind, v.weekdays, v.dates
+    from public.event_versions v
+    where v.event_id = ae.event_id
+      and v.effective_from <= md.day
+    order by v.effective_from desc
+    limit 1
+  ) ver on true
+  where (
+    (ver.kind = 'weekly' and extract(dow from md.day)::smallint = any(ver.weekdays))
+    or
+    (ver.kind in ('once','dates') and md.day = any(ver.dates))
+  )
+  order by md.day;
 $$;
 
 -- ============================================================
