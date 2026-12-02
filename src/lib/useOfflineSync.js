@@ -52,9 +52,15 @@ export function useOfflineSync() {
               failed++;
             }
           } else {
-            // duplicate أو ok أو unknown → كلهم بنمسحهم (اتعالجوا)
-            await remove(item.id);
-            ok++;
+            // 'closed' أو 'not_today' → الفعالية خلصت أو مش النهارده → نمسح بدون عدّ كـ ok
+            if (data?.type === 'closed' || data?.type === 'not_today') {
+              await remove(item.id);
+              failed++;
+            } else {
+              // ok أو duplicate أو unknown → اتعالجوا
+              await remove(item.id);
+              ok++;
+            }
           }
         } catch {
           failed++;
