@@ -11,8 +11,21 @@ import AdminMessages from './AdminMessages.jsx';
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOnline) return;
     async function count(table) {
       const { count: n, error } = await supabase
         .from(table)
@@ -23,7 +36,7 @@ export default function AdminHome({ profile }) {
     Promise.all([count('kids'), count('classes'), count('events')])
       .then(([kids, classes, events]) => setCounts({ kids, classes, events }))
       .catch((e) => console.error(e));
-  }, [tab]);
+  }, [tab, isOnline]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
@@ -36,6 +49,12 @@ export default function AdminHome({ profile }) {
           خروج
         </button>
       </header>
+
+      {!isOnline && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+          🔴 أنت offline — البيانات مش هتتحدث لحد ما يرجع الاتصال
+        </div>
+      )}
 
       <nav className="no-print flex flex-wrap gap-2">
         <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>

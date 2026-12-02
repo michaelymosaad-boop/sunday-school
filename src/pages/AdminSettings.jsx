@@ -47,6 +47,7 @@ export default function AdminSettings() {
   }
 
   useEffect(() => {
+    if (!navigator.onLine) { setErr('أنت offline — الإعدادات بتظهر لما يرجع الاتصال'); return; }
     load();
   }, []);
 

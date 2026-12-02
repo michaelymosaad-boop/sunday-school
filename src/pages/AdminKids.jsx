@@ -74,6 +74,10 @@ export default function AdminKids() {
   }
 
   useEffect(() => {
+    if (!navigator.onLine) {
+      setErr('أنت offline — البيانات بتظهر لما يرجع الاتصال');
+      return;
+    }
     load().catch((e) => setErr(e.message));
   }, []);
 

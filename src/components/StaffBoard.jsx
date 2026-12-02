@@ -18,6 +18,11 @@ export default function StaffBoard() {
   const [kidErr, setKidErr] = useState('');
 
   useEffect(() => {
+    if (!navigator.onLine) {
+      setErr('أنت offline — الترتيب بيظهر لما يرجع الاتصال');
+      setLoaded(true);
+      return;
+    }
     (async () => {
       try {
         const [{ data: b, error: bErr }, { data: cs }, { data: evs }] = await Promise.all([

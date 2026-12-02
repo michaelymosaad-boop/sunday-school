@@ -62,7 +62,10 @@ export default function AdminEvents() {
     setEvents(data);
   }
 
-  useEffect(() => { load().catch((e) => setErr(e.message)); }, []);
+  useEffect(() => {
+    if (!navigator.onLine) { setErr('أنت offline — البيانات بتظهر لما يرجع الاتصال'); return; }
+    load().catch((e) => setErr(e.message));
+  }, []);
 
   async function run(fn) {
     setBusy(true); setErr(''); setMsg('');

@@ -37,7 +37,10 @@ export default function AdminMessages() {
     if (!eventId && eventResult.data?.length) setEventId(String(eventResult.data[0].id));
   }
 
-  useEffect(() => { load().catch((e) => setError(e.message)); }, [status]);
+  useEffect(() => {
+    if (!navigator.onLine) { setError('أنت offline — الرسائل بتظهر لما يرجع الاتصال'); return; }
+    load().catch((e) => setError(e.message));
+  }, [status]);
 
   async function run(task) {
     setBusy(true); setError(''); setNotice('');
