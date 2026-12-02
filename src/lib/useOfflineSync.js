@@ -33,6 +33,7 @@ export function useOfflineSync() {
     setSyncing(true);
     let ok = 0;
     let failed = 0;
+    let dupes = 0;
     try {
       const items = await getPending();
       for (const item of items) {
@@ -56,8 +57,11 @@ export function useOfflineSync() {
             if (data?.type === 'closed' || data?.type === 'not_today') {
               await remove(item.id);
               failed++;
+            } else if (data?.type === 'duplicate') {
+              await remove(item.id);
+              dupes++;
             } else {
-              // ok أو duplicate أو unknown → اتعالجوا
+              // ok أو unknown → اتعالجوا
               await remove(item.id);
               ok++;
             }
@@ -67,7 +71,7 @@ export function useOfflineSync() {
         }
       }
     } catch { /* ignore */ }
-    setLastSync({ ok, failed });
+    setLastSync({ ok, failed, dupes });
     setSyncing(false);
     flushRef.current = false;
     await refreshCount();

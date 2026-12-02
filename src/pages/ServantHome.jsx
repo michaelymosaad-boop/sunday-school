@@ -81,9 +81,11 @@ export function AttendanceConsole({ profile }) {
               <span>{syncing ? `جاري رفع ${pending} مسحة...` : `${pending} مسحة بتترفع الآن...`}</span>
             </div>
           )}
-          {isOnline && !syncing && lastSync && (lastSync.ok > 0 || lastSync.failed > 0) && (
+          {isOnline && !syncing && lastSync && (lastSync.ok > 0 || lastSync.failed > 0 || lastSync.dupes > 0) && (
             <div className="rounded-xl bg-green-50 px-3 py-2 text-sm font-semibold text-green-800">
-              ✅ اترفعت {lastSync.ok} مسحة{lastSync.failed > 0 ? ` · فشلت ${lastSync.failed}` : ''}
+              ✅ اترفعت {lastSync.ok} مسحة
+              {lastSync.dupes > 0 ? ` · ${lastSync.dupes} مسجلة سابقاً` : ''}
+              {lastSync.failed > 0 ? ` · فشلت ${lastSync.failed}` : ''}
             </div>
           )}
 
