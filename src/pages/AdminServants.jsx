@@ -9,8 +9,16 @@ const PERM_LABEL = {
   adjust: 'تعديل النقط',
   edit_event: 'تعديل الفعاليات',
   reports: 'سحب بيانات المخدومين',
+  edit_data: 'تعديل بيانات المخدومين والأرقام',
 };
-const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true };
+const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true };
+
+// اسم العمود في إكسيل تحديث أرقام الخدام
+const SERVANT_PHONE_COL = 'رقم واتساب';
+const SERVANT_NAME_COL = 'اسم الخادم';
+function normName(s) {
+  return String(s ?? '').trim().replace(/\s+/g, ' ');
+}
 const PERM_VALUES = [
   { value: 'none', label: 'ممنوع' },
   { value: 'direct', label: 'مباشرة' },
@@ -37,6 +45,7 @@ export default function AdminServants() {
   const [expandedId, setExpandedId] = useState(null);
   // الفعاليات المعدّلة في وضع التعديل
   const [editEvts, setEditEvts] = useState(new Set());
+  const [editPhone, setEditPhone] = useState('');
 
   // استيراد جماعي من إكسل
   const [importProgress, setImportProgress] = useState('');
@@ -47,7 +56,7 @@ export default function AdminServants() {
     const [{ data: sData, error: sErr }, { data: eData, error: eErr }] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, login_name, display_name, is_active, role, permissions, staff_events(event_id)')
+        .select('id, login_name, display_name, phone, is_active, role, permissions, staff_events(event_id)')
         .eq('role', 'servant')
         .order('display_name'),
       supabase
@@ -134,6 +143,7 @@ export default function AdminServants() {
   function openEdit(s) {
     setExpandedId(s.id);
     setEditEvts(new Set(s.staff_events.map((se) => se.event_id)));
+    setEditPhone(s.phone ?? '');
   }
 
   function saveEventAssignments(s) {
@@ -162,6 +172,47 @@ export default function AdminServants() {
       setMsg(`اتحدّثت صلاحية "${PERM_LABEL[key]}" لـ "${s.display_name}"`);
       await load();
     });
+  }
+
+  // ——— رقم تليفون خادم (من شاشة الخادم نفسه أو من إكسيل) ———
+  function savePhone(s, phone) {
+    run(async () => {
+      const { error } = await supabase.from('profiles').update({ phone: normName(phone) || null }).eq('id', s.id);
+      if (error) throw error;
+      setMsg(`اتحفظ رقم "${s.display_name}"`);
+      await load();
+    });
+  }
+
+  // بيحدّث أرقام الخدام من إكسيل: كل خادم بيتطابق بالاسم، والخانات الفاضية مش بتمسح حاجة
+  async function updatePhonesFromExcel(file) {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      const byName = new Map(servants.map((s) => [normName(s.display_name), s]));
+      let updated = 0;
+      const missing = [];
+      for (const r of raw) {
+        const nameKey = Object.keys(r).find((k) => normName(k) === SERVANT_NAME_COL);
+        const phoneKey = Object.keys(r).find((k) => normName(k) === SERVANT_PHONE_COL);
+        const name = nameKey ? normName(r[nameKey]) : '';
+        const phone = phoneKey ? normName(r[phoneKey]) : '';
+        if (!name) continue;
+        const s = byName.get(name);
+        if (!s) { missing.push(name); continue; }
+        if (!phone) continue;
+        const { error } = await supabase.from('profiles').update({ phone }).eq('id', s.id);
+        if (error) throw error;
+        updated++;
+      }
+      setMsg(`اتحدّث رقم ${updated} خادم${missing.length ? ` · مش موجودين: ${missing.join('، ')}` : ''}`);
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function toggleEvt(id, setter) {
@@ -361,6 +412,23 @@ export default function AdminServants() {
         )}
       </section>
 
+      {/* ——— تحديث أرقام الخدام من إكسيل ——— */}
+      {servants.length > 0 && (
+        <section className="space-y-2 rounded-2xl bg-white p-5 shadow">
+          <h2 className="text-lg font-extrabold text-brand-900">تحديث أرقام الخدام من Excel</h2>
+          <p className="text-xs text-slate-500">
+            الأعمدة: <b>{SERVANT_NAME_COL}</b> (زي اسم الدخول بالظبط) و<b>{SERVANT_PHONE_COL}</b>. الخانات الفاضية مش بتمسح الرقم.
+          </p>
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            disabled={busy}
+            onChange={(e) => e.target.files[0] && updatePhonesFromExcel(e.target.files[0])}
+            className="text-sm"
+          />
+        </section>
+      )}
+
       {/* ——— قايمة الخدام ——— */}
       {servants.length === 0 && (
         <p className="text-center text-slate-500">مفيش خدام لسه — ابدأ بإضافة خادم.</p>
@@ -455,6 +523,27 @@ export default function AdminServants() {
             {/* ——— تعديل الفعاليات (قابل للطي) ——— */}
             {expandedId === s.id && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="flex-1 space-y-1">
+                    <span className="text-sm font-semibold text-slate-600">رقم واتساب الخادم</span>
+                    <input
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                      value={editPhone}
+                      onChange={(e) => setEditPhone(e.target.value)}
+                      inputMode="tel"
+                      placeholder="مثال: 01000000000"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => savePhone(s, editPhone)}
+                    disabled={busy}
+                    className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+                  >
+                    حفظ الرقم
+                  </button>
+                </div>
+
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-slate-600">الصلاحيات الإضافية:</p>
                   {Object.keys(PERM_LABEL).map((key) => (

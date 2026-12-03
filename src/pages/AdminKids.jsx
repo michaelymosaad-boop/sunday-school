@@ -50,8 +50,11 @@ export default function AdminKids() {
   const [editKidName, setEditKidName] = useState('');
   const [editKidFamily, setEditKidFamily] = useState('');
   const [editKidClass, setEditKidClass] = useState('');
+  const [editKidPhone, setEditKidPhone] = useState('');
+  const [phoneByKid, setPhoneByKid] = useState({}); // kid_id -> رقم ولي الأمر
+  const [addPhone, setAddPhone] = useState('');
 
-  // طلبات إضافة من الخدام بتستنى موافقة
+  // طلبات من الخدام (إضافة أو تعديل) بتستنى موافقة
   const [pendingRequests, setPendingRequests] = useState([]);
 
   // حذف الفصل بالقائمة
@@ -80,10 +83,15 @@ export default function AdminKids() {
     setPoints(map);
 
     // الطلبات المعلقة + اسم اللي طلبها
+    const { data: phones } = await supabase.from('kid_details').select('kid_id,phone');
+    const pmap = {};
+    (phones ?? []).forEach((p) => { if (p.phone) pmap[p.kid_id] = p.phone; });
+    setPhoneByKid(pmap);
+
     const { data: reqs, error: rErr } = await supabase
       .from('requests')
-      .select('id,payload,created_at,requested_by')
-      .eq('kind', 'add_kid')
+      .select('id,kind,payload,created_at,requested_by')
+      .in('kind', ['add_kid', 'edit_kid'])
       .eq('status', 'pending')
       .order('created_at');
     if (rErr) throw rErr;
@@ -245,6 +253,7 @@ export default function AdminKids() {
     setEditKidName(k.full_name);
     setEditKidFamily(k.family_name ?? '');
     setEditKidClass(String(k.class_id));
+    setEditKidPhone(phoneByKid[k.id] ?? '');
   }
 
   function saveKid(e) {
@@ -258,6 +267,11 @@ export default function AdminKids() {
         .update({ full_name: n, family_name: normalizeName(editKidFamily) || null, class_id: Number(editKidClass) })
         .eq('id', editingKidId);
       if (error) throw error;
+      const phone = normalizeName(editKidPhone) || null;
+      const { error: pErr } = await supabase
+        .from('kid_details')
+        .upsert({ kid_id: editingKidId, phone }, { onConflict: 'kid_id' });
+      if (pErr) throw pErr;
       setEditingKidId(null);
       setMsg('تم التعديل');
       await load();
@@ -271,14 +285,20 @@ export default function AdminKids() {
     if (!classId) return setErr('اختار الفصل');
     if (!isFullName(n)) return setErr(FULL_NAME_MSG);
     run(async () => {
-      const { error } = await supabase.from('kids').insert({
+      const { data: created, error } = await supabase.from('kids').insert({
         full_name: n,
         family_name: normalizeName(familyName) || null,
         class_id: Number(classId),
-      });
+      }).select('id').single();
       if (error) throw error;
+      const phone = normalizeName(addPhone) || null;
+      if (phone) {
+        const { error: pErr } = await supabase.from('kid_details').insert({ kid_id: created.id, phone });
+        if (pErr) throw pErr;
+      }
       setName('');
       setFamilyName('');
+      setAddPhone('');
       setMsg(`تم إضافة ${n}`);
       await load();
     });
@@ -289,7 +309,9 @@ export default function AdminKids() {
     run(async () => {
       const { error } = await supabase.rpc('decide_request', { p_id: r.id, p_approve: approve });
       if (error) throw error;
-      setMsg(approve ? `تمت إضافة ${r.payload.full_name}` : `اترفض طلب ${r.payload.full_name}`);
+      const who = r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
+      const what = r.kind === 'edit_kid' ? 'التعديل' : 'الإضافة';
+      setMsg(approve ? `تمت موافقة ${what} لـ ${who}` : `اترفض ${what} لـ ${who}`);
       await load();
     });
   }
@@ -431,7 +453,7 @@ export default function AdminKids() {
       {/* إضافة يدوية */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="text-lg font-extrabold text-brand-900">إضافة مخدوم يدوي</h2>
-        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
           <input
             className="rounded-xl border border-slate-300 px-3 py-2"
             placeholder="الاسم الثلاثي"
@@ -443,6 +465,13 @@ export default function AdminKids() {
             placeholder="اسم الأسرة"
             value={familyName}
             onChange={(e) => setFamilyName(e.target.value)}
+          />
+          <input
+            className="rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="رقم واتساب ولي الأمر"
+            value={addPhone}
+            onChange={(e) => setAddPhone(e.target.value)}
+            inputMode="tel"
           />
           <select
             className="rounded-xl border border-slate-300 px-3 py-2"
@@ -465,15 +494,19 @@ export default function AdminKids() {
       {/* طلبات إضافة من الخدام بتستنى موافقتك */}
       {pendingRequests.length > 0 && (
         <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow">
-          <h2 className="text-lg font-extrabold text-amber-900">طلبات إضافة من الخدام ({pendingRequests.length})</h2>
+          <h2 className="text-lg font-extrabold text-amber-900">طلبات من الخدام ({pendingRequests.length})</h2>
           <ul className="divide-y divide-amber-200">
             {pendingRequests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="text-sm">
-                  <div className="font-bold text-slate-800">{r.payload.full_name}</div>
+                  <div className="font-bold text-slate-800">
+                    {r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
+                    {r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
+                  </div>
                   <div className="text-slate-500">
                     {r.payload.family_name ? `الأسرة: ${r.payload.family_name} · ` : ''}
-                    {className(Number(r.payload.class_id))} · طلبها: {r.by}
+                    {r.payload.phone ? `الرقم: ${r.payload.phone} · ` : ''}
+                    {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -505,7 +538,7 @@ export default function AdminKids() {
           لازم: <b>{COL.name}</b> (ثلاثي على الأقل) و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
           اختياري: <b>{COL.family}</b>، و<b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
           الكود منه، ولو مفيش سيبه فاضي وهنولّد كود جديد للمخدوم تلقائي. واختياري كمان: <b>{COL.birth}</b> و<b>{COL.phone}</b>.
-          العمود الأخير: <b>{COL.phone}</b> (والملفات القديمة تقبل «رقم التليفون»). اتركه فارغًا لمسح الرقم عند تحديث البيانات. الملفات في Drive لازم تكون Anyone with the link.
+          العمود الأخير: <b>{COL.phone}</b> (والملفات القديمة تقبل «رقم التليفون»). المخدوم اللي موجود قبل كده بيتحدّث بالبيانات الجديدة من الملف، والخانات الفاضية مش بتمسح حاجة. الملفات في Drive لازم تكون Anyone with the link.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={downloadTemplate} className="rounded-xl bg-slate-200 px-4 py-2 font-semibold">
@@ -632,6 +665,13 @@ export default function AdminKids() {
                   value={editKidFamily}
                   onChange={(e) => setEditKidFamily(e.target.value)}
                   placeholder="اسم الأسرة"
+                />
+                <input
+                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                  value={editKidPhone}
+                  onChange={(e) => setEditKidPhone(e.target.value)}
+                  placeholder="رقم واتساب ولي الأمر"
+                  inputMode="tel"
                 />
                 <select
                   className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"

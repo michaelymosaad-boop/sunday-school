@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
   // نفس قاعدة الاسم الثلاثي اللي في kidRules.js و is_full_name في SQL
   const isFullName = (s: string) => s.split(' ').filter(Boolean).length >= 3;
 
-  const report = { added: 0, skipped: [] as string[], errors: [] as string[], warnings: [] as string[] };
+  const report = { added: 0, updated: 0, skipped: [] as string[], errors: [] as string[], warnings: [] as string[] };
 
   // 2) الفصول
   const classNames = [...new Set(rows.map((r) => (r.cls ?? '').trim()).filter(Boolean))];
@@ -107,9 +107,10 @@ Deno.serve(async (req) => {
   const classId = new Map((allClasses ?? []).map((c) => [c.name, c.id]));
 
   // 3) الكودات والأسماء الموجودة قبل كده
-  const { data: existing } = await admin.from('kids').select('full_name,class_id,card_code');
+  const { data: existing } = await admin.from('kids').select('id,full_name,class_id,card_code');
   const codes = new Set((existing ?? []).map((k) => k.card_code));
   const names = new Set((existing ?? []).map((k) => `${k.class_id}|${k.full_name}`));
+  const nameToId = new Map((existing ?? []).map((k) => [`${k.class_id}|${k.full_name}`, k.id as number]));
 
   // 4) كل صف
   for (const [i, r] of rows.entries()) {
@@ -130,8 +131,22 @@ Deno.serve(async (req) => {
         report.errors.push(`${label}: الفصل مش موجود`);
         continue;
       }
-      if (names.has(`${cid}|${name}`)) {
-        report.skipped.push(`${label}: موجود قبل كده`);
+      // موجود قبل كده: بنضيف بس البيانات الجديدة اللي في الملف (الخانات الفاضية مش بتمسح حاجة)
+      const existingId = nameToId.get(`${cid}|${name}`);
+      if (existingId !== undefined) {
+        const family = (r.family ?? '').trim().replace(/\s+/g, ' ');
+        if (family) {
+          const { error: fErr } = await admin.from('kids').update({ family_name: family }).eq('id', existingId);
+          if (fErr) throw fErr;
+        }
+        const details: Record<string, unknown> = { kid_id: existingId };
+        if (r.phone) details.phone = r.phone;
+        if (r.birth) details.birth_date = r.birth;
+        if (Object.keys(details).length > 1) {
+          const { error: dErr } = await admin.from('kid_details').upsert(details, { onConflict: 'kid_id' });
+          if (dErr) throw dErr;
+        }
+        report.updated++;
         continue;
       }
 

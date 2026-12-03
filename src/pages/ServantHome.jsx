@@ -9,9 +9,10 @@ import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
-  const [section, setSection] = useState('attendance'); // attendance | board | kids | export
+  const [section, setSection] = useState('attendance'); // attendance | board | kids | export | edit
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
+  const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
 
   return (
     <div className="mx-auto max-w-md space-y-4 p-6">
@@ -31,6 +32,9 @@ export default function ServantHome({ profile }) {
         {canAddKids && (
           <Tab active={section === 'kids'} onClick={() => setSection('kids')}>إضافة مخدومين</Tab>
         )}
+        {canEdit && (
+          <Tab active={section === 'edit'} onClick={() => setSection('edit')}>تعديل البيانات</Tab>
+        )}
         {canExport && (
           <Tab active={section === 'export'} onClick={() => setSection('export')}>سحب البيانات</Tab>
         )}
@@ -39,7 +43,196 @@ export default function ServantHome({ profile }) {
       {section === 'attendance' && <AttendanceConsole profile={profile} />}
       {section === 'board' && <StaffBoard />}
       {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
+      {section === 'edit' && canEdit && <ServantEditKids profile={profile} />}
       {section === 'export' && canExport && <ServantKidsExport />}
+    </div>
+  );
+}
+
+// ——— تعديل بيانات المخدومين (واحد واحد أو Excel) — بصلاحية edit_data ———
+// التليفون بيتكتب بس، ومايظهرش الرقم المحفوظ للخادم
+const EDIT_COL = {
+  code: 'الكود',
+  name: 'الاسم الثلاثي',
+  family: 'اسم الأسرة',
+  cls: 'الفصل',
+  phone: 'رقم واتساب ولي الأمر',
+};
+
+function ServantEditKids({ profile }) {
+  const [kids, setKids] = useState(null);
+  const [classes, setClasses] = useState([]);
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [name, setName] = useState('');
+  const [family, setFamily] = useState('');
+  const [classId, setClassId] = useState('');
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [report, setReport] = useState(null); // { updated, pending, not_found: [] }
+
+  const isApprove = profile.permissions?.edit_data === 'approve';
+
+  useEffect(() => {
+    if (!navigator.onLine) { setErr('أنت offline — هنعدّل لما يرجع الاتصال'); return; }
+    Promise.all([
+      supabase.from('kids').select('id,full_name,family_name,class_id,short_code').order('full_name'),
+      supabase.from('classes').select('id,name').order('name'),
+    ]).then(([k, c]) => {
+      if (k.error || c.error) setErr((k.error || c.error).message);
+      else { setKids(k.data ?? []); setClasses(c.data ?? []); }
+    });
+  }, []);
+
+  const className = (id) => classes.find((c) => c.id === id)?.name ?? '';
+  const q = normalizeName(search);
+  const matches = kids && q
+    ? kids.filter((k) => k.full_name.includes(q) || (k.short_code ?? '').includes(q.toUpperCase())).slice(0, 30)
+    : [];
+
+  function pick(k) {
+    setSelectedId(k.id);
+    setName(k.full_name);
+    setFamily(k.family_name ?? '');
+    setClassId(String(k.class_id));
+    setPhone('');
+    setMsg(''); setErr(''); setReport(null);
+  }
+
+  async function saveOne(e) {
+    e.preventDefault();
+    setMsg(''); setErr(''); setReport(null);
+    const n = normalizeName(name);
+    if (!isFullName(n)) return setErr(FULL_NAME_MSG);
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.rpc('staff_update_kid', {
+        p_kid_id: selectedId,
+        p_full_name: n,
+        p_family_name: normalizeName(family) || null,
+        p_class_id: Number(classId),
+        p_phone: normalizeName(phone) || null,
+      });
+      if (error) throw new Error(error.message);
+      setMsg(data?.type === 'pending' ? 'اتبعت للأدمن للموافقة' : 'اتحفظ التعديل');
+      setPhone('');
+      const { data: fresh } = await supabase.from('kids').select('id,full_name,family_name,class_id,short_code').order('full_name');
+      setKids(fresh ?? []);
+    } catch (ex) {
+      setErr(ex.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Excel: الكود أو (الاسم + الفصل) للتطابق، وبيتحدث اللي فيه بيانات جديدة بس
+  async function importExcel(file) {
+    setMsg(''); setErr(''); setReport(null);
+    setBusy(true);
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      const rows = raw
+        .map((r) => ({
+          code: readKidCol(r, EDIT_COL.code),
+          name: readKidCol(r, EDIT_COL.name),
+          family: readKidCol(r, EDIT_COL.family),
+          cls: readKidCol(r, EDIT_COL.cls),
+          phone: readKidCol(r, EDIT_COL.phone),
+        }))
+        .filter((r) => r.code || r.name);
+      if (!rows.length) throw new Error('الملف فاضي أو أسماء الأعمدة غلط');
+
+      const { data, error } = await supabase.rpc('staff_bulk_update_kids', { p_rows: rows });
+      if (error) throw new Error(error.message);
+      setReport({ updated: data.updated ?? 0, pending: data.pending ?? 0, not_found: data.not_found ?? [] });
+      const { data: fresh } = await supabase.from('kids').select('id,full_name,family_name,class_id,short_code').order('full_name');
+      setKids(fresh ?? []);
+    } catch (ex) {
+      setErr(ex.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</p>}
+      {err && <p className="whitespace-pre-line rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+      {isApprove && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">
+          التعديلات بتتبعت للأدمن للموافقة قبل ما تتسجل.
+        </p>
+      )}
+
+      <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
+        <h2 className="font-extrabold text-brand-900">تعديل مخدوم</h2>
+        <input
+          className="w-full rounded-xl border border-slate-300 px-3 py-2"
+          placeholder="ابحث بالاسم أو الكود"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {matches.length > 0 && (
+          <ul className="max-h-48 divide-y overflow-y-auto rounded-xl border border-slate-200">
+            {matches.map((k) => (
+              <li key={k.id}>
+                <button type="button" onClick={() => pick(k)} className={`w-full px-3 py-2 text-start ${selectedId === k.id ? 'bg-brand-50 font-bold' : ''}`}>
+                  {k.full_name} <span className="text-xs text-slate-400">· {className(k.class_id)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {selectedId && (
+          <form onSubmit={saveOne} className="space-y-2 border-t border-slate-100 pt-3">
+            <input className="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="الاسم الثلاثي" value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="اسم الأسرة" value={family} onChange={(e) => setFamily(e.target.value)} />
+            <select className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" value={classId} onChange={(e) => setClassId(e.target.value)}>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <input
+              className="w-full rounded-xl border border-slate-300 px-3 py-2"
+              placeholder="رقم واتساب ولي الأمر (اكتبه لو عايز تغيّره)"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel"
+            />
+            <button disabled={busy} className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50">
+              {busy ? '...' : 'حفظ التعديل'}
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
+        <h2 className="font-extrabold text-brand-900">تحديث جماعي من Excel</h2>
+        <p className="text-xs text-slate-500">
+          الأعمدة: <b>{EDIT_COL.code}</b> أو <b>{EDIT_COL.name}</b> + <b>{EDIT_COL.cls}</b>، واختياري: <b>{EDIT_COL.family}</b>، <b>{EDIT_COL.phone}</b>.
+          المخدوم بيتطابق بالكود (أو بالاسم والفصل)، والخانات الفاضية مش بتمسح حاجة.
+          تقدر تصدّر الملف من «سحب البيانات» وتضيف الأرقام عليه وترفعه تاني.
+        </p>
+        <input
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          disabled={busy}
+          onChange={(e) => e.target.files[0] && importExcel(e.target.files[0])}
+          className="text-sm"
+        />
+        {report && (
+          <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+            <p className="font-bold text-emerald-700">
+              اتحدّث {report.updated}{report.pending ? ` · اتبعت للموافقة ${report.pending}` : ''}
+            </p>
+            {report.not_found.length > 0 && (
+              <p className="text-red-600">مالقيناش: {report.not_found.join('، ')}</p>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
