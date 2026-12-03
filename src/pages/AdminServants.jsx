@@ -8,9 +8,9 @@ const PERM_LABEL = {
   add_kid: 'إضافة مخدومين',
   adjust: 'تعديل النقط',
   edit_event: 'تعديل الفعاليات',
-  reports: 'التقارير',
+  reports: 'سحب بيانات المخدومين',
 };
-const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: false };
+const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true };
 const PERM_VALUES = [
   { value: 'none', label: 'ممنوع' },
   { value: 'direct', label: 'مباشرة' },

@@ -9,8 +9,9 @@ import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
-  const [section, setSection] = useState('attendance'); // attendance | board | kids
+  const [section, setSection] = useState('attendance'); // attendance | board | kids | export
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
+  const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
 
   return (
     <div className="mx-auto max-w-md space-y-4 p-6">
@@ -30,11 +31,83 @@ export default function ServantHome({ profile }) {
         {canAddKids && (
           <Tab active={section === 'kids'} onClick={() => setSection('kids')}>إضافة مخدومين</Tab>
         )}
+        {canExport && (
+          <Tab active={section === 'export'} onClick={() => setSection('export')}>سحب البيانات</Tab>
+        )}
       </nav>
 
       {section === 'attendance' && <AttendanceConsole profile={profile} />}
       {section === 'board' && <StaffBoard />}
       {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
+      {section === 'export' && canExport && <ServantKidsExport />}
+    </div>
+  );
+}
+
+// ——— سحب بيانات المخدومين لإكسيل — بصلاحية reports ———
+// بيانات الأهل والتليفونات (kid_details) للأدمن بس، فمش بتتسحب هنا
+function ServantKidsExport() {
+  const [kids, setKids] = useState(null);
+  const [classes, setClasses] = useState([]);
+  const [filterClass, setFilterClass] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!navigator.onLine) { setErr('أنت offline — هنسحب البيانات لما يرجع الاتصال'); return; }
+    Promise.all([
+      supabase.from('kids').select('id,full_name,family_name,class_id,short_code').order('full_name'),
+      supabase.from('classes').select('id,name').order('name'),
+    ]).then(([k, c]) => {
+      if (k.error || c.error) setErr((k.error || c.error).message);
+      else { setKids(k.data ?? []); setClasses(c.data ?? []); }
+    });
+  }, []);
+
+  const shown = kids ? kids.filter((k) => !filterClass || String(k.class_id) === filterClass) : [];
+  const className = (id) => classes.find((c) => c.id === id)?.name ?? '';
+
+  function exportKids() {
+    const rows = shown.map((k) => ({
+      [KID_COL.name]: k.full_name,
+      [KID_COL.family]: k.family_name ?? '',
+      [KID_COL.cls]: className(k.class_id),
+      'الكود': k.short_code,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 32 }, { wch: 22 }, { wch: 18 }, { wch: 12 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
+    const date = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `المخدومين - ${date}.xlsx`);
+  }
+
+  return (
+    <div className="space-y-4">
+      {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+      <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
+        <h2 className="font-extrabold text-brand-900">سحب بيانات المخدومين</h2>
+        {kids === null && !err && <p className="text-slate-500">جاري التحميل...</p>}
+        {kids && (
+          <>
+            <select
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+              value={filterClass}
+              onChange={(e) => setFilterClass(e.target.value)}
+            >
+              <option value="">كل الفصول</option>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <p className="text-sm text-slate-500">هيتسحب {shown.length} مخدوم (الاسم، الأسرة، الفصل، الكود)</p>
+            <button
+              onClick={exportKids}
+              disabled={shown.length === 0}
+              className="w-full rounded-xl bg-emerald-600 py-2 font-bold text-white disabled:opacity-50"
+            >
+              تصدير Excel
+            </button>
+          </>
+        )}
+      </section>
     </div>
   );
 }
