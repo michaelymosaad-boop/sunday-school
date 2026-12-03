@@ -3,6 +3,19 @@ import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 
 // إدارة الخدام: إنشاء حساب + تحديد الفعاليات + تفعيل/إيقاف + مسح
+// الصلاحيات الإضافية لكل خادم. `live` = متفعلة على السيرفر دلوقتي
+const PERM_LABEL = {
+  add_kid: 'إضافة مخدومين',
+  adjust: 'تعديل النقط',
+  edit_event: 'تعديل الفعاليات',
+  reports: 'التقارير',
+};
+const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: false };
+const PERM_VALUES = [
+  { value: 'none', label: 'ممنوع' },
+  { value: 'direct', label: 'مباشرة' },
+  { value: 'approve', label: 'بموافقة الأدمن' },
+];
 
 export default function AdminServants() {
   const [servants, setServants] = useState([]);
@@ -140,13 +153,13 @@ export default function AdminServants() {
     });
   }
 
-  // ——— صلاحية إضافة المخدومين (none = ممنوع، direct = مباشر، approve = بموافقتك) ———
-  function setAddKidPerm(s, value) {
+  // ——— صلاحيات الخادم (none = ممنوع، direct = مباشر، approve = بموافقتك) ———
+  function setPerm(s, key, value) {
     run(async () => {
-      const next = { ...(s.permissions ?? {}), add_kid: value };
+      const next = { ...(s.permissions ?? {}), [key]: value };
       const { error } = await supabase.from('profiles').update({ permissions: next }).eq('id', s.id);
       if (error) throw error;
-      setMsg(`اتحدّدت صلاحية إضافة المخدومين لـ "${s.display_name}"`);
+      setMsg(`اتحدّثت صلاحية "${PERM_LABEL[key]}" لـ "${s.display_name}"`);
       await load();
     });
   }
@@ -442,19 +455,27 @@ export default function AdminServants() {
             {/* ——— تعديل الفعاليات (قابل للطي) ——— */}
             {expandedId === s.id && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-                <label className="block space-y-1">
-                  <span className="text-sm font-semibold text-slate-600">إضافة مخدومين (يدوي أو Excel)</span>
-                  <select
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 sm:w-72"
-                    value={s.permissions?.add_kid ?? 'none'}
-                    onChange={(e) => setAddKidPerm(s, e.target.value)}
-                    disabled={busy}
-                  >
-                    <option value="none">ممنوع</option>
-                    <option value="direct">مباشرة</option>
-                    <option value="approve">بموافقة الأدمن</option>
-                  </select>
-                </label>
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-slate-600">الصلاحيات الإضافية:</p>
+                  {Object.keys(PERM_LABEL).map((key) => (
+                    <label key={key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+                      <span className="font-semibold text-slate-700">
+                        {PERM_LABEL[key]}
+                        {!PERM_LIVE[key] && <span className="ms-2 text-xs text-slate-400">(لسه مش متفعلة)</span>}
+                      </span>
+                      <select
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-1.5"
+                        value={s.permissions?.[key] ?? 'none'}
+                        onChange={(e) => setPerm(s, key, e.target.value)}
+                        disabled={busy}
+                      >
+                        {PERM_VALUES.map((v) => (
+                          <option key={v.value} value={v.value}>{v.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
 
                 <p className="text-sm font-semibold text-slate-600">الفعاليات اللي يقدر يسجّل فيها:</p>
                 <div className="grid gap-2 sm:grid-cols-2">
