@@ -3,9 +3,11 @@ import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
 import { supabase } from '../lib/supabase.js';
 import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/cardImages.js';
+import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 
 const COL = {
   name: 'الاسم الثلاثي',
+  family: 'اسم الأسرة',
   cls: 'الفصل',
   card: 'رابط الكارت',
   photo: 'رابط الصورة',
@@ -40,12 +42,17 @@ export default function AdminKids() {
 
   const [newClass, setNewClass] = useState('');
   const [name, setName] = useState('');
+  const [familyName, setFamilyName] = useState('');
   const [classId, setClassId] = useState('');
   const [filterClass, setFilterClass] = useState('');
 
   const [editingKidId, setEditingKidId] = useState(null);
   const [editKidName, setEditKidName] = useState('');
+  const [editKidFamily, setEditKidFamily] = useState('');
   const [editKidClass, setEditKidClass] = useState('');
+
+  // طلبات إضافة من الخدام بتستنى موافقة
+  const [pendingRequests, setPendingRequests] = useState([]);
 
   // حذف الفصل بالقائمة
   const [deleteClassId, setDeleteClassId] = useState('');
@@ -60,7 +67,7 @@ export default function AdminKids() {
   async function load() {
     const [c, k] = await Promise.all([
       supabase.from('classes').select('id,name').order('name'),
-      supabase.from('kids').select('id,full_name,card_code,short_code,class_id,photo_url').order('full_name'),
+      supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id,photo_url').order('full_name'),
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
@@ -71,6 +78,22 @@ export default function AdminKids() {
     const map = {};
     (board ?? []).forEach((r) => { map[r.kid_id] = r.total_points; });
     setPoints(map);
+
+    // الطلبات المعلقة + اسم اللي طلبها
+    const { data: reqs, error: rErr } = await supabase
+      .from('requests')
+      .select('id,payload,created_at,requested_by')
+      .eq('kind', 'add_kid')
+      .eq('status', 'pending')
+      .order('created_at');
+    if (rErr) throw rErr;
+    const ids = [...new Set((reqs ?? []).map((r) => r.requested_by))];
+    const names = {};
+    if (ids.length) {
+      const { data: profs } = await supabase.from('profiles').select('id,display_name').in('id', ids);
+      (profs ?? []).forEach((p) => { names[p.id] = p.display_name; });
+    }
+    setPendingRequests((reqs ?? []).map((r) => ({ ...r, by: names[r.requested_by] ?? 'خادم' })));
   }
 
   useEffect(() => {
@@ -220,23 +243,73 @@ export default function AdminKids() {
   function startEditKid(k) {
     setEditingKidId(k.id);
     setEditKidName(k.full_name);
+    setEditKidFamily(k.family_name ?? '');
     setEditKidClass(String(k.class_id));
   }
 
   function saveKid(e) {
     e.preventDefault();
-    const n = editKidName.trim().replace(/\s+/g, ' ');
-    if (!n || !editKidClass) return setErr('اكتب الاسم واختار الفصل');
+    const n = normalizeName(editKidName);
+    if (!editKidClass) return setErr('اختار الفصل');
+    if (!isFullName(n)) return setErr(FULL_NAME_MSG);
     run(async () => {
       const { error } = await supabase
         .from('kids')
-        .update({ full_name: n, class_id: Number(editKidClass) })
+        .update({ full_name: n, family_name: normalizeName(editKidFamily) || null, class_id: Number(editKidClass) })
         .eq('id', editingKidId);
       if (error) throw error;
       setEditingKidId(null);
       setMsg('تم التعديل');
       await load();
     });
+  }
+
+  // الأدمن بيضيف مباشرة، بنفس قاعدة الاسم الثلاثي اللي الخادم بيتقيد بيها
+  function addKid(e) {
+    e.preventDefault();
+    const n = normalizeName(name);
+    if (!classId) return setErr('اختار الفصل');
+    if (!isFullName(n)) return setErr(FULL_NAME_MSG);
+    run(async () => {
+      const { error } = await supabase.from('kids').insert({
+        full_name: n,
+        family_name: normalizeName(familyName) || null,
+        class_id: Number(classId),
+      });
+      if (error) throw error;
+      setName('');
+      setFamilyName('');
+      setMsg(`تم إضافة ${n}`);
+      await load();
+    });
+  }
+
+  // الموافقة أو الرفض على طلب إضافة من خادم
+  function decideRequest(r, approve) {
+    run(async () => {
+      const { error } = await supabase.rpc('decide_request', { p_id: r.id, p_approve: approve });
+      if (error) throw error;
+      setMsg(approve ? `تمت إضافة ${r.payload.full_name}` : `اترفض طلب ${r.payload.full_name}`);
+      await load();
+    });
+  }
+
+  // تصدير المخدومين اللي ظاهرين (حسب الفلتر) لإكسيل: الاسم + الأسرة + الفصل + الكود
+  function exportKids() {
+    const rows = visibleKids.map((k) => ({
+      [COL.name]: k.full_name,
+      [COL.family]: k.family_name ?? '',
+      [COL.cls]: className(k.class_id),
+      'الكود': k.short_code,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 32 }, { wch: 22 }, { wch: 18 }, { wch: 12 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
+    const scope = filterClass ? safeFileName(className(Number(filterClass))) : 'كل الفصول';
+    const date = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `المخدومين - ${scope} - ${date}.xlsx`);
+    setMsg(`اتصدّر ${rows.length} مخدوم`);
   }
 
   function deleteKid(k) {
@@ -256,19 +329,6 @@ export default function AdminKids() {
     deleteClass(c);
   }
 
-  function addKid(e) {
-    e.preventDefault();
-    const n = name.trim().replace(/\s+/g, ' ');
-    if (!n || !classId) return setErr('اكتب الاسم واختار الفصل');
-    run(async () => {
-      const { error } = await supabase.from('kids').insert({ full_name: n, class_id: Number(classId) });
-      if (error) throw error;
-      setName('');
-      setMsg(`تم إضافة ${n}`);
-      await load();
-    });
-  }
-
   // الاستيراد: الملف بيتقري هنا، وكل صف بيتبعت للسيرفر يفك الـ QR من لينك الكارت
   function importFile(file) {
     run(async () => {
@@ -277,6 +337,7 @@ export default function AdminKids() {
       const rows = raw
         .map((r) => ({
           name: readCol(r, COL.name),
+          family: readCol(r, COL.family),
           cls: readCol(r, COL.cls),
           cardUrl: readCol(r, COL.card),
           photoUrl: readCol(r, COL.photo),
@@ -310,11 +371,11 @@ export default function AdminKids() {
 
   function downloadTemplate() {
     const ws = XLSX.utils.aoa_to_sheet([
-      [COL.name, COL.cls, COL.card, COL.photo, COL.birth, COL.phone],
-      ['مينا جورج إبراهيم', 'الصف الرابع', 'https://drive.google.com/file/d/ID-الكارت/view', 'https://drive.google.com/file/d/ID-الصورة/view', '2014-05-12', '01000000000'],
-      ['فادي سمير نجيب', 'الصف الرابع', '', 'https://drive.google.com/file/d/ID-الصورة/view', '', ''],
+      [COL.name, COL.family, COL.cls, COL.card, COL.photo, COL.birth, COL.phone],
+      ['مينا جورج إبراهيم', 'جورج', 'الصف الرابع', 'https://drive.google.com/file/d/ID-الكارت/view', 'https://drive.google.com/file/d/ID-الصورة/view', '2014-05-12', '01000000000'],
+      ['فادي سمير نجيب', 'سمير', 'الصف الرابع', '', 'https://drive.google.com/file/d/ID-الصورة/view', '', ''],
     ]);
-    ws['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 55 }, { wch: 55 }, { wch: 14 }, { wch: 16 }];
+    ws['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 55 }, { wch: 55 }, { wch: 14 }, { wch: 16 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
     XLSX.writeFile(wb, 'قالب-المخدومين.xlsx');
@@ -370,12 +431,18 @@ export default function AdminKids() {
       {/* إضافة يدوية */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="text-lg font-extrabold text-brand-900">إضافة مخدوم يدوي</h2>
-        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
           <input
             className="rounded-xl border border-slate-300 px-3 py-2"
             placeholder="الاسم الثلاثي"
             value={name}
             onChange={(e) => setName(e.target.value)}
+          />
+          <input
+            className="rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="اسم الأسرة"
+            value={familyName}
+            onChange={(e) => setFamilyName(e.target.value)}
           />
           <select
             className="rounded-xl border border-slate-300 px-3 py-2"
@@ -395,12 +462,48 @@ export default function AdminKids() {
         </form>
       </section>
 
+      {/* طلبات إضافة من الخدام بتستنى موافقتك */}
+      {pendingRequests.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow">
+          <h2 className="text-lg font-extrabold text-amber-900">طلبات إضافة من الخدام ({pendingRequests.length})</h2>
+          <ul className="divide-y divide-amber-200">
+            {pendingRequests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="text-sm">
+                  <div className="font-bold text-slate-800">{r.payload.full_name}</div>
+                  <div className="text-slate-500">
+                    {r.payload.family_name ? `الأسرة: ${r.payload.family_name} · ` : ''}
+                    {className(Number(r.payload.class_id))} · طلبها: {r.by}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => decideRequest(r, true)}
+                    disabled={busy}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50"
+                  >
+                    موافقة
+                  </button>
+                  <button
+                    onClick={() => decideRequest(r, false)}
+                    disabled={busy}
+                    className="rounded-lg bg-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                  >
+                    رفض
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* استيراد من Excel */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="text-lg font-extrabold text-brand-900">استيراد من Excel</h2>
         <p className="text-sm text-slate-500">
-          لازم: <b>{COL.name}</b> و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
-          اختياري: <b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
+          لازم: <b>{COL.name}</b> (ثلاثي على الأقل) و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
+          اختياري: <b>{COL.family}</b>، و<b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
           الكود منه، ولو مفيش سيبه فاضي وهنولّد كود جديد للمخدوم تلقائي. واختياري كمان: <b>{COL.birth}</b> و<b>{COL.phone}</b>.
           العمود الأخير: <b>{COL.phone}</b> (والملفات القديمة تقبل «رقم التليفون»). اتركه فارغًا لمسح الرقم عند تحديث البيانات. الملفات في Drive لازم تكون Anyone with the link.
         </p>
@@ -456,6 +559,13 @@ export default function AdminKids() {
                 طباعة الكروت
               </button>
             )}
+            <button
+              onClick={exportKids}
+              disabled={visibleKids.length === 0}
+              className="no-print rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
+            >
+              تصدير Excel
+            </button>
           </div>
         </div>
 
@@ -514,7 +624,14 @@ export default function AdminKids() {
                   className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
                   value={editKidName}
                   onChange={(e) => setEditKidName(e.target.value)}
+                  placeholder="الاسم الثلاثي"
                   autoFocus
+                />
+                <input
+                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                  value={editKidFamily}
+                  onChange={(e) => setEditKidFamily(e.target.value)}
+                  placeholder="اسم الأسرة"
                 />
                 <select
                   className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
@@ -556,6 +673,7 @@ export default function AdminKids() {
                 />
                 {qrs[k.id] ? <img src={qrs[k.id]} alt="" className="h-28 w-28" /> : <div className="h-28 w-28" />}
                 <div className="mt-2 font-bold text-slate-800">{k.full_name}</div>
+                {k.family_name && <div className="text-xs text-slate-500">الأسرة: {k.family_name}</div>}
                 <div className="text-xs text-slate-500">{className(k.class_id)}</div>
                 <div className="mt-1 font-mono text-xs tracking-widest text-slate-400">{k.short_code}</div>
                 <div className="no-print mt-2 flex gap-3">

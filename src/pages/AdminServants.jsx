@@ -34,7 +34,7 @@ export default function AdminServants() {
     const [{ data: sData, error: sErr }, { data: eData, error: eErr }] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, login_name, display_name, is_active, role, staff_events(event_id)')
+        .select('id, login_name, display_name, is_active, role, permissions, staff_events(event_id)')
         .eq('role', 'servant')
         .order('display_name'),
       supabase
@@ -136,6 +136,17 @@ export default function AdminServants() {
       }
       setMsg(`تم تحديث فعاليات "${s.display_name}"`);
       setExpandedId(null);
+      await load();
+    });
+  }
+
+  // ——— صلاحية إضافة المخدومين (none = ممنوع، direct = مباشر، approve = بموافقتك) ———
+  function setAddKidPerm(s, value) {
+    run(async () => {
+      const next = { ...(s.permissions ?? {}), add_kid: value };
+      const { error } = await supabase.from('profiles').update({ permissions: next }).eq('id', s.id);
+      if (error) throw error;
+      setMsg(`اتحدّدت صلاحية إضافة المخدومين لـ "${s.display_name}"`);
       await load();
     });
   }
@@ -431,6 +442,20 @@ export default function AdminServants() {
             {/* ——— تعديل الفعاليات (قابل للطي) ——— */}
             {expandedId === s.id && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <label className="block space-y-1">
+                  <span className="text-sm font-semibold text-slate-600">إضافة مخدومين (يدوي أو Excel)</span>
+                  <select
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 sm:w-72"
+                    value={s.permissions?.add_kid ?? 'none'}
+                    onChange={(e) => setAddKidPerm(s, e.target.value)}
+                    disabled={busy}
+                  >
+                    <option value="none">ممنوع</option>
+                    <option value="direct">مباشرة</option>
+                    <option value="approve">بموافقة الأدمن</option>
+                  </select>
+                </label>
+
                 <p className="text-sm font-semibold text-slate-600">الفعاليات اللي يقدر يسجّل فيها:</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {events.map((ev) => (

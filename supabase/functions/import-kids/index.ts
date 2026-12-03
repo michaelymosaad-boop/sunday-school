@@ -87,8 +87,11 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, serviceKey);
   const body = await req.json();
-  const rows: Array<{ name: string; cls: string; cardUrl: string; photoUrl?: string; birth?: string; phone?: string }> =
+  const rows: Array<{ name: string; family?: string; cls: string; cardUrl: string; photoUrl?: string; birth?: string; phone?: string }> =
     body.rows ?? [];
+
+  // نفس قاعدة الاسم الثلاثي اللي في kidRules.js و is_full_name في SQL
+  const isFullName = (s: string) => s.split(' ').filter(Boolean).length >= 3;
 
   const report = { added: 0, skipped: [] as string[], errors: [] as string[], warnings: [] as string[] };
 
@@ -116,6 +119,10 @@ Deno.serve(async (req) => {
       const cls = (r.cls ?? '').trim();
       if (!name || !cls) {
         report.errors.push(`${label}: الاسم أو الفصل فاضي`);
+        continue;
+      }
+      if (!isFullName(name)) {
+        report.errors.push(`${label}: الاسم لازم يكون ثلاثي على الأقل`);
         continue;
       }
       const cid = classId.get(cls);
@@ -147,7 +154,8 @@ Deno.serve(async (req) => {
       }
 
       // 5) نضيف المخدوم
-      const insertRow: Record<string, unknown> = { full_name: name, class_id: cid };
+      const family = (r.family ?? '').trim().replace(/\s+/g, ' ');
+      const insertRow: Record<string, unknown> = { full_name: name, class_id: cid, family_name: family || null };
       if (code) insertRow.card_code = code;
       const { data: kid, error: kErr } = await admin
         .from('kids')

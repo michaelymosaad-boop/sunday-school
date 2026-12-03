@@ -1,13 +1,16 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 import StaffBoard from '../components/StaffBoard.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
+import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
-  const [section, setSection] = useState('attendance'); // attendance | board
+  const [section, setSection] = useState('attendance'); // attendance | board | kids
+  const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
 
   return (
     <div className="mx-auto max-w-md space-y-4 p-6">
@@ -24,10 +27,187 @@ export default function ServantHome({ profile }) {
       <nav className="flex gap-2">
         <Tab active={section === 'attendance'} onClick={() => setSection('attendance')}>تسجيل الحضور</Tab>
         <Tab active={section === 'board'} onClick={() => setSection('board')}>الترتيب والنقط</Tab>
+        {canAddKids && (
+          <Tab active={section === 'kids'} onClick={() => setSection('kids')}>إضافة مخدومين</Tab>
+        )}
       </nav>
 
       {section === 'attendance' && <AttendanceConsole profile={profile} />}
       {section === 'board' && <StaffBoard />}
+      {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
+    </div>
+  );
+}
+
+// ——— إضافة مخدومين للخادم (يدوي أو Excel) — بتتقفل بصلاحية add_kid ———
+// الصلاحية والقواعد بتتفرض على السيرفر في RPC staff_add_kid، والواجهة بس بتعرض النتيجة
+const KID_COL = { name: 'الاسم الثلاثي', family: 'اسم الأسرة', cls: 'الفصل' };
+
+function readKidCol(row, header) {
+  const key = Object.keys(row).find((k) => normalizeName(k) === normalizeName(header));
+  return key ? normalizeName(row[key]) : '';
+}
+
+function ServantAddKids({ profile }) {
+  const [classes, setClasses] = useState([]);
+  const [name, setName] = useState('');
+  const [family, setFamily] = useState('');
+  const [classId, setClassId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [report, setReport] = useState(null); // { added, pending, failed: [] }
+
+  const isApprove = profile.permissions?.add_kid === 'approve';
+
+  useEffect(() => {
+    if (!navigator.onLine) { setErr('أنت offline — هنضيف لما يرجع الاتصال'); return; }
+    supabase.from('classes').select('id,name').order('name').then(({ data, error }) => {
+      if (error) setErr(error.message);
+      else setClasses(data ?? []);
+    });
+  }, []);
+
+  // بيرجع 'added' أو 'pending'، أو بيرمي خطأ الداتابيز بالعربي
+  async function addOne({ full_name, family_name, class_id }) {
+    const { data, error } = await supabase.rpc('staff_add_kid', {
+      p_full_name: full_name,
+      p_family_name: family_name || null,
+      p_class_id: class_id,
+    });
+    if (error) throw new Error(error.message);
+    return data?.type;
+  }
+
+  function successText(type) {
+    return type === 'pending' ? 'اتبعت للأدمن للموافقة' : 'اتضاف';
+  }
+
+  async function submitManual(e) {
+    e.preventDefault();
+    setErr(''); setMsg(''); setReport(null);
+    const n = normalizeName(name);
+    if (!classId) return setErr('اختار الفصل');
+    if (!isFullName(n)) return setErr(FULL_NAME_MSG);
+    setBusy(true);
+    try {
+      const type = await addOne({ full_name: n, family_name: normalizeName(family), class_id: Number(classId) });
+      setMsg(`${n} ${successText(type)}`);
+      setName(''); setFamily('');
+    } catch (ex) {
+      setErr(ex.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Excel: كل صف بيتبعت لنفس الـ RPC، فنفس القواعد والصلاحية بتتطبق
+  // ملاحظة: الخادم مش بيرفع صور ولا كروت QR من الإكسيل (ده للأدمن)
+  async function importExcel(file) {
+    setErr(''); setMsg(''); setReport(null);
+    setBusy(true);
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      const rows = raw
+        .map((r) => ({
+          name: readKidCol(r, KID_COL.name),
+          family: readKidCol(r, KID_COL.family),
+          cls: readKidCol(r, KID_COL.cls),
+        }))
+        .filter((r) => r.name || r.cls);
+      if (!rows.length) throw new Error('الملف فاضي أو أسماء الأعمدة غلط');
+
+      const byName = new Map(classes.map((c) => [normalizeName(c.name), c.id]));
+      const out = { added: 0, pending: 0, failed: [] };
+      for (const [i, r] of rows.entries()) {
+        const label = `صف ${i + 1} (${r.name || '—'})`;
+        const cid = byName.get(r.cls);
+        if (!cid) { out.failed.push(`${label}: الفصل "${r.cls}" مش موجود`); continue; }
+        if (!isFullName(r.name)) { out.failed.push(`${label}: ${FULL_NAME_MSG}`); continue; }
+        try {
+          const type = await addOne({ full_name: r.name, family_name: r.family, class_id: cid });
+          if (type === 'pending') out.pending++; else out.added++;
+        } catch (ex) {
+          out.failed.push(`${label}: ${ex.message}`);
+        }
+      }
+      setReport(out);
+    } catch (ex) {
+      setErr(ex.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</p>}
+      {err && <p className="whitespace-pre-line rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+
+      {isApprove && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">
+          الإضافات بتتبعت للأدمن للموافقة قبل ما تتسجل.
+        </p>
+      )}
+
+      <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
+        <h2 className="font-extrabold text-brand-900">إضافة يدوية</h2>
+        <form onSubmit={submitManual} className="space-y-2">
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="الاسم الثلاثي"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <input
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="اسم الأسرة"
+            value={family}
+            onChange={(e) => setFamily(e.target.value)}
+          />
+          <select
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+            value={classId}
+            onChange={(e) => setClassId(e.target.value)}
+          >
+            <option value="">اختار الفصل</option>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <button disabled={busy} className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50">
+            {busy ? '...' : 'إضافة'}
+          </button>
+        </form>
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
+        <h2 className="font-extrabold text-brand-900">استيراد من Excel</h2>
+        <p className="text-xs text-slate-500">
+          الأعمدة: <b>{KID_COL.name}</b> (ثلاثي على الأقل) و<b>{KID_COL.family}</b> و<b>{KID_COL.cls}</b> (زي اسم الفصل بالظبط).
+          الصور والكروت بيضيفها الأدمن.
+        </p>
+        <input
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          disabled={busy}
+          onChange={(e) => e.target.files[0] && importExcel(e.target.files[0])}
+          className="text-sm"
+        />
+        {report && (
+          <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+            <p className="font-bold text-emerald-700">
+              اتضاف {report.added}{report.pending ? ` · اتبعت للموافقة ${report.pending}` : ''}
+            </p>
+            {report.failed.length > 0 && (
+              <ul className="list-inside list-disc text-red-600">
+                {report.failed.map((f, i) => <li key={i}>{f}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
