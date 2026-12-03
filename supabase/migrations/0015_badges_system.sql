@@ -25,9 +25,11 @@ create table if not exists public.kid_badges (
 
 alter table public.kid_badges enable row level security;
 
+drop policy if exists kid_badges_read_staff on public.kid_badges;
 create policy kid_badges_read_staff on public.kid_badges
   for select to authenticated using (true);
 
+drop policy if exists kid_badges_admin on public.kid_badges;
 create policy kid_badges_admin on public.kid_badges
   for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
