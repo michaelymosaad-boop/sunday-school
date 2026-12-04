@@ -727,7 +727,7 @@ function ListTab({ eventId, recordScan }) {
     supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data ?? []));
     supabase
       .from('kids')
-      .select('id,full_name,card_code,short_code,class_id,photo_url')
+      .select('id,full_name,card_code,short_code,class_id')
       .eq('is_active', true)
       .order('full_name')
       .then(({ data }) => setKids(data ?? []));

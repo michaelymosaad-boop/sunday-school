@@ -70,12 +70,18 @@ export default function AdminKids() {
   async function load() {
     const [c, k] = await Promise.all([
       supabase.from('classes').select('id,name').order('name'),
-      supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id,photo_url').order('full_name'),
+      supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').order('full_name'),
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
     setClasses(c.data);
-    setKids(k.data);
+
+    // الصور بتيجي من دالة الأدمن بس (العمود نفسه مقفول على الجدول)
+    const { data: photos, error: phErr } = await supabase.rpc('admin_kid_photos');
+    if (phErr) throw phErr;
+    const photoBy = {};
+    (photos ?? []).forEach((p) => { photoBy[p.kid_id] = p.photo_url; });
+    setKids((k.data ?? []).map((x) => ({ ...x, photo_url: photoBy[x.id] ?? null })));
 
     const { data: board } = await supabase.from('public_leaderboard').select('kid_id,total_points');
     const map = {};
