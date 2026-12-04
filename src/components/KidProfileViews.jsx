@@ -51,7 +51,7 @@ export function MeTab({ data }) {
       <div className="grid w-full grid-cols-3 gap-3 pt-2">
         <Stat label="النقاط" value={data.points} />
         <Stat label="المركز" value={`${data.rank} من ${data.total}`} />
-        <Stat label="الحضور" value={data.scans.length} />
+        <Stat label="الحضور" value={data.scans.filter((s) => s.position != null).length} />
       </div>
     </section>
   );
@@ -407,10 +407,13 @@ export function PointsTab({ data, starLevels, allEvents }) {
                     {Array.from({ length: weeksCount }, (_, i) => {
                       const week = i + 1;
                       const scan = cellFor(event, week);
-                      const stars = scan ? starLevels[scan.position - 1]?.stars ?? 0 : 0;
+                      const hasPosition = scan && scan.position != null;
+                      const stars = hasPosition ? starLevels[scan.position - 1]?.stars ?? 0 : 0;
                       return (
                         <td key={week} className="p-1">
-                          {scan ? (
+                          {scan && !hasPosition ? (
+                            <span className="text-emerald-600" title="فرق عدم تسجيل">🎁</span>
+                          ) : scan ? (
                             <span className="inline-flex" title={POSITION_LABEL[scan.position] ?? ''}>
                               {Array.from({ length: maxStars }, (_, j) => (
                                 <span key={j} className={j < stars ? 'text-amber-400' : 'text-slate-200'}>★</span>
@@ -444,7 +447,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
             <li key={i} className="flex justify-between py-2 text-sm">
               <span>
                 {new Date(s.date).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })} · {s.event}
-                <span className="text-slate-500"> · {POSITION_LABEL[s.position] ?? ''}</span>
+                <span className="text-slate-500"> · {s.position == null ? 'فرق عدم تسجيل' : POSITION_LABEL[s.position] ?? ''}</span>
               </span>
               <b className="text-brand-700">+{s.points}</b>
             </li>
