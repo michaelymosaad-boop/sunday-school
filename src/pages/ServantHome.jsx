@@ -50,13 +50,13 @@ export default function ServantHome({ profile }) {
 }
 
 // ——— تعديل بيانات المخدومين (واحد واحد أو Excel) — بصلاحية edit_data ———
-// التليفون بيتكتب بس، ومايظهرش الرقم المحفوظ للخادم
 const EDIT_COL = {
   code: 'الكود',
   name: 'الاسم الثلاثي',
   family: 'اسم الأسرة',
   cls: 'الفصل',
   phone: 'رقم واتساب ولي الأمر',
+  birth: 'تاريخ الميلاد',
 };
 
 function ServantEditKids({ profile }) {
@@ -68,6 +68,7 @@ function ServantEditKids({ profile }) {
   const [family, setFamily] = useState('');
   const [classId, setClassId] = useState('');
   const [phone, setPhone] = useState('');
+  const [birth, setBirth] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -92,13 +93,17 @@ function ServantEditKids({ profile }) {
     ? kids.filter((k) => k.full_name.includes(q) || (k.short_code ?? '').includes(q.toUpperCase())).slice(0, 30)
     : [];
 
-  function pick(k) {
+  async function pick(k) {
     setSelectedId(k.id);
     setName(k.full_name);
     setFamily(k.family_name ?? '');
     setClassId(String(k.class_id));
     setPhone('');
+    setBirth('');
     setMsg(''); setErr(''); setReport(null);
+    const { data } = await supabase.from('kid_details').select('phone,birth_date').eq('kid_id', k.id).maybeSingle();
+    setPhone(data?.phone ?? '');
+    setBirth(data?.birth_date ?? '');
   }
 
   async function saveOne(e) {
@@ -114,10 +119,10 @@ function ServantEditKids({ profile }) {
         p_family_name: normalizeName(family) || null,
         p_class_id: Number(classId),
         p_phone: normalizeName(phone) || null,
+        p_birth_date: birth || null,
       });
       if (error) throw new Error(error.message);
       setMsg(data?.type === 'pending' ? 'اتبعت للأدمن للموافقة' : 'اتحفظ التعديل');
-      setPhone('');
       const { data: fresh } = await supabase.from('kids').select('id,full_name,family_name,class_id,short_code').order('full_name');
       setKids(fresh ?? []);
     } catch (ex) {
@@ -141,13 +146,25 @@ function ServantEditKids({ profile }) {
           family: readKidCol(r, EDIT_COL.family),
           cls: readKidCol(r, EDIT_COL.cls),
           phone: readKidCol(r, EDIT_COL.phone),
+          birth: readKidCol(r, EDIT_COL.birth),
         }))
         .filter((r) => r.code || r.name);
       if (!rows.length) throw new Error('الملف فاضي أو أسماء الأعمدة غلط');
 
+      // تاريخ الميلاد لازم يكون 2014-05-12 — اللي مش بالصيغة دي بيتتجاهل ونقوله
+      let badBirth = 0;
+      for (const r of rows) {
+        if (r.birth && !/^\d{4}-\d{2}-\d{2}$/.test(r.birth)) { r.birth = ''; badBirth++; }
+      }
+
       const { data, error } = await supabase.rpc('staff_bulk_update_kids', { p_rows: rows });
       if (error) throw new Error(error.message);
-      setReport({ updated: data.updated ?? 0, pending: data.pending ?? 0, not_found: data.not_found ?? [] });
+      setReport({
+        updated: data.updated ?? 0,
+        pending: data.pending ?? 0,
+        not_found: data.not_found ?? [],
+        badBirth,
+      });
       const { data: fresh } = await supabase.from('kids').select('id,full_name,family_name,class_id,short_code').order('full_name');
       setKids(fresh ?? []);
     } catch (ex) {
@@ -194,13 +211,25 @@ function ServantEditKids({ profile }) {
             <select className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" value={classId} onChange={(e) => setClassId(e.target.value)}>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <input
-              className="w-full rounded-xl border border-slate-300 px-3 py-2"
-              placeholder="رقم واتساب ولي الأمر (اكتبه لو عايز تغيّره)"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              inputMode="tel"
-            />
+            <label className="block space-y-1">
+              <span className="text-sm font-semibold text-slate-600">رقم واتساب ولي الأمر</span>
+              <input
+                className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                placeholder="مثال: 01000000000"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                inputMode="tel"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-semibold text-slate-600">تاريخ الميلاد</span>
+              <input
+                type="date"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                value={birth}
+                onChange={(e) => setBirth(e.target.value)}
+              />
+            </label>
             <button disabled={busy} className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50">
               {busy ? '...' : 'حفظ التعديل'}
             </button>
@@ -229,6 +258,9 @@ function ServantEditKids({ profile }) {
             </p>
             {report.not_found.length > 0 && (
               <p className="text-red-600">مالقيناش: {report.not_found.join('، ')}</p>
+            )}
+            {report.badBirth > 0 && (
+              <p className="text-amber-700">تاريخ ميلاد {report.badBirth} صف مش بالصيغة الصح (2014-05-12) فاتتجاهل.</p>
             )}
           </div>
         )}
