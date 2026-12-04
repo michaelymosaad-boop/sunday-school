@@ -859,12 +859,7 @@ function SummaryTab({ event, profile, ended }) {
 
   const load = useCallback(async () => {
     const [sc, k, c] = await Promise.all([
-      supabase
-        .from('scans')
-        .select('id,scanned_at,points,position,scanned_by,kid_id,kids(full_name,class_id)')
-        .eq('event_id', event.id)
-        .eq('service_date', cairoDate())
-        .order('scanned_at', { ascending: false }),
+      supabase.rpc('event_day_summary', { p_event_id: event.id, p_date: cairoDate() }),
       supabase.from('kids').select('id,full_name,class_id').eq('is_active', true).order('full_name'),
       supabase.from('classes').select('id,name').order('name'),
     ]);
@@ -882,7 +877,7 @@ function SummaryTab({ event, profile, ended }) {
     setBusy(true);
     setErr('');
     try {
-      const { data, error } = await supabase.rpc('undo_scan', { p_scan_id: scan.id });
+      const { data, error } = await supabase.rpc('undo_scan', { p_scan_id: scan.scan_id });
       if (error) throw error;
       if (data?.type === 'closed') throw new Error('الفعالية خلصت — مينفعش تراجع');
       setConfirmId(null);
@@ -896,7 +891,9 @@ function SummaryTab({ event, profile, ended }) {
 
   if (!scans) return <p className="text-center text-slate-500">{err || 'جاري التحميل...'}</p>;
 
-  const myScans = scans.filter((s) => s.scanned_by === profile.id);
+  // الصف ممكن يكون حضور (scan_id موجود) أو فروق لوحدها (scan_id = null، من غير رجّع)
+  const attended = scans.filter((s) => s.scan_id);
+  const myScans = attended.filter((s) => s.scanned_by === profile.id);
   const shown = mine ? myScans : scans;
   const scannedIds = new Set(scans.map((s) => s.kid_id));
   const missing = kids.filter((k) => !scannedIds.has(k.id));
@@ -906,7 +903,7 @@ function SummaryTab({ event, profile, ended }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <Stat label="سجّلت أنا" value={myScans.length} />
-        <Stat label={`الكل من ${kids.length}`} value={scans.length} />
+        <Stat label={`الكل من ${kids.length}`} value={attended.length} />
       </div>
 
       <div className="flex items-center gap-2">
@@ -922,27 +919,33 @@ function SummaryTab({ event, profile, ended }) {
       <ul className="divide-y divide-slate-100 rounded-2xl bg-white shadow">
         {shown.length === 0 && <li className="p-4 text-center text-sm text-slate-400">لسه مفيش تسجيلات</li>}
         {shown.map((s) => {
-          const t = tierOf(s.position);
+          const t = s.scan_id ? tierOf(s.position) : { label: 'فروق', cls: 'bg-emerald-100 text-emerald-700' };
           const isMine = s.scanned_by === profile.id || profile.role === 'admin';
+          const canUndo = !!s.scan_id && isMine && !ended;
           return (
-            <li key={s.id} className="flex items-center gap-2 px-3 py-2">
+            <li key={s.kid_id} className="flex items-center gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-slate-800">{s.kids?.full_name}</p>
+                <p className="truncate font-semibold text-slate-800">{s.full_name}</p>
                 <p className="text-xs text-slate-400">
-                  {className(s.kids?.class_id)} · {new Date(s.scanned_at).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' })}
+                  {className(s.class_id)} · {new Date(s.scanned_at).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
               <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${t.cls}`}>
-                {t.label} · {s.points}
+                {t.label} · {s.total_points}
               </span>
-              {isMine && !ended && (
-                confirmId === s.id ? (
+              {s.scan_id && s.bonus_points > 0 && (
+                <span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                  فروق · {s.bonus_points}
+                </span>
+              )}
+              {canUndo && (
+                confirmId === s.scan_id ? (
                   <span className="flex shrink-0 gap-2">
                     <button disabled={busy} onClick={() => undo(s)} className="text-xs font-bold text-red-600">تأكيد</button>
                     <button onClick={() => setConfirmId(null)} className="text-xs font-semibold text-slate-500">إلغاء</button>
                   </span>
                 ) : (
-                  <button onClick={() => setConfirmId(s.id)} className="shrink-0 text-xs font-semibold text-red-600">رجّع</button>
+                  <button onClick={() => setConfirmId(s.scan_id)} className="shrink-0 text-xs font-semibold text-red-600">رجّع</button>
                 )
               )}
             </li>
