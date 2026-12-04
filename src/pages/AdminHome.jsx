@@ -7,6 +7,7 @@ import AdminSettings from './AdminSettings.jsx';
 import { AttendanceConsole } from './ServantHome.jsx';
 import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
+import AdminMissedPoints from '../components/AdminMissedPoints.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
@@ -64,6 +65,7 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
         <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
         <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>🏅 الشارات</Tab>
+        <Tab active={tab === 'missed'} onClick={() => setTab('missed')}>🎁 نقط الفروق</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
         <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
@@ -89,6 +91,7 @@ export default function AdminHome({ profile }) {
       )}
       {tab === 'board' && <StaffBoard />}
       {tab === 'badges' && <AdminBadges />}
+      {tab === 'missed' && <AdminMissedPoints />}
       {tab === 'messages' && <AdminMessages />}
       {tab === 'settings' && <AdminSettings />}
     </div>
