@@ -136,7 +136,7 @@ select
   k.full_name,
   case when public.is_admin() then k.photo_url end as photo_url,
   c.name          as class_name,
-  coalesce(pp.points, 0)::int as total_points
+  coalesce(pp.points, 0)::bigint as total_points
 from public.kids k
 join public.classes c on c.id = k.class_id
 left join public.period_points_by_kid(public.open_period_id()) pp on pp.kid_id = k.id
