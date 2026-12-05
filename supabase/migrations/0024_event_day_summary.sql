@@ -18,7 +18,7 @@ returns table (
   class_id     bigint,
   scanned_by   uuid,
   scanned_at   timestamptz,
-  position     smallint,
+  "position"   smallint,
   scan_points  int,
   bonus_points int,
   total_points int
