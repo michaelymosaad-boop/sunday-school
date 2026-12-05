@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 import StaffBoard from '../components/StaffBoard.jsx';
@@ -514,27 +514,82 @@ function ServantAddKids({ profile }) {
 
 // كونسول تسجيل الحضور: مشترك بين شاشة الخادم وتاب "تسجيل الحضور" عند الأدمن
 export function AttendanceConsole({ profile }) {
+  const isAdmin = profile.role === 'admin';
+  const today = cairoDate();
   const [tab, setTab] = useState('camera');
   const [events, setEvents] = useState(null); // null = لسه بيحمّل
   const [selEvent, setSelEvent] = useState('');
   const [loadErr, setLoadErr] = useState('');
+  const [selDate, setSelDate] = useState(today);      // الأدمن بس بيقدر يغيّره ليوم فات
+  const [pastDates, setPastDates] = useState([]);     // المواعيد السابقة للفعالية المختارة (الأدمن)
+  const [pastPosition, setPastPosition] = useState(1); // ترتيب الحضور ليوم فات (الأدمن يختاره)
 
   const offlineSync = useOfflineSync();
   const { isOnline, pending, syncing, lastSync } = offlineSync;
 
-  // فعاليات النهارده المسموحة: السيرفر بيحدد حسب الجدول والصلاحية (الأدمن يشوف كل فعاليات النهارده)
+  // الخادم: فعاليات النهارده المسموحة حسب الجدول والصلاحية
+  // الأدمن: كل الفعاليات النشطة، والمواعيد بتتحدد بعدين
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.rpc('my_events_today');
       if (error) setLoadErr(error.message);
-      const list = error ? [] : data ?? [];
+      const todays = error ? [] : data ?? [];
+      let list = todays;
+      if (isAdmin) {
+        const { data: all, error: allErr } = await supabase
+          .from('events').select('id,name').eq('is_active', true).order('name');
+        if (allErr) setLoadErr(allErr.message);
+        const todayTimes = Object.fromEntries(todays.map((t) => [t.id, t]));
+        list = (all ?? []).map((ev) => ({
+          id: ev.id,
+          name: ev.name,
+          start_time: todayTimes[ev.id]?.start_time ?? null,
+          end_time: todayTimes[ev.id]?.end_time ?? null,
+        }));
+      }
       setEvents(list);
       if (list.length) setSelEvent(String(list[0].id));
     })();
-  }, []);
+  }, [isAdmin]);
+
+  // الأدمن: المواعيد السابقة للفعالية المختارة
+  useEffect(() => {
+    if (!isAdmin || !selEvent) return;
+    supabase.rpc('event_past_dates', { p_event_id: Number(selEvent), p_days: 120 })
+      .then(({ data, error }) => {
+        if (error) setLoadErr(error.message);
+        else setPastDates((data ?? []).map((r) => r.service_date));
+      });
+  }, [isAdmin, selEvent]);
 
   const event = events?.find((e) => String(e.id) === selEvent);
-  const ended = isEnded(event);
+  const isPast = selDate < today;
+  const ended = isPast ? false : isEnded(event);
+
+  // تسجيل ليوم فات: الأدمن بس، بالترتيب اللي اختاره
+  const recordPast = useCallback(async ({ card_code, event_id }) => {
+    const { data, error } = await supabase.rpc('record_scan_past', {
+      p_card_code: card_code,
+      p_event_id: Number(event_id),
+      p_date: selDate,
+      p_position: pastPosition,
+    });
+    if (error) throw error;
+    return data;
+  }, [selDate, pastPosition]);
+
+  // المواعيد السابقة مقسمة بالشهر والأسبوع
+  const pastGroups = useMemo(() => {
+    const groups = new Map();
+    for (const d of pastDates) {
+      const day = Number(d.slice(8, 10));
+      const month = new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+      const label = `${month} — الأسبوع ${Math.ceil(day / 7)}`;
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(d);
+    }
+    return [...groups.entries()].map(([label, dates]) => ({ label, dates }));
+  }, [pastDates]);
 
   return (
     <>
@@ -574,15 +629,58 @@ export function AttendanceConsole({ profile }) {
             <select
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
               value={selEvent}
-              onChange={(e) => setSelEvent(e.target.value)}
+              onChange={(e) => { setSelEvent(e.target.value); setSelDate(today); }}
             >
               {events.map((ev) => (
                 <option key={ev.id} value={String(ev.id)}>
-                  {ev.name} — {ev.start_time?.slice(0, 5)}{ev.end_time ? ` إلى ${ev.end_time.slice(0, 5)}` : ''}
+                  {ev.name}
+                  {ev.start_time
+                    ? ` — ${ev.start_time.slice(0, 5)}${ev.end_time ? ` إلى ${ev.end_time.slice(0, 5)}` : ''}`
+                    : isAdmin ? '' : ''}
                 </option>
               ))}
             </select>
           </label>
+
+          {isAdmin && (
+            <label className="block space-y-1">
+              <span className="text-sm font-semibold text-slate-600">اليوم</span>
+              <select
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                value={selDate}
+                onChange={(e) => setSelDate(e.target.value)}
+              >
+                <option value={today}>النهارده</option>
+                {pastGroups.map((g) => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.dates.map((d) => (
+                      <option key={d} value={d}>
+                        {new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric' })}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {isAdmin && isPast && (
+            <div className="space-y-2 rounded-2xl bg-amber-50 p-3">
+              <p className="text-sm font-semibold text-amber-800">تسجيل ليوم فات — اختار الترتيب اللي هيتحسب بيه النقط:</p>
+              <div className="flex gap-2">
+                {[[1, 'في الموعد'], [2, 'متأخر شوية'], [3, 'متأخر']].map(([p, label]) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPastPosition(p)}
+                    className={`flex-1 rounded-xl px-2 py-2 text-sm font-bold ${pastPosition === p ? 'bg-brand-700 text-white' : 'bg-white text-slate-700'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <nav className="flex gap-2">
             <Tab active={tab === 'camera'} onClick={() => setTab('camera')}>📷 مسح بالكاميرا</Tab>
@@ -596,9 +694,9 @@ export function AttendanceConsole({ profile }) {
             </p>
           )}
 
-          {tab === 'camera' && !ended && <CameraTab eventId={selEvent} recordScan={offlineSync.recordScan} />}
-          {tab === 'list' && !ended && <ListTab eventId={selEvent} recordScan={offlineSync.recordScan} />}
-          {tab === 'summary' && <SummaryTab event={event} profile={profile} ended={ended} />}
+          {tab === 'camera' && !ended && <CameraTab eventId={selEvent} recordScan={isPast ? recordPast : offlineSync.recordScan} />}
+          {tab === 'list' && !ended && <ListTab eventId={selEvent} recordScan={isPast ? recordPast : offlineSync.recordScan} />}
+          {tab === 'summary' && <SummaryTab event={event} profile={profile} ended={ended} date={selDate} />}
         </>
       )}
     </>
@@ -841,7 +939,8 @@ const TIER = {
 };
 const tierOf = (pos) => TIER[pos] ?? { label: 'متأخر', cls: 'bg-orange-100 text-orange-700' };
 
-function SummaryTab({ event, profile, ended }) {
+function SummaryTab({ event, profile, ended, date }) {
+  const day = date ?? cairoDate();
   const [scans, setScans] = useState(null);
   const [kids, setKids] = useState([]);
   const [classes, setClasses] = useState([]);
@@ -859,7 +958,7 @@ function SummaryTab({ event, profile, ended }) {
 
   const load = useCallback(async () => {
     const [sc, k, c] = await Promise.all([
-      supabase.rpc('event_day_summary', { p_event_id: event.id, p_date: cairoDate() }),
+      supabase.rpc('event_day_summary', { p_event_id: event.id, p_date: day }),
       supabase.from('kids').select('id,full_name,class_id').eq('is_active', true).order('full_name'),
       supabase.from('classes').select('id,name').order('name'),
     ]);
@@ -867,7 +966,7 @@ function SummaryTab({ event, profile, ended }) {
     setScans(sc.data);
     setKids(k.data ?? []);
     setClasses(c.data ?? []);
-  }, [event.id]);
+  }, [event.id, day]);
 
   useEffect(() => {
     load().catch((e) => setErr(e.message));
@@ -997,7 +1096,7 @@ function SummaryTab({ event, profile, ended }) {
       {bonusKid && (
         <BonusModal
           eventId={event.id}
-          date={cairoDate()}
+          date={day}
           kid={bonusKid}
           onClose={() => setBonusKid(null)}
           onDone={(text) => { setBonusKid(null); setNotice(text); load().catch((e) => setErr(e.message)); }}
