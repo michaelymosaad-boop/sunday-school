@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase.js';
 import StaffBoard from '../components/StaffBoard.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
+import { friendlyError } from '../lib/errors.js';
+import { BonusModal, MoveModal } from '../components/SummaryModals.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -617,14 +619,6 @@ function describe(data, fallbackName) {
   return { ok: true, text: `✅ ${name} — ${data?.points ?? 0} نقطة` };
 }
 
-function friendlyError(e) {
-  const m = e?.message ?? '';
-  if (m.includes('event not allowed')) return 'الفعالية دي مش مسموحة ليك';
-  if (m.includes('not your scan')) return 'ده مش تسجيلك';
-  if (m.includes('event not found')) return 'الفعالية موقوفة';
-  return m || 'حصلت مشكلة';
-}
-
 /* ——— مسح بالكاميرا (متواصل) ——— */
 function CameraTab({ eventId, recordScan }) {
   const [open, setOpen] = useState(false);
@@ -855,7 +849,13 @@ function SummaryTab({ event, profile, ended }) {
   const [confirmId, setConfirmId] = useState(null);
   const [openClass, setOpenClass] = useState(null); // فصل واحد بس مفتوح في المرة
   const [err, setErr] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bonusKid, setBonusKid] = useState(null);
+  const [moveScan, setMoveScan] = useState(null);
+
+  const canBonus = profile.role === 'admin' || ['direct', 'approve'].includes(profile.permissions?.adjust);
+  const canMove = (s) => !ended && (profile.role === 'admin' || s.scanned_by === profile.id);
 
   const load = useCallback(async () => {
     const [sc, k, c] = await Promise.all([
@@ -915,6 +915,7 @@ function SummaryTab({ event, profile, ended }) {
       </div>
 
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+      {notice && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{notice}</p>}
 
       <ul className="divide-y divide-slate-100 rounded-2xl bg-white shadow">
         {shown.length === 0 && <li className="p-4 text-center text-sm text-slate-400">لسه مفيش تسجيلات</li>}
@@ -937,6 +938,9 @@ function SummaryTab({ event, profile, ended }) {
                 <span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
                   فروق · {s.bonus_points}
                 </span>
+              )}
+              {s.scan_id && canMove(s) && (
+                <button onClick={() => setMoveScan(s)} className="shrink-0 text-xs font-semibold text-brand-700">نقل</button>
               )}
               {canUndo && (
                 confirmId === s.scan_id ? (
@@ -976,7 +980,12 @@ function SummaryTab({ event, profile, ended }) {
               {openClass === c.id && (
                 <ul className="grid grid-cols-1 gap-1 border-t border-slate-100 p-3 sm:grid-cols-2">
                   {list.map((k) => (
-                    <li key={k.id} className="rounded-lg bg-slate-50 px-3 py-1.5 text-sm text-slate-700">{k.full_name}</li>
+                    <li key={k.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-sm text-slate-700">
+                      <span>{k.full_name}</span>
+                      {canBonus && !ended && (
+                        <button type="button" onClick={() => setBonusKid(k)} className="shrink-0 text-xs font-semibold text-emerald-700">+ فروق نقط</button>
+                      )}
+                    </li>
                   ))}
                 </ul>
               )}
@@ -984,6 +993,24 @@ function SummaryTab({ event, profile, ended }) {
           );
         })}
       </section>
+
+      {bonusKid && (
+        <BonusModal
+          eventId={event.id}
+          date={cairoDate()}
+          kid={bonusKid}
+          onClose={() => setBonusKid(null)}
+          onDone={(text) => { setBonusKid(null); setNotice(text); load().catch((e) => setErr(e.message)); }}
+        />
+      )}
+      {moveScan && (
+        <MoveModal
+          scan={moveScan}
+          currentEventId={event.id}
+          onClose={() => setMoveScan(null)}
+          onDone={(text) => { setMoveScan(null); setNotice(text); load().catch((e) => setErr(e.message)); }}
+        />
+      )}
     </div>
   );
 }

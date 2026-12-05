@@ -97,7 +97,7 @@ export default function AdminKids() {
     const { data: reqs, error: rErr } = await supabase
       .from('requests')
       .select('id,kind,payload,created_at,requested_by')
-      .in('kind', ['add_kid', 'edit_kid'])
+      .in('kind', ['add_kid', 'edit_kid', 'adjust_points'])
       .eq('status', 'pending')
       .order('created_at');
     if (rErr) throw rErr;
@@ -315,8 +315,10 @@ export default function AdminKids() {
     run(async () => {
       const { error } = await supabase.rpc('decide_request', { p_id: r.id, p_approve: approve });
       if (error) throw error;
-      const who = r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
-      const what = r.kind === 'edit_kid' ? 'التعديل' : 'الإضافة';
+      const who = r.kind === 'adjust_points'
+        ? `${(r.payload.kid_ids ?? []).length} مخدوم`
+        : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
+      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : 'الإضافة';
       setMsg(approve ? `تمت موافقة ${what} لـ ${who}` : `اترفض ${what} لـ ${who}`);
       await load();
     });
@@ -506,8 +508,10 @@ export default function AdminKids() {
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="text-sm">
                   <div className="font-bold text-slate-800">
-                    {r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
-                    {r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
+                    {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
+                    {r.kind === 'adjust_points'
+                      ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
+                      : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
                   </div>
                   <div className="text-slate-500">
                     {r.payload.family_name ? `الأسرة: ${r.payload.family_name} · ` : ''}
