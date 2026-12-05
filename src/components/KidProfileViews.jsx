@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import { BADGE_META } from '../lib/badges.js';
 import ChurchBranding from './ChurchBranding.jsx';
 
 // المكوّنات دي مشتركة بين:
@@ -298,12 +299,6 @@ export function monthKey(d = new Date()) {
 // ============================================================
 // شارات المخدوم — تُعرض في أعلى شاشة نقاطي
 // ============================================================
-const BADGE_META_KID = {
-  gold:   { label: 'ذهبية',    emoji: '🥇', bg: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-800', months: '٦ أشهر متواصلة' },
-  silver: { label: 'فضية',     emoji: '🥈', bg: 'bg-slate-50',  border: 'border-slate-300',  text: 'text-slate-700',  months: '٣ أشهر متواصلة' },
-  bronze: { label: 'برونزية',  emoji: '🥉', bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-800', months: 'شهر كامل' },
-};
-
 export function BadgesSection({ deviceId }) {
   const [badges, setBadges] = useState(null);
 
@@ -320,30 +315,25 @@ export function BadgesSection({ deviceId }) {
   if (badges === null || badges.length === 0) return null;
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow space-y-3">
+    <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
       <h2 className="font-extrabold text-brand-900">🏅 شاراتي</h2>
       <div className="flex flex-wrap gap-3">
         {badges.map((b) => {
-          const m = BADGE_META_KID[b.badge_type];
+          const m = BADGE_META[b.badge_type];
           if (!m) return null;
           return (
             <div
-              key={b.badge_type}
-              className={`flex flex-col items-center gap-1 rounded-2xl border px-4 py-3 text-center ${m.bg} ${m.border}`}
+              key={b.id}
+              className={`flex min-w-[7rem] flex-col items-center gap-1 rounded-2xl border px-4 py-3 text-center ${m.bg} ${m.border}`}
             >
               <span className="text-3xl">{m.emoji}</span>
-              <span className={`text-sm font-extrabold ${m.text}`}>{m.label}</span>
-              <span className={`text-xs ${m.text} opacity-70`}>{m.months}</span>
-              {b.note && (
-                <span className={`text-xs ${m.text} opacity-60 mt-0.5`}>{b.note}</span>
-              )}
+              <span className={`text-sm font-extrabold ${m.text}`}>{b.name ?? m.label}</span>
+              {b.name && <span className={`text-xs ${m.text} opacity-80`}>{m.label}</span>}
+              {b.month_label && <span className={`text-xs ${m.text} opacity-70`}>{b.month_label}</span>}
             </div>
           );
         })}
       </div>
-      <p className="text-xs text-slate-400 text-center">
-        الشارات بتتمنح على حضور كل الفعاليات المجدولة
-      </p>
     </section>
   );
 }
