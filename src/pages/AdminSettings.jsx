@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { applyBrandColor, generateShades, DEFAULT_BRAND_COLOR } from '../lib/theme.js';
-import AdminPointsReset from '../components/AdminPointsReset.jsx';
+import AdminPeriods from '../components/AdminPeriods.jsx';
 
 const SLOTS = [
   { id: 'login', label: 'شاشة الدخول' },
@@ -276,7 +276,7 @@ export default function AdminSettings() {
         </form>
       </section>
 
-      <AdminPointsReset />
+      <AdminPeriods />
     </div>
   );
 }
