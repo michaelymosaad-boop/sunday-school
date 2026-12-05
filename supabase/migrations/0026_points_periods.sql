@@ -127,7 +127,8 @@ as $$
   group by x.kid_id
 $$;
 
-revoke execute on function public.period_points_by_kid(bigint) from public, anon, authenticated;
+-- الـ view بتناديها بصلاحية المستخدم، فلازم تكون متاحة (الدالة نفسها بتجيب نقط الفترة، والترتيب عام أصلاً)
+grant execute on function public.period_points_by_kid(bigint) to anon, authenticated;
 
 -- 6) الترتيب: النقط للفترة المفتوحة بس
 create or replace view public.public_leaderboard as
