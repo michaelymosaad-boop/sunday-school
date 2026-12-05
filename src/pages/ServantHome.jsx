@@ -988,6 +988,24 @@ function SummaryTab({ event, profile, ended, date }) {
     }
   }
 
+  // الأدمن بس: يغيّر ترتيب حضور مسجّل (النقط بتتحسب من الترتيب الجديد)
+  async function changePosition(scan, position) {
+    if (position === scan.position) return;
+    setBusy(true);
+    setErr('');
+    setNotice('');
+    try {
+      const { error } = await supabase.rpc('admin_set_scan_position', { p_scan_id: scan.scan_id, p_position: position });
+      if (error) throw error;
+      setNotice(`اتغير ترتيب ${scan.full_name}`);
+      await load();
+    } catch (e) {
+      setErr(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!scans) return <p className="text-center text-slate-500">{err || 'جاري التحميل...'}</p>;
 
   // الصف ممكن يكون حضور (scan_id موجود) أو فروق لوحدها (scan_id = null، من غير رجّع)
@@ -1061,6 +1079,19 @@ function SummaryTab({ event, profile, ended, date }) {
                 <span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
                   فروق · {s.bonus_points}
                 </span>
+              )}
+              {s.scan_id && profile.role === 'admin' && (
+                <select
+                  disabled={busy}
+                  value={s.position}
+                  onChange={(e) => changePosition(s, Number(e.target.value))}
+                  className="shrink-0 rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-xs"
+                  aria-label="تغيير الترتيب"
+                >
+                  {[1, 2, 3].map((p) => (
+                    <option key={p} value={p}>{tierOf(p).label}</option>
+                  ))}
+                </select>
               )}
               {s.scan_id && canMove(s) && (
                 <button onClick={() => setMoveScan(s)} className="shrink-0 text-xs font-semibold text-brand-700">نقل</button>
