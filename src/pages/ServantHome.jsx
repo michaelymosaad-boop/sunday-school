@@ -1011,6 +1011,30 @@ function SummaryTab({ event, profile, ended, date }) {
         <button onClick={() => load().catch((e) => setErr(e.message))} className="ms-auto rounded-xl bg-slate-200 px-3 py-2 text-sm font-semibold">
           ↻ تحديث
         </button>
+        {profile.role === 'admin' && (
+          <button
+            disabled={busy}
+            onClick={async () => {
+              if (!window.confirm('هيتعاد حساب نقط اليوم ده بالنسخة السارية للفعالية. الحضور اليدوي مش هيتغيّر. تكمل؟')) return;
+              setBusy(true);
+              setErr('');
+              setNotice('');
+              try {
+                const { data, error } = await supabase.rpc('recalc_event_day', { p_event_id: event.id, p_date: day });
+                if (error) throw error;
+                setNotice(`اتعاد حساب ${data?.updated ?? 0} حضور`);
+                await load();
+              } catch (e) {
+                setErr(friendlyError(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="rounded-xl bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-800 disabled:opacity-50"
+          >
+            🔄 إعادة حساب النقط
+          </button>
+        )}
       </div>
 
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
