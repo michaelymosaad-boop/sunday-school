@@ -8,6 +8,15 @@ const SLOTS = [
   { id: 'board', label: 'شاشة الترتيب' },
 ];
 
+// رابط Google Drive بيتحول لرابط صورة مباشر (لو الملف متشارك "أي حد عنده الرابط")
+function toDirectImageUrl(url) {
+  const u = (url ?? '').trim();
+  if (!u) return '';
+  if (!/drive\.google\.com|docs\.google\.com/.test(u)) return u;
+  const id = u.match(/[?&]id=([\w-]+)/)?.[1] ?? u.match(/\/file\/d\/([\w-]+)/)?.[1];
+  return id ? `https://lh3.googleusercontent.com/d/${id}` : u;
+}
+
 export default function AdminSettings() {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
@@ -73,7 +82,7 @@ export default function AdminSettings() {
           church_name: churchName.trim(),
           service_name: serviceName.trim(),
           message: message.trim(),
-          logo_url: logoUrl.trim() || null,
+          logo_url: toDirectImageUrl(logoUrl) || null,
           theme: { color, showOn, nameFormat, showGlobalRank },
         })
         .eq('id', 1);
@@ -153,6 +162,7 @@ export default function AdminSettings() {
             className="w-full rounded-xl border border-slate-300 px-3 py-2"
             dir="ltr"
             value={logoUrl}
+            onBlur={() => setLogoUrl(toDirectImageUrl(logoUrl))}
             onChange={(e) => setLogoUrl(e.target.value)}
             placeholder="https://..."
           />
