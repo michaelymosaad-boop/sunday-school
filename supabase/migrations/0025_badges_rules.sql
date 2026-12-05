@@ -48,6 +48,10 @@ create table if not exists public.badge_defs (
 
 alter table public.badge_defs enable row level security;
 
+-- صلاحيات الجدول (الـ RLS بيحدد مين يشوف إيه، بس الجدول نفسه لازم يكون متاح للـ authenticated)
+grant select, insert, update, delete on public.badge_defs to authenticated;
+grant usage, select on sequence public.badge_defs_id_seq to authenticated;
+
 drop policy if exists badge_defs_read on public.badge_defs;
 create policy badge_defs_read on public.badge_defs
   for select to authenticated using (public.is_staff());

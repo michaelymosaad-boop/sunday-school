@@ -38,6 +38,10 @@ create table if not exists public.period_sessions (
 alter table public.point_periods  enable row level security;
 alter table public.period_sessions enable row level security;
 
+-- صلاحيات الجدول للقراءة (الكتابة كلها عن طريق الدوال)
+grant select on public.point_periods to authenticated;
+grant select on public.period_sessions to authenticated;
+
 drop policy if exists point_periods_read on public.point_periods;
 create policy point_periods_read on public.point_periods
   for select to authenticated using (public.is_staff());
