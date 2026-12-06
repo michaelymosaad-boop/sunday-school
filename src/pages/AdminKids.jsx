@@ -682,9 +682,9 @@ export default function AdminKids() {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-brand-900">المخدومين ({visibleKids.length})</h2>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <select
-              className="rounded-xl border border-slate-300 px-3 py-2"
+              className="min-w-0 max-w-full rounded-xl border border-slate-300 px-3 py-2"
               value={filterClass}
               onChange={(e) => changeFilter(e.target.value)}
               aria-label="فلتر الفصل"
