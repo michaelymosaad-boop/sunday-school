@@ -54,7 +54,8 @@ export default function AdminHome({ profile }) {
 
       <nav className="no-print flex flex-wrap gap-2">
         <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>
-        <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين والفصول</Tab>
+        <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين</Tab>
+        <Tab active={tab === 'setup'} onClick={() => setTab('setup')}>الإعداد</Tab>
         <Tab active={tab === 'events'} onClick={() => setTab('events')}>الفعاليات</Tab>
         <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
@@ -76,7 +77,7 @@ export default function AdminHome({ profile }) {
         </>
       )}
 
-      {tab === 'kids' && <AdminKids />}
+      {(tab === 'kids' || tab === 'setup') && <AdminKids section={tab} onGoSetup={() => setTab('setup')} />}
       {tab === 'events' && <AdminEvents />}
       {tab === 'servants' && <AdminServants />}
       {tab === 'attendance' && (
