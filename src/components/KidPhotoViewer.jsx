@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase.js';
 import { friendlyError } from '../lib/errors.js';
-import { signPhotoUrl } from '../lib/photos.js';
+import { signPhotoUrl, uploadKidPhoto } from '../lib/photos.js';
 
 // عرض صورة المخدوم كبيرة + تعديلها برفع صورة جديدة (الأدمن بس)
 export default function KidPhotoViewer({ kid, onClose, onSaved }) {
@@ -10,28 +9,11 @@ export default function KidPhotoViewer({ kid, onClose, onSaved }) {
 
   async function upload(file) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setErr('لازم يكون ملف صورة');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setErr('الصورة أكبر من 5 ميجا');
-      return;
-    }
     setBusy(true);
     setErr('');
     try {
-      const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
-      // اسم عشوائي (uuid) عشان الرابط ماينفعش يتخمن
-      const path = `kids/${kid.id}-${crypto.randomUUID()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from('kid-photos')
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (upErr) throw upErr;
-      const { data } = supabase.storage.from('kid-photos').getPublicUrl(path);
-      const { error } = await supabase.rpc('admin_set_kid_photo', { p_kid_id: kid.id, p_url: data.publicUrl });
-      if (error) throw error;
-      onSaved(kid.id, await signPhotoUrl(data.publicUrl));
+      const url = await uploadKidPhoto(kid.id, file);
+      onSaved(kid.id, await signPhotoUrl(url));
       onClose();
     } catch (e) {
       setErr(friendlyError(e));

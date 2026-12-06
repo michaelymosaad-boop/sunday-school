@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/cardImages.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidPhotoViewer from '../components/KidPhotoViewer.jsx';
-import { signPhotoUrl } from '../lib/photos.js';
+import { signPhotoUrl, uploadKidPhoto } from '../lib/photos.js';
 
 const COL = {
   name: 'الاسم الثلاثي',
@@ -55,6 +55,8 @@ export default function AdminKids() {
   const [editKidPhone, setEditKidPhone] = useState('');
   const [phoneByKid, setPhoneByKid] = useState({}); // kid_id -> رقم ولي الأمر
   const [addPhone, setAddPhone] = useState('');
+  const [addPhoto, setAddPhoto] = useState(null);
+  const [addPhotoKey, setAddPhotoKey] = useState(0);
 
   // طلبات من الخدام (إضافة أو تعديل) بتستنى موافقة
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -304,9 +306,12 @@ export default function AdminKids() {
         const { error: pErr } = await supabase.from('kid_details').insert({ kid_id: created.id, phone });
         if (pErr) throw pErr;
       }
+      if (addPhoto) await uploadKidPhoto(created.id, addPhoto);
       setName('');
       setFamilyName('');
       setAddPhone('');
+      setAddPhoto(null);
+      setAddPhotoKey((k) => k + 1);
       setMsg(`تم إضافة ${n}`);
       await load();
     });
@@ -463,7 +468,7 @@ export default function AdminKids() {
       {/* إضافة يدوية */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="text-lg font-extrabold text-brand-900">إضافة مخدوم يدوي</h2>
-        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]">
           <input
             className="rounded-xl border border-slate-300 px-3 py-2"
             placeholder="الاسم الثلاثي"
@@ -483,6 +488,16 @@ export default function AdminKids() {
             onChange={(e) => setAddPhone(e.target.value)}
             inputMode="tel"
           />
+          <label className="flex cursor-pointer items-center justify-center truncate rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-600">
+            <input
+              key={addPhotoKey}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => setAddPhoto(e.target.files?.[0] ?? null)}
+            />
+            {addPhoto ? `📷 ${addPhoto.name}` : '📷 صورة'}
+          </label>
           <select
             className="rounded-xl border border-slate-300 px-3 py-2"
             value={classId}
