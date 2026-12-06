@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { supabase } from '../lib/supabase.js';
 import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/cardImages.js';
 import { renderQrBlob } from '../lib/qrImages.js';
+import { withRanks } from '../components/KidProfileViews.jsx';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidProfile from '../components/KidProfile.jsx';
 import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
@@ -434,6 +435,32 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
     });
   }
 
+  // ترتيب المخدوم داخل قايمة (نفس قاعدة الترتيب في باقي الشاشات)
+  function rankIn(list, id) {
+    const rows = withRanks(
+      list.map((x) => ({ kid_id: x.id, total_points: points[x.id] ?? 0 })).sort((a, b) => b.total_points - a.total_points)
+    );
+    const me = rows.find((r) => r.kid_id === id);
+    return me ? { rank: me.rank, total: rows.length } : null;
+  }
+
+  function deactivateFromProfile(k) {
+    if (!window.confirm(`تعطيل ${k.full_name}؟ هيختفي من القوايم، وبياناته ونقطه بتفضل.`)) return;
+    setProfileKid(null);
+    run(async () => {
+      const { error } = await supabase.rpc('admin_set_kids_active', { p_kid_ids: [k.id], p_active: false });
+      if (error) throw error;
+      setMsg(`اتعطّل ${k.full_name}`);
+      await load();
+    });
+  }
+
+  function deleteFromProfile(k) {
+    if (!window.confirm(`مسح ${k.full_name} نهائي؟ مش هينفع يرجع.`)) return;
+    setProfileKid(null);
+    deleteKid(k);
+  }
+
   // الاستيراد: الملف بيتقري هنا، وكل صف بيتبعت للسيرفر يفك الـ QR من لينك الكارت
   function importFile(file) {
     run(async () => {
@@ -648,13 +675,25 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
 
           <section className={CARD}>
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                className={`${INPUT} min-w-0 flex-1`}
-                placeholder="ابحث بالاسم"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="بحث بالاسم"
-              />
+              <div className="relative min-w-0 flex-1">
+                <input
+                  className={`${INPUT} pe-10`}
+                  placeholder="ابحث بالاسم"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label="بحث بالاسم"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="مسح البحث"
+                    className="absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-100"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
               <select className={`${INPUT} w-auto`} value={filterClass} onChange={(e) => changeFilter(e.target.value)} aria-label="فلتر الفصل">
                 <option value="">كل الفصول</option>
                 {classes.map((c) => (
@@ -672,7 +711,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                   +
                 </button>
                 {menuOpen && (
-                  <div className="absolute end-0 z-20 mt-1 flex w-56 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium shadow-md">
+                  <div className="absolute start-0 z-20 mt-1 flex w-56 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium shadow-md">
                     <button type="button" onClick={() => { setMenuOpen(false); setShowManual(true); }} className="px-4 py-3 text-start hover:bg-slate-50">
                       مخدوم يدوي
                     </button>
@@ -719,7 +758,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
               </div>
             )}
 
-            <ul className="divide-y divide-slate-100">
+            <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
               {visibleKids.map((k) => (
                 <li key={k.id} className="py-2">
                   {editingKidId === k.id ? (
@@ -757,7 +796,6 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                           <span className="block truncate text-xs text-slate-500">{className(k.class_id)}</span>
                         </span>
                       </button>
-                      <button type="button" onClick={() => startEditKid(k)} className={BTN_LINK}>تعديل</button>
                     </div>
                   )}
                 </li>
@@ -771,9 +809,16 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
               kid={profileKid}
               qr={profileQr}
               className={className(profileKid.class_id)}
+              familyName={classFamily(profileKid.class_id)}
+              phone={phoneByKid[profileKid.id] ?? ''}
               points={points[profileKid.id]}
+              serviceRank={rankIn(kids, profileKid.id)}
+              familyRank={classFamily(profileKid.class_id) ? rankIn(kids.filter((x) => classFamily(x.class_id) === classFamily(profileKid.class_id)), profileKid.id) : null}
               onClose={() => setProfileKid(null)}
               onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))}
+              onEdit={(k) => { setProfileKid(null); startEditKid(k); }}
+              onDeactivate={deactivateFromProfile}
+              onDelete={deleteFromProfile}
             />
           )}
         </>
