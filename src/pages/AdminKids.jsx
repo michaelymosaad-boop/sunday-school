@@ -43,14 +43,16 @@ export default function AdminKids() {
   const [busy, setBusy] = useState(false);
 
   const [newClass, setNewClass] = useState('');
+  const [newClassFamily, setNewClassFamily] = useState('');
+  const [editClassId, setEditClassId] = useState('');
+  const [editClassFamily, setEditClassFamily] = useState('');
+  const classFamily = (id) => classes.find((c) => c.id === id)?.family_name ?? '';
   const [name, setName] = useState('');
-  const [familyName, setFamilyName] = useState('');
   const [classId, setClassId] = useState('');
   const [filterClass, setFilterClass] = useState('');
 
   const [editingKidId, setEditingKidId] = useState(null);
   const [editKidName, setEditKidName] = useState('');
-  const [editKidFamily, setEditKidFamily] = useState('');
   const [editKidClass, setEditKidClass] = useState('');
   const [editKidPhone, setEditKidPhone] = useState('');
   const [phoneByKid, setPhoneByKid] = useState({}); // kid_id -> رقم ولي الأمر
@@ -73,7 +75,7 @@ export default function AdminKids() {
 
   async function load() {
     const [c, k] = await Promise.all([
-      supabase.from('classes').select('id,name').order('name'),
+      supabase.from('classes').select('id,name,family_name').order('name'),
       supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').order('full_name'),
     ]);
     if (c.error) throw c.error;
@@ -234,10 +236,26 @@ export default function AdminKids() {
     const n = newClass.trim();
     if (!n) return;
     run(async () => {
-      const { error } = await supabase.from('classes').insert({ name: n });
+      const { error } = await supabase.from('classes').insert({ name: n, family_name: normalizeName(newClassFamily) || null });
       if (error) throw error;
       setNewClass('');
+      setNewClassFamily('');
       setMsg('تم إضافة الفصل');
+      await load();
+    });
+  }
+
+  // اسم أسرة الصف: المخدومين اللي في الصف بياخدوه تلقائي
+  function saveClassFamily() {
+    const c = classes.find((x) => String(x.id) === editClassId);
+    if (!c) return;
+    run(async () => {
+      const { error } = await supabase
+        .from('classes')
+        .update({ family_name: normalizeName(editClassFamily) || null })
+        .eq('id', c.id);
+      if (error) throw error;
+      setMsg(`اتحفظ اسم أسرة "${c.name}"`);
       await load();
     });
   }
@@ -261,7 +279,6 @@ export default function AdminKids() {
   function startEditKid(k) {
     setEditingKidId(k.id);
     setEditKidName(k.full_name);
-    setEditKidFamily(k.family_name ?? '');
     setEditKidClass(String(k.class_id));
     setEditKidPhone(phoneByKid[k.id] ?? '');
   }
@@ -274,7 +291,7 @@ export default function AdminKids() {
     run(async () => {
       const { error } = await supabase
         .from('kids')
-        .update({ full_name: n, family_name: normalizeName(editKidFamily) || null, class_id: Number(editKidClass) })
+        .update({ full_name: n, class_id: Number(editKidClass) })
         .eq('id', editingKidId);
       if (error) throw error;
       const phone = normalizeName(editKidPhone) || null;
@@ -297,7 +314,6 @@ export default function AdminKids() {
     run(async () => {
       const { data: created, error } = await supabase.from('kids').insert({
         full_name: n,
-        family_name: normalizeName(familyName) || null,
         class_id: Number(classId),
       }).select('id').single();
       if (error) throw error;
@@ -308,7 +324,6 @@ export default function AdminKids() {
       }
       if (addPhoto) await uploadKidPhoto(created.id, addPhoto);
       setName('');
-      setFamilyName('');
       setAddPhone('');
       setAddPhoto(null);
       setAddPhotoKey((k) => k + 1);
@@ -335,7 +350,6 @@ export default function AdminKids() {
   function exportKids() {
     const rows = visibleKids.map((k) => ({
       [COL.name]: k.full_name,
-      [COL.family]: k.family_name ?? '',
       [COL.cls]: className(k.class_id),
       'الكود': k.short_code,
     }));
@@ -408,9 +422,9 @@ export default function AdminKids() {
 
   function downloadTemplate() {
     const ws = XLSX.utils.aoa_to_sheet([
-      [COL.name, COL.family, COL.cls, COL.card, COL.photo, COL.birth, COL.phone],
-      ['مينا جورج إبراهيم', 'جورج', 'الصف الرابع', 'https://drive.google.com/file/d/ID-الكارت/view', 'https://drive.google.com/file/d/ID-الصورة/view', '2014-05-12', '01000000000'],
-      ['فادي سمير نجيب', 'سمير', 'الصف الرابع', '', 'https://drive.google.com/file/d/ID-الصورة/view', '', ''],
+      [COL.name, COL.cls, COL.card, COL.photo, COL.birth, COL.phone],
+      ['مينا جورج إبراهيم', 'الصف الرابع', 'https://drive.google.com/file/d/ID-الكارت/view', 'https://drive.google.com/file/d/ID-الصورة/view', '2014-05-12', '01000000000'],
+      ['فادي سمير نجيب', 'الصف الرابع', '', 'https://drive.google.com/file/d/ID-الصورة/view', '', ''],
     ]);
     ws['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 55 }, { wch: 55 }, { wch: 14 }, { wch: 16 }];
     const wb = XLSX.utils.book_new();
@@ -433,10 +447,51 @@ export default function AdminKids() {
             value={newClass}
             onChange={(e) => setNewClass(e.target.value)}
           />
+          <input
+            className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
+            placeholder="اسم الأسرة، مثلاً: أسرة القديس ..."
+            value={newClassFamily}
+            onChange={(e) => setNewClassFamily(e.target.value)}
+          />
           <button disabled={busy} className="rounded-xl bg-brand-700 px-4 font-bold text-white disabled:opacity-60">
             إضافة فصل
           </button>
         </form>
+
+        {/* اسم أسرة فصل موجود */}
+        <div className="space-y-2 border-t border-slate-100 pt-3">
+          <p className="text-sm font-semibold text-slate-500">اسم أسرة الفصل (المخدومين في الفصل بياخدوه تلقائي)</p>
+          <select
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            value={editClassId}
+            onChange={(e) => {
+              setEditClassId(e.target.value);
+              setEditClassFamily(classes.find((c) => String(c.id) === e.target.value)?.family_name ?? '');
+            }}
+          >
+            <option value="">— اختار الفصل —</option>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <div className="flex gap-2">
+            <input
+              className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
+              placeholder="اسم الأسرة"
+              value={editClassFamily}
+              onChange={(e) => setEditClassFamily(e.target.value)}
+              disabled={!editClassId}
+            />
+            <button
+              type="button"
+              disabled={busy || !editClassId}
+              onClick={saveClassFamily}
+              className="rounded-xl bg-brand-700 px-4 font-bold text-white disabled:opacity-60"
+            >
+              حفظ
+            </button>
+          </div>
+        </div>
 
         {/* حذف فصل بالقائمة */}
         <div className="border-t border-slate-100 pt-3">
@@ -474,12 +529,6 @@ export default function AdminKids() {
             placeholder="الاسم الثلاثي"
             value={name}
             onChange={(e) => setName(e.target.value)}
-          />
-          <input
-            className="rounded-xl border border-slate-300 px-3 py-2"
-            placeholder="اسم الأسرة"
-            value={familyName}
-            onChange={(e) => setFamilyName(e.target.value)}
           />
           <input
             className="rounded-xl border border-slate-300 px-3 py-2"
@@ -563,7 +612,7 @@ export default function AdminKids() {
         <h2 className="text-lg font-extrabold text-brand-900">استيراد من Excel</h2>
         <p className="text-sm text-slate-500">
           لازم: <b>{COL.name}</b> (ثلاثي على الأقل) و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
-          اختياري: <b>{COL.family}</b>، و<b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
+          اختياري: <b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
           الكود منه، ولو مفيش سيبه فاضي وهنولّد كود جديد للمخدوم تلقائي. واختياري كمان: <b>{COL.birth}</b> و<b>{COL.phone}</b>.
           العمود الأخير: <b>{COL.phone}</b> (والملفات القديمة تقبل «رقم التليفون»). المخدوم اللي موجود قبل كده بيتحدّث بالبيانات الجديدة من الملف، والخانات الفاضية مش بتمسح حاجة. الملفات في Drive لازم تكون Anyone with the link.
         </p>
@@ -689,12 +738,6 @@ export default function AdminKids() {
                 />
                 <input
                   className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                  value={editKidFamily}
-                  onChange={(e) => setEditKidFamily(e.target.value)}
-                  placeholder="اسم الأسرة"
-                />
-                <input
-                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
                   value={editKidPhone}
                   onChange={(e) => setEditKidPhone(e.target.value)}
                   placeholder="رقم واتساب ولي الأمر"
@@ -740,7 +783,7 @@ export default function AdminKids() {
                 />
                 {qrs[k.id] ? <img src={qrs[k.id]} alt="" className="h-28 w-28" /> : <div className="h-28 w-28" />}
                 <div className="mt-2 font-bold text-slate-800">{k.full_name}</div>
-                {k.family_name && <div className="text-xs text-slate-500">الأسرة: {k.family_name}</div>}
+                {classFamily(k.class_id) && <div className="text-xs text-slate-500">الأسرة: {classFamily(k.class_id)}</div>}
                 <div className="text-xs text-slate-500">{className(k.class_id)}</div>
                 <div className="mt-1 font-mono text-xs tracking-widest text-slate-400">{k.short_code}</div>
                 <div className="no-print mt-2 flex gap-3">
