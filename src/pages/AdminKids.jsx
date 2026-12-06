@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { supabase } from '../lib/supabase.js';
 import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/cardImages.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
+import KidPhotoViewer from '../components/KidPhotoViewer.jsx';
 
 const COL = {
   name: 'الاسم الثلاثي',
@@ -613,7 +614,7 @@ export default function AdminKids() {
         </div>
 
         {view === 'roster' && (
-          <RosterGrid kids={visibleKids} classes={classes} points={points} qrs={qrs} className={className} />
+          <RosterGrid onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))} kids={visibleKids} classes={classes} points={points} qrs={qrs} className={className} />
         )}
 
         {view === 'manage' && visibleKids.length > 0 && (
@@ -766,7 +767,8 @@ export default function AdminKids() {
 }
 
 /* ——— بيانات المخدومين ونقطهم: صورته الحقيقية + اسمه + فصله + مجموع نقطه + QR الكارت ——— */
-function RosterGrid({ kids, classes, points, qrs, className }) {
+function RosterGrid({ kids, classes, points, qrs, className, onPhotoSaved }) {
+  const [viewing, setViewing] = useState(null);
   if (kids.length === 0) {
     return <p className="text-slate-500">مفيش مخدومين لسه.</p>;
   }
@@ -774,13 +776,15 @@ function RosterGrid({ kids, classes, points, qrs, className }) {
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       {kids.map((k) => (
         <div key={k.id} className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 p-3 text-center">
-          {k.photo_url ? (
-            <img src={k.photo_url} alt={k.full_name} className="h-16 w-16 rounded-full object-cover" />
-          ) : (
-            <div className="grid h-16 w-16 place-items-center rounded-full bg-brand-100 text-xl font-extrabold text-brand-700">
-              {k.full_name.charAt(0)}
-            </div>
-          )}
+          <button type="button" onClick={() => setViewing(k)} className="rounded-full" aria-label="عرض الصورة">
+            {k.photo_url ? (
+              <img src={k.photo_url} alt={k.full_name} className="h-16 w-16 rounded-full object-cover" />
+            ) : (
+              <div className="grid h-16 w-16 place-items-center rounded-full bg-brand-100 text-xl font-extrabold text-brand-700">
+                {k.full_name.charAt(0)}
+              </div>
+            )}
+          </button>
           <div className="font-bold text-slate-800">{k.full_name}</div>
           <div className="text-xs text-slate-500">{className(k.class_id)}</div>
           <div className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700">
@@ -789,6 +793,13 @@ function RosterGrid({ kids, classes, points, qrs, className }) {
           {qrs[k.id] && <img src={qrs[k.id]} alt="" className="mt-1 h-16 w-16" />}
         </div>
       ))}
+      {viewing && (
+        <KidPhotoViewer
+          kid={viewing}
+          onClose={() => setViewing(null)}
+          onSaved={(id, url) => onPhotoSaved?.(id, url)}
+        />
+      )}
     </div>
   );
 }
