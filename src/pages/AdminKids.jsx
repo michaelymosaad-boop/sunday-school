@@ -35,10 +35,26 @@ function readCol(row, header) {
   return key ? String(row[key] ?? '').trim().replace(/\s+/g, ' ') : '';
 }
 
+const CARD = 'space-y-3 rounded-xl border border-slate-200 bg-white p-4';
+const H2 = 'text-base font-bold text-slate-800';
+const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500';
+const BTN_PRIMARY = 'rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
+const BTN_SECONDARY = 'rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50';
+const BTN_LINK = 'px-2 py-1 text-sm font-semibold text-brand-700';
+const BTN_DANGER = 'rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
+
+function Avatar({ src, name }) {
+  if (src) return <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />;
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500">
+      {(name ?? '?').charAt(0)}
+    </span>
+  );
+}
+
 export default function AdminKids({ section = 'kids', onGoSetup }) {
   const [classes, setClasses] = useState([]);
   const [kids, setKids] = useState([]);
-  const [qrs, setQrs] = useState({});
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,6 +67,8 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
   const [name, setName] = useState('');
   const [classId, setClassId] = useState('');
   const [filterClass, setFilterClass] = useState('');
+  const [search, setSearch] = useState('');
+  const [profileQr, setProfileQr] = useState(null);
 
   const [editingKidId, setEditingKidId] = useState(null);
   const [editKidName, setEditKidName] = useState('');
@@ -65,7 +83,6 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
   const [pendingRequests, setPendingRequests] = useState([]);
 
   // حذف الفصل بالقائمة
-  const [deleteClassId, setDeleteClassId] = useState('');
   // تأكيد حذف مخدوم (id لما بيدوس مسح، بيظهر زرار تأكيد)
   const [confirmDeleteKidId, setConfirmDeleteKidId] = useState(null);
 
@@ -132,24 +149,20 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
     load().catch((e) => setErr(e.message));
   }, []);
 
-  // كيوار الطباعة بتاعنا بيفتح الموقع مباشرة (بالكود المختصر) عشان يشتغل من أي كاميرا موبايل عادية
-  // (مختلف تمامًا عن كيوار الكارت الأصلي بتاع أبناء النور، ده ما بيتلمسش خالص)
   useEffect(() => {
+    if (!profileKid) return;
     let cancelled = false;
-    (async () => {
-      const base = `${window.location.origin}${window.location.pathname}`;
-      const pairs = await Promise.all(
-        kids.map(async (k) => [k.id, await QRCode.toDataURL(`${base}?k=${encodeURIComponent(k.short_code)}`, { width: 220, margin: 1 })])
-      );
-      if (!cancelled) setQrs(Object.fromEntries(pairs));
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [kids]);
+    const base = `${window.location.origin}${window.location.pathname}`;
+    QRCode.toDataURL(`${base}?k=${encodeURIComponent(profileKid.short_code)}`, { width: 220, margin: 1 })
+      .then((u) => { if (!cancelled) setProfileQr(u); });
+    return () => { cancelled = true; };
+  }, [profileKid]);
 
   const className = (id) => classes.find((c) => c.id === id)?.name ?? '';
-  const visibleKids = filterClass ? kids.filter((k) => String(k.class_id) === filterClass) : kids;
+  const q = normalizeName(search);
+  const visibleKids = kids.filter(
+    (k) => (!filterClass || String(k.class_id) === filterClass) && (!q || k.full_name.includes(q))
+  );
 
   const selectedKids = visibleKids.filter((k) => selected.has(k.id));
   const allSelected = visibleKids.length > 0 && selectedKids.length === visibleKids.length;
@@ -189,21 +202,6 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
       out.push({ name: names[i], blob });
     }
     return out;
-  }
-
-  async function downloadImages() {
-    const list = selectedKids;
-    await run(async () => {
-      const cards = await buildCards(list);
-      for (let i = 0; i < cards.length; i++) {
-        setDownloadProgress(`بيحمّل ${i + 1} من ${cards.length}...`);
-        downloadBlob(cards[i].blob, cards[i].name);
-        await new Promise((r) => setTimeout(r, 350));
-      }
-      setDownloadProgress('');
-      setMsg(`اتحمّل ${cards.length} كارت كصور`);
-    });
-    setDownloadProgress('');
   }
 
   async function downloadZip() {
@@ -302,7 +300,6 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
     run(async () => {
       const { error } = await supabase.from('classes').delete().eq('id', c.id);
       if (error) throw error;
-      setDeleteClassId('');
       setMsg(`تم مسح فصل "${c.name}"`);
       await load();
     });
@@ -437,11 +434,6 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
     });
   }
 
-  function deleteClassById() {
-    const c = classes.find((x) => String(x.id) === deleteClassId);
-    deleteClass(c);
-  }
-
   // الاستيراد: الملف بيتقري هنا، وكل صف بيتبعت للسيرفر يفك الـ QR من لينك الكارت
   function importFile(file) {
     run(async () => {
@@ -495,468 +487,295 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
   }
 
   return (
-    <div className="space-y-6">
-      {msg && <p className="rounded-xl bg-emerald-50 p-3 font-semibold text-emerald-700">{msg}</p>}
-      {err && <p className="whitespace-pre-line rounded-xl bg-red-50 p-3 font-semibold text-red-600">{err}</p>}
+    <div className="space-y-4">
+      {msg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{msg}</p>}
+      {err && <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">{err}</p>}
+      {downloadProgress && <p className="text-sm font-semibold text-brand-700" aria-live="polite">{downloadProgress}</p>}
 
       {section === 'setup' && (
         <>
-      {/* الفصول */}
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-brand-900">الفصول ({classes.length})</h2>
-        <form onSubmit={addClass} className="flex flex-wrap gap-2">
-          <input
-            className="min-w-0 basis-full rounded-xl border border-slate-300 px-3 py-2 sm:basis-auto sm:flex-1"
-            placeholder="اسم الفصل، مثلاً: الصف الرابع"
-            value={newClass}
-            onChange={(e) => setNewClass(e.target.value)}
-          />
-          <input
-            className="min-w-0 basis-full rounded-xl border border-slate-300 px-3 py-2 sm:basis-auto sm:flex-1"
-            placeholder="اسم الأسرة، مثلاً: أسرة القديس ..."
-            value={newClassFamily}
-            onChange={(e) => setNewClassFamily(e.target.value)}
-          />
-          <button disabled={busy} className="rounded-xl bg-brand-700 px-4 font-bold text-white disabled:opacity-60">
-            إضافة فصل
-          </button>
-        </form>
+          <section className={CARD}>
+            <h2 className={H2}>الفصول ({classes.length})</h2>
+            <form onSubmit={addClass} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <input className={INPUT} placeholder="اسم الفصل، مثلاً: الصف الرابع" value={newClass} onChange={(e) => setNewClass(e.target.value)} />
+              <input className={INPUT} placeholder="اسم الأسرة (اختياري)" value={newClassFamily} onChange={(e) => setNewClassFamily(e.target.value)} />
+              <button disabled={busy} className={BTN_PRIMARY}>إضافة فصل</button>
+            </form>
 
-        {/* اسم أسرة فصل موجود */}
-        <div className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-sm font-semibold text-slate-500">اسم أسرة الفصل (المخدومين في الفصل بياخدوه تلقائي)</p>
-          <select
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            value={editClassId}
-            onChange={(e) => {
-              setEditClassId(e.target.value);
-              setEditClassFamily(classes.find((c) => String(c.id) === e.target.value)?.family_name ?? '');
-            }}
-          >
-            <option value="">— اختار الفصل —</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <div className="flex gap-2">
-            <input
-              className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
-              placeholder="اسم الأسرة"
-              value={editClassFamily}
-              onChange={(e) => setEditClassFamily(e.target.value)}
-              disabled={!editClassId}
-            />
-            <button
-              type="button"
-              disabled={busy || !editClassId}
-              onClick={saveClassFamily}
-              className="rounded-xl bg-brand-700 px-4 font-bold text-white disabled:opacity-60"
-            >
-              حفظ
-            </button>
-          </div>
-        </div>
-
-        {/* حذف فصل بالقائمة */}
-        <div className="border-t border-slate-100 pt-3">
-          <p className="mb-2 text-sm font-semibold text-slate-500">حذف فصل (لازم يكون فاضي من المخدومين)</p>
-          <div className="flex gap-2">
-            <select
-              className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
-              value={deleteClassId}
-              onChange={(e) => setDeleteClassId(e.target.value)}
-            >
-              <option value="">— اختار الفصل —</option>
+            <ul className="divide-y divide-slate-100 border-t border-slate-100">
               {classes.map((c) => (
-                <option key={c.id} value={String(c.id)}>{c.name}</option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={deleteClassById}
-              disabled={busy || !deleteClassId}
-              className="rounded-xl bg-red-600 px-4 py-2 font-bold text-white disabled:opacity-40"
-            >
-              حذف
-            </button>
-          </div>
-        </div>
-      </section>
-
-
-      {/* استيراد من Excel */}
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-brand-900">استيراد من Excel</h2>
-        <p className="text-sm text-slate-500">
-          لازم: <b>{COL.name}</b> (ثلاثي على الأقل) و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
-          اختياري: <b>{COL.card}</b> — لو عند المخدوم كارت QR جاهز من قبل (زي أبناء النور) حط لينك صورة الكارت هنا وهنفك
-          الكود منه، ولو مفيش سيبه فاضي وهنولّد كود جديد للمخدوم تلقائي. واختياري كمان: <b>{COL.birth}</b> و<b>{COL.phone}</b>.
-          العمود الأخير: <b>{COL.phone}</b> (والملفات القديمة تقبل «رقم التليفون»). المخدوم اللي موجود قبل كده بيتحدّث بالبيانات الجديدة من الملف، والخانات الفاضية مش بتمسح حاجة. الملفات في Drive لازم تكون Anyone with the link.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <button onClick={downloadTemplate} className="rounded-xl bg-slate-200 px-4 py-2 font-semibold">
-            تحميل القالب
-          </button>
-          <input
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            disabled={busy}
-            onChange={(e) => e.target.files[0] && importFile(e.target.files[0])}
-            className="text-sm"
-          />
-        </div>
-      </section>
-
-      {/* تحميل كروت QR */}
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-brand-900">تحميل كروت QR</h2>
-        <p className="text-sm text-slate-500">
-          كل صورة فيها الكود تحتها واسم المخدوم، والصورة بتتسمّى باسمه جوه الملف المضغوط.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => downloadQrZip(kids, 'كل الفصول')} disabled={busy || kids.length === 0} className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-            كل المخدومين ({kids.length})
-          </button>
-          <button type="button" onClick={() => downloadQrZip(selectedKids, 'المختارين')} disabled={busy || selectedKids.length === 0} className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50">
-            المختارين ({selectedKids.length})
-          </button>
-          <select value={qrClassId} onChange={(e) => setQrClassId(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm" aria-label="اختار فصل للتحميل">
-            <option value="">اختار فصل...</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <button type="button" onClick={() => downloadQrZip(kids.filter((k) => String(k.class_id) === qrClassId), className(Number(qrClassId)))} disabled={busy || !qrClassId} className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50">
-            تحميل الفصل
-          </button>
-        </div>
-        {downloadProgress && (
-          <p className="text-sm font-semibold text-brand-700" aria-live="polite">{downloadProgress}</p>
-        )}
-      </section>
-        </>
-      )}
-
-      {section === 'kids' && (
-        <>
-      {/* إضافة يدوية */}
-      {showManual && (
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-brand-900">إضافة مخدوم يدوي</h2>
-          <button type="button" onClick={() => setShowManual(false)} className="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-600">إغلاق</button>
-        </div>
-        <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]">
-          <input
-            className="rounded-xl border border-slate-300 px-3 py-2"
-            placeholder="الاسم الثلاثي"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <input
-            className="rounded-xl border border-slate-300 px-3 py-2"
-            placeholder="رقم واتساب ولي الأمر"
-            value={addPhone}
-            onChange={(e) => setAddPhone(e.target.value)}
-            inputMode="tel"
-          />
-          <label className="flex cursor-pointer items-center justify-center truncate rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-600">
-            <input
-              key={addPhotoKey}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => setAddPhoto(e.target.files?.[0] ?? null)}
-            />
-            {addPhoto ? `📷 ${addPhoto.name}` : '📷 صورة'}
-          </label>
-          <select
-            className="rounded-xl border border-slate-300 px-3 py-2"
-            value={classId}
-            onChange={(e) => setClassId(e.target.value)}
-          >
-            <option value="">اختار الفصل</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <button disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-60">
-            إضافة
-          </button>
-        </form>
-      </section>
-      )}
-
-      {/* طلبات إضافة من الخدام بتستنى موافقتك */}
-      {pendingRequests.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow">
-          <h2 className="text-lg font-extrabold text-amber-900">طلبات من الخدام ({pendingRequests.length})</h2>
-          <ul className="divide-y divide-amber-200">
-            {pendingRequests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <div className="text-sm">
-                  <div className="font-bold text-slate-800">
-                    {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
-                    {r.kind === 'adjust_points'
-                      ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
-                      : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
+                <li key={c.id} className="py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-slate-800">{c.name}</div>
+                      <div className="truncate text-xs text-slate-500">{c.family_name ? `أسرة: ${c.family_name}` : 'من غير اسم أسرة'}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditClassId(editClassId === String(c.id) ? '' : String(c.id));
+                        setEditClassFamily(c.family_name ?? '');
+                      }}
+                      className={BTN_LINK}
+                    >
+                      {editClassId === String(c.id) ? 'إغلاق' : 'تعديل'}
+                    </button>
                   </div>
-                  <div className="text-slate-500">
-                    {r.payload.family_name ? `الأسرة: ${r.payload.family_name} · ` : ''}
-                    {r.payload.phone ? `الرقم: ${r.payload.phone} · ` : ''}
-                    {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => decideRequest(r, true)}
-                    disabled={busy}
-                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    موافقة
-                  </button>
-                  <button
-                    onClick={() => decideRequest(r, false)}
-                    disabled={busy}
-                    className="rounded-lg bg-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 disabled:opacity-50"
-                  >
-                    رفض
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* قائمة المخدومين */}
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-brand-900">المخدومين ({visibleKids.length})</h2>
-          <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <select
-              className="min-w-0 max-w-full rounded-xl border border-slate-300 px-3 py-2"
-              value={filterClass}
-              onChange={(e) => changeFilter(e.target.value)}
-              aria-label="فلتر الفصل"
-            >
-              <option value="">كل الفصول</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
+                  {editClassId === String(c.id) && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <input className={`${INPUT} min-w-0 flex-1`} placeholder="اسم الأسرة" value={editClassFamily} onChange={(e) => setEditClassFamily(e.target.value)} />
+                      <button type="button" disabled={busy} onClick={saveClassFamily} className={BTN_PRIMARY}>حفظ</button>
+                      <button type="button" disabled={busy} onClick={() => deleteClass(c)} className={BTN_SECONDARY}>مسح الفصل</button>
+                    </div>
+                  )}
+                </li>
               ))}
-            </select>
-            <button onClick={() => window.print()} className="rounded-xl bg-slate-200 px-4 py-2 font-semibold">
-              طباعة الكروت
-            </button>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((o) => !o)}
-                aria-expanded={menuOpen}
-                aria-label="إضافة وتصدير"
-                className="rounded-xl bg-brand-700 px-4 py-2 text-lg font-bold leading-none text-white"
-              >
-                +
+            </ul>
+          </section>
+
+          <section className={CARD}>
+            <h2 className={H2}>كروت QR</h2>
+            <p className="text-sm text-slate-500">صورة لكل مخدوم فيها الكود واسمه، في ملف مضغوط.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => downloadQrZip(kids, 'كل الفصول')} disabled={busy || kids.length === 0} className={BTN_PRIMARY}>
+                كل المخدومين ({kids.length})
               </button>
-              {menuOpen && (
-                <div className="absolute end-0 z-20 mt-2 flex w-60 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-sm font-semibold shadow-lg">
-                  <button type="button" onClick={() => { setMenuOpen(false); setShowManual(true); }} className="px-4 py-3 text-start hover:bg-slate-50">
-                    مخدوم يدوي
-                  </button>
-                  <button type="button" onClick={() => { setMenuOpen(false); onGoSetup?.(); }} className="px-4 py-3 text-start hover:bg-slate-50">
-                    استيراد من Excel
-                  </button>
-                  <button type="button" onClick={() => { setMenuOpen(false); exportKids(); }} disabled={visibleKids.length === 0} className="px-4 py-3 text-start hover:bg-slate-50 disabled:opacity-50">
-                    تصدير Excel
-                  </button>
-                  <button type="button" onClick={() => { setMenuOpen(false); downloadQrZip(visibleKids, filterClass ? className(Number(filterClass)) : 'كل الفصول'); }} disabled={busy || visibleKids.length === 0} className="px-4 py-3 text-start hover:bg-slate-50 disabled:opacity-50">
-                    تحميل QR (ملف مضغوط)
-                  </button>
-                </div>
-              )}
+              <button type="button" onClick={() => downloadQrZip(selectedKids, 'المختارين')} disabled={busy || selectedKids.length === 0} className={BTN_SECONDARY}>
+                المختارين ({selectedKids.length})
+              </button>
             </div>
-          </div>
-        </div>
-
-        {profileKid && (
-          <KidProfile
-            kid={profileKid}
-            qr={qrs[profileKid.id]}
-            className={className(profileKid.class_id)}
-            points={points[profileKid.id]}
-            onClose={() => setProfileKid(null)}
-            onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))}
-          />
-        )}
-        {visibleKids.length > 0 && (
-          <div className="no-print flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3">
-            <label className="flex cursor-pointer items-center gap-2 font-semibold text-brand-900">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-brand-700"
-                checked={allSelected}
-                onChange={toggleAll}
-              />
-              اختار الكل
-            </label>
-            <span className="text-sm text-slate-600" aria-live="polite">
-              مختار {selectedKids.length} من {visibleKids.length}
-            </span>
-            <div className="ms-auto flex flex-wrap gap-2">
-              <button
-                onClick={downloadImages}
-                disabled={busy || selectedKids.length === 0}
-                className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-              >
-                تحميل كصور
-              </button>
-              <button
-                onClick={downloadZip}
-                disabled={busy || selectedKids.length === 0}
-                className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50"
-              >
-                تحميل ملف مضغوط
-              </button>
-              <select
-                value={moveClassId}
-                onChange={(e) => setMoveClassId(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm"
-                aria-label="اختار الفصل للنقل"
-              >
-                <option value="">نقل لفصل...</option>
+            <div className="flex flex-wrap gap-2">
+              <select value={qrClassId} onChange={(e) => setQrClassId(e.target.value)} className={`${INPUT} w-auto min-w-0 flex-1`} aria-label="اختار فصل للتحميل">
+                <option value="">اختار فصل...</option>
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
               <button
-                onClick={moveSelected}
-                disabled={busy || selectedKids.length === 0 || !moveClassId}
-                className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50"
+                type="button"
+                onClick={() => downloadQrZip(kids.filter((k) => String(k.class_id) === qrClassId), className(Number(qrClassId)))}
+                disabled={busy || !qrClassId}
+                className={BTN_SECONDARY}
               >
-                نقل المختارين
-              </button>
-              <button
-                onClick={deactivateSelected}
-                disabled={busy || selectedKids.length === 0}
-                className="rounded-xl bg-red-50 px-4 py-2 text-sm font-bold text-red-600 disabled:opacity-50"
-              >
-                تعطيل المختارين
+                تحميل الفصل
               </button>
             </div>
-            {downloadProgress && (
-              <p className="w-full text-sm font-semibold text-brand-700" aria-live="polite">
-                {downloadProgress}
-              </p>
-            )}
-          </div>
-        )}
+          </section>
 
-        <div className="print-area grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {visibleKids.map((k) =>
-            editingKidId === k.id ? (
-              <form
-                key={k.id}
-                onSubmit={saveKid}
-                className="no-print flex flex-col gap-2 rounded-xl border border-brand-300 bg-brand-50 p-3"
-              >
+          <section className={CARD}>
+            <h2 className={H2}>استيراد من Excel</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={downloadTemplate} className={BTN_SECONDARY}>تحميل القالب</button>
+              <label className={`${BTN_SECONDARY} cursor-pointer ${busy ? 'opacity-50' : ''}`}>
+                اختار ملف
                 <input
-                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                  value={editKidName}
-                  onChange={(e) => setEditKidName(e.target.value)}
-                  placeholder="الاسم الثلاثي"
-                  autoFocus
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  disabled={busy}
+                  className="hidden"
+                  onChange={(e) => e.target.files[0] && importFile(e.target.files[0])}
                 />
-                <input
-                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                  value={editKidPhone}
-                  onChange={(e) => setEditKidPhone(e.target.value)}
-                  placeholder="رقم واتساب ولي الأمر"
-                  inputMode="tel"
-                />
-                <select
-                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                  value={editKidClass}
-                  onChange={(e) => setEditKidClass(e.target.value)}
-                >
+              </label>
+            </div>
+            <details className="text-sm text-slate-600">
+              <summary className="cursor-pointer font-semibold text-slate-700">الأعمدة المطلوبة</summary>
+              <div className="mt-2 space-y-2 leading-relaxed">
+                <p>
+                  لازم: <b>{COL.name}</b> (ثلاثي على الأقل) و<b>{COL.cls}</b> و<b>{COL.photo}</b> (لينك الصورة من Drive).
+                </p>
+                <p>
+                  اختياري: <b>{COL.card}</b> لو عند المخدوم كارت QR جاهز، و<b>{COL.birth}</b> و<b>{COL.phone}</b>.
+                </p>
+                <p>المخدوم اللي موجود قبل كده بيتحدّث بالبيانات الجديدة، والخانات الفاضية مش بتمسح حاجة. الملفات في Drive لازم تكون Anyone with the link.</p>
+              </div>
+            </details>
+          </section>
+        </>
+      )}
+
+      {section === 'kids' && (
+        <>
+          {showManual && (
+            <section className={CARD}>
+              <div className="flex items-center justify-between">
+                <h2 className={H2}>إضافة مخدوم</h2>
+                <button type="button" onClick={() => setShowManual(false)} className={BTN_LINK}>إغلاق</button>
+              </div>
+              <form onSubmit={addKid} className="grid gap-2 sm:grid-cols-2">
+                <input className={INPUT} placeholder="الاسم الثلاثي" value={name} onChange={(e) => setName(e.target.value)} />
+                <input className={INPUT} placeholder="رقم واتساب ولي الأمر" value={addPhone} onChange={(e) => setAddPhone(e.target.value)} inputMode="tel" />
+                <select className={INPUT} value={classId} onChange={(e) => setClassId(e.target.value)}>
+                  <option value="">اختار الفصل</option>
                   {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
+                    <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <div className="flex gap-2">
-                  <button disabled={busy} className="flex-1 rounded-lg bg-brand-700 py-1.5 text-sm font-bold text-white">
-                    حفظ
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingKidId(null)}
-                    className="flex-1 rounded-lg bg-slate-200 py-1.5 text-sm font-semibold"
-                  >
-                    إلغاء
-                  </button>
-                </div>
+                <label className={`${INPUT} flex cursor-pointer items-center text-slate-500`}>
+                  <input key={addPhotoKey} type="file" accept="image/*" className="hidden" onChange={(e) => setAddPhoto(e.target.files?.[0] ?? null)} />
+                  <span className="truncate">{addPhoto ? addPhoto.name : 'اختار صورة (اختياري)'}</span>
+                </label>
+                <button disabled={busy} className={`${BTN_PRIMARY} sm:col-span-2`}>إضافة</button>
               </form>
-            ) : (
-              <div
-                key={k.id}
-                className={`kid-card relative flex flex-col items-center rounded-xl border p-3 text-center ${
-                  selected.has(k.id) ? 'border-brand-500 ring-2 ring-brand-200 print:border-slate-200 print:ring-0' : 'border-slate-200'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  className="no-print absolute end-2 top-2 h-4 w-4 cursor-pointer accent-brand-700"
-                  checked={selected.has(k.id)}
-                  onChange={() => toggleKid(k.id)}
-                  aria-label={`اختيار ${k.full_name}`}
-                />
-                {qrs[k.id] ? <img src={qrs[k.id]} alt="" className="h-28 w-28" /> : <div className="h-28 w-28" />}
-                <div className="mt-2 font-bold text-slate-800">{k.full_name}</div>
-                {classFamily(k.class_id) && <div className="text-xs text-slate-500">الأسرة: {classFamily(k.class_id)}</div>}
-                <div className="text-xs text-slate-500">{className(k.class_id)}</div>
-                <div className="mt-1 font-mono text-xs tracking-widest text-slate-400">{k.short_code}</div>
-                <button type="button" onClick={() => setProfileKid(k)} className="text-xs font-semibold text-brand-700">
-                  فتح الملف
-                </button>
-                <div className="no-print mt-2 flex gap-3">
-                  {confirmDeleteKidId === k.id ? (
-                    <>
-                      <button
-                        onClick={() => deleteKid(k)}
-                        disabled={busy}
-                        className="text-xs font-bold text-red-600"
-                      >
-                        تأكيد المسح
-                      </button>
-                      <button
-                        onClick={() => setConfirmDeleteKidId(null)}
-                        className="text-xs font-semibold text-slate-500"
-                      >
-                        إلغاء
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button onClick={() => startEditKid(k)} className="text-xs font-semibold text-brand-700">
-                        تعديل
-                      </button>
-                      <button onClick={() => setConfirmDeleteKidId(k.id)} className="text-xs font-semibold text-red-600">
-                        مسح
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )
+            </section>
           )}
-        </div>
-        {visibleKids.length === 0 && <p className="text-slate-500">مفيش مخدومين لسه.</p>}
-      </section>
+
+          {pendingRequests.length > 0 && (
+            <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4">
+              <h2 className={H2}>طلبات من الخدام ({pendingRequests.length})</h2>
+              <ul className="divide-y divide-amber-200">
+                {pendingRequests.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <div className="min-w-0 text-sm">
+                      <div className="font-semibold text-slate-800">
+                        {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
+                        {r.kind === 'adjust_points'
+                          ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
+                          : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => decideRequest(r, true)} disabled={busy} className={BTN_PRIMARY}>موافقة</button>
+                      <button onClick={() => decideRequest(r, false)} disabled={busy} className={BTN_SECONDARY}>رفض</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className={CARD}>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                className={`${INPUT} min-w-0 flex-1`}
+                placeholder="ابحث بالاسم"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="بحث بالاسم"
+              />
+              <select className={`${INPUT} w-auto`} value={filterClass} onChange={(e) => changeFilter(e.target.value)} aria-label="فلتر الفصل">
+                <option value="">كل الفصول</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  aria-expanded={menuOpen}
+                  aria-label="إضافة وتصدير"
+                  className={`${BTN_PRIMARY} px-4 text-lg leading-none`}
+                >
+                  +
+                </button>
+                {menuOpen && (
+                  <div className="absolute end-0 z-20 mt-1 flex w-56 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium shadow-md">
+                    <button type="button" onClick={() => { setMenuOpen(false); setShowManual(true); }} className="px-4 py-3 text-start hover:bg-slate-50">
+                      مخدوم يدوي
+                    </button>
+                    <button type="button" onClick={() => { setMenuOpen(false); onGoSetup?.(); }} className="px-4 py-3 text-start hover:bg-slate-50">
+                      استيراد من Excel
+                    </button>
+                    <button type="button" onClick={() => { setMenuOpen(false); exportKids(); }} disabled={visibleKids.length === 0} className="px-4 py-3 text-start hover:bg-slate-50 disabled:opacity-50">
+                      تصدير Excel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setMenuOpen(false); downloadQrZip(visibleKids, filterClass ? className(Number(filterClass)) : 'كل الفصول'); }}
+                      disabled={busy || visibleKids.length === 0}
+                      className="px-4 py-3 text-start hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      تحميل QR (ملف مضغوط)
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={allSelected} onChange={toggleAll} disabled={visibleKids.length === 0} />
+                اختار الكل
+              </label>
+              <span>
+                {visibleKids.length} مخدوم{selectedKids.length > 0 ? ` · مختار ${selectedKids.length}` : ''}
+              </span>
+            </div>
+
+            {selectedKids.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 p-2.5">
+                <select value={moveClassId} onChange={(e) => setMoveClassId(e.target.value)} className={`${INPUT} w-auto`} aria-label="اختار الفصل للنقل">
+                  <option value="">نقل لفصل...</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                <button onClick={moveSelected} disabled={busy || !moveClassId} className={BTN_PRIMARY}>نقل</button>
+                <button onClick={downloadZip} disabled={busy} className={BTN_SECONDARY}>تحميل الكروت</button>
+                <button onClick={deactivateSelected} disabled={busy} className={BTN_DANGER}>تعطيل</button>
+              </div>
+            )}
+
+            <ul className="divide-y divide-slate-100">
+              {visibleKids.map((k) => (
+                <li key={k.id} className="py-2">
+                  {editingKidId === k.id ? (
+                    <form onSubmit={saveKid} className="space-y-2">
+                      <input className={INPUT} value={editKidName} onChange={(e) => setEditKidName(e.target.value)} placeholder="الاسم الثلاثي" autoFocus />
+                      <input className={INPUT} value={editKidPhone} onChange={(e) => setEditKidPhone(e.target.value)} placeholder="رقم واتساب ولي الأمر" inputMode="tel" />
+                      <select className={INPUT} value={editKidClass} onChange={(e) => setEditKidClass(e.target.value)}>
+                        {classes.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button disabled={busy} className={BTN_PRIMARY}>حفظ</button>
+                        <button type="button" onClick={() => setEditingKidId(null)} className={BTN_SECONDARY}>إلغاء</button>
+                        {confirmDeleteKidId === k.id ? (
+                          <button type="button" onClick={() => deleteKid(k)} disabled={busy} className={BTN_DANGER}>تأكيد المسح</button>
+                        ) : (
+                          <button type="button" onClick={() => setConfirmDeleteKidId(k.id)} className="px-2 py-1 text-sm font-semibold text-red-600">مسح</button>
+                        )}
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 shrink-0 accent-brand-700"
+                        checked={selected.has(k.id)}
+                        onChange={() => toggleKid(k.id)}
+                        aria-label={`اختيار ${k.full_name}`}
+                      />
+                      <button type="button" onClick={() => setProfileKid(k)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
+                        <Avatar src={k.photo_url} name={k.full_name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-slate-800">{k.full_name}</span>
+                          <span className="block truncate text-xs text-slate-500">{className(k.class_id)}</span>
+                        </span>
+                      </button>
+                      <button type="button" onClick={() => startEditKid(k)} className={BTN_LINK}>تعديل</button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {visibleKids.length === 0 && <p className="py-6 text-center text-sm text-slate-500">مفيش مخدومين</p>}
+          </section>
+
+          {profileKid && (
+            <KidProfile
+              kid={profileKid}
+              qr={profileQr}
+              className={className(profileKid.class_id)}
+              points={points[profileKid.id]}
+              onClose={() => setProfileKid(null)}
+              onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))}
+            />
+          )}
         </>
       )}
     </div>
