@@ -694,7 +694,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  className={`${INPUT} h-10 py-0 leading-normal pe-10`}
+                  className={`${INPUT} h-11 py-0 leading-normal pe-10`}
                   placeholder="ابحث بالاسم"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -717,7 +717,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-expanded={menuOpen}
                   aria-label="إضافة وتصدير"
-                  className="grid h-10 w-10 place-items-center rounded-lg bg-brand-700 text-xl font-bold leading-none text-white"
+                  className="grid h-11 w-11 place-items-center rounded-lg bg-brand-700 text-xl font-bold leading-none text-white"
                 >
                   +
                 </button>
@@ -746,7 +746,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
             </div>
             <div className="relative">
               <select
-                className={`${INPUT} h-10 appearance-none py-0 ps-9 leading-normal`}
+                className={`${INPUT} h-11 appearance-none py-1 ps-9 leading-relaxed`}
                 value={filterClass}
                 onChange={(e) => changeFilter(e.target.value)}
                 aria-label="فلتر الفصل"
