@@ -12,6 +12,7 @@ import AdminBadges from '../components/AdminBadges.jsx';
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
+  const [countErr, setCountErr] = useState('');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
@@ -27,16 +28,10 @@ export default function AdminHome({ profile }) {
 
   useEffect(() => {
     if (!isOnline) return;
-    async function count(table) {
-      const { count: n, error } = await supabase
-        .from(table)
-        .select('*', { count: 'exact', head: true });
-      if (error) throw error;
-      return n;
-    }
-    Promise.all([count('kids'), count('classes'), count('events')])
-      .then(([kids, classes, events]) => setCounts({ kids, classes, events }))
-      .catch((e) => console.error(e));
+    supabase.rpc('admin_counts').then(({ data, error }) => {
+      if (error) setCountErr(error.message);
+      else setCounts({ kids: data?.kids ?? 0, classes: data?.classes ?? 0, events: data?.events ?? 0 });
+    });
   }, [tab, isOnline]);
 
   return (
@@ -73,6 +68,7 @@ export default function AdminHome({ profile }) {
         <>
           <p className="text-slate-600">أهلاً {profile.display_name}. الاتصال بقاعدة البيانات شغّال.</p>
           <div className="grid grid-cols-3 gap-4">
+            {countErr && <p className="col-span-full rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{countErr}</p>}
             <Stat label="المخدومين" value={counts.kids} />
             <Stat label="الفصول" value={counts.classes} />
             <Stat label="الفعاليات" value={counts.events} />
