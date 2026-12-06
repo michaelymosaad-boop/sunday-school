@@ -69,6 +69,7 @@ export default function AdminKids() {
   const [confirmDeleteKidId, setConfirmDeleteKidId] = useState(null);
 
   const [selected, setSelected] = useState(() => new Set());
+  const [moveClassId, setMoveClassId] = useState('');
   const [points, setPoints] = useState({}); // kid_id -> مجموع النقط
   const [view, setView] = useState('manage'); // manage | roster
   const [downloadProgress, setDownloadProgress] = useState('');
@@ -76,7 +77,7 @@ export default function AdminKids() {
   async function load() {
     const [c, k] = await Promise.all([
       supabase.from('classes').select('id,name,family_name').order('name'),
-      supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').order('full_name'),
+      supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').eq('is_active', true).order('full_name'),
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
@@ -361,6 +362,36 @@ export default function AdminKids() {
     const date = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `المخدومين - ${scope} - ${date}.xlsx`);
     setMsg(`اتصدّر ${rows.length} مخدوم`);
+  }
+
+  // عمليات جماعية على المختارين
+  function moveSelected() {
+    if (!moveClassId || selectedKids.length === 0) return;
+    run(async () => {
+      const { error } = await supabase.rpc('admin_move_kids', {
+        p_kid_ids: selectedKids.map((k) => k.id),
+        p_class_id: Number(moveClassId),
+      });
+      if (error) throw error;
+      setMsg(`اتنقل ${selectedKids.length} مخدوم`);
+      setSelected(new Set());
+      await load();
+    });
+  }
+
+  function deactivateSelected() {
+    if (selectedKids.length === 0) return;
+    if (!window.confirm(`هيتعطّل ${selectedKids.length} مخدوم ويختفوا من القوايم. بياناتهم ونقطهم بتفضل. تكمل؟`)) return;
+    run(async () => {
+      const { error } = await supabase.rpc('admin_set_kids_active', {
+        p_kid_ids: selectedKids.map((k) => k.id),
+        p_active: false,
+      });
+      if (error) throw error;
+      setMsg(`اتعطّل ${selectedKids.length} مخدوم`);
+      setSelected(new Set());
+      await load();
+    });
   }
 
   function deleteKid(k) {
@@ -710,6 +741,31 @@ export default function AdminKids() {
                 className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50"
               >
                 تحميل ملف مضغوط
+              </button>
+              <select
+                value={moveClassId}
+                onChange={(e) => setMoveClassId(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm"
+                aria-label="اختار الفصل للنقل"
+              >
+                <option value="">نقل لفصل...</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              <button
+                onClick={moveSelected}
+                disabled={busy || selectedKids.length === 0 || !moveClassId}
+                className="rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-bold text-brand-700 disabled:opacity-50"
+              >
+                نقل المختارين
+              </button>
+              <button
+                onClick={deactivateSelected}
+                disabled={busy || selectedKids.length === 0}
+                className="rounded-xl bg-red-50 px-4 py-2 text-sm font-bold text-red-600 disabled:opacity-50"
+              >
+                تعطيل المختارين
               </button>
             </div>
             {downloadProgress && (
