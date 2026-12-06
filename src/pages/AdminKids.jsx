@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/cardImages.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidPhotoViewer from '../components/KidPhotoViewer.jsx';
+import KidProfile from '../components/KidProfile.jsx';
 import { signPhotoUrl, uploadKidPhoto } from '../lib/photos.js';
 
 const COL = {
@@ -70,6 +71,7 @@ export default function AdminKids() {
 
   const [selected, setSelected] = useState(() => new Set());
   const [moveClassId, setMoveClassId] = useState('');
+  const [profileKid, setProfileKid] = useState(null);
   const [points, setPoints] = useState({}); // kid_id -> مجموع النقط
   const [view, setView] = useState('manage'); // manage | roster
   const [downloadProgress, setDownloadProgress] = useState('');
@@ -709,6 +711,16 @@ export default function AdminKids() {
           </div>
         </div>
 
+        {profileKid && (
+          <KidProfile
+            kid={profileKid}
+            qr={qrs[profileKid.id]}
+            className={className(profileKid.class_id)}
+            points={points[profileKid.id]}
+            onClose={() => setProfileKid(null)}
+            onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))}
+          />
+        )}
         {view === 'roster' && (
           <RosterGrid onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))} kids={visibleKids} classes={classes} points={points} qrs={qrs} className={className} />
         )}
@@ -842,6 +854,9 @@ export default function AdminKids() {
                 {classFamily(k.class_id) && <div className="text-xs text-slate-500">الأسرة: {classFamily(k.class_id)}</div>}
                 <div className="text-xs text-slate-500">{className(k.class_id)}</div>
                 <div className="mt-1 font-mono text-xs tracking-widest text-slate-400">{k.short_code}</div>
+                <button type="button" onClick={() => setProfileKid(k)} className="text-xs font-semibold text-brand-700">
+                  فتح الملف
+                </button>
                 <div className="no-print mt-2 flex gap-3">
                   {confirmDeleteKidId === k.id ? (
                     <>
