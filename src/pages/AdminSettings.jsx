@@ -2,20 +2,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { applyBrandColor, generateShades, DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
+import { uploadBrandLogo } from '../lib/branding.js';
 
 const SLOTS = [
   { id: 'login', label: 'شاشة الدخول' },
   { id: 'board', label: 'شاشة الترتيب' },
 ];
-
-// رابط Google Drive بيتحول لرابط صورة مباشر (لو الملف متشارك "أي حد عنده الرابط")
-function toDirectImageUrl(url) {
-  const u = (url ?? '').trim();
-  if (!u) return '';
-  if (!/drive\.google\.com|docs\.google\.com/.test(u)) return u;
-  const id = u.match(/[?&]id=([\w-]+)/)?.[1] ?? u.match(/\/file\/d\/([\w-]+)/)?.[1];
-  return id ? `https://lh3.googleusercontent.com/d/${id}` : u;
-}
 
 export default function AdminSettings() {
   const [loaded, setLoaded] = useState(false);
@@ -27,6 +19,7 @@ export default function AdminSettings() {
   const [serviceName, setServiceName] = useState('');
   const [message, setMessage] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
+  const [serviceLogoUrl, setServiceLogoUrl] = useState('');
   const [color, setColor] = useState(DEFAULT_BRAND_COLOR);
   const [showOn, setShowOn] = useState([]);
   const [nameFormat, setNameFormat] = useState('full');   // 'full' | 'short'
@@ -39,7 +32,7 @@ export default function AdminSettings() {
 
   async function load() {
     const [{ data: cs }, { data: vs }] = await Promise.all([
-      supabase.from('church_settings').select('church_name,service_name,message,logo_url,theme').eq('id', 1).maybeSingle(),
+      supabase.from('church_settings').select('church_name,service_name,message,logo_url,service_logo_url,theme').eq('id', 1).maybeSingle(),
       supabase.from('verses').select('id,text,reference,sort_order').order('sort_order', { ascending: true }),
     ]);
     if (cs) {
@@ -47,6 +40,7 @@ export default function AdminSettings() {
       setServiceName(cs.service_name ?? '');
       setMessage(cs.message ?? '');
       setLogoUrl(cs.logo_url ?? '');
+      setServiceLogoUrl(cs.service_logo_url ?? '');
       setColor(cs.theme?.color || DEFAULT_BRAND_COLOR);
       setShowOn(Array.isArray(cs.theme?.showOn) ? cs.theme.showOn : []);
       setNameFormat(cs.theme?.nameFormat ?? 'full');
@@ -82,7 +76,8 @@ export default function AdminSettings() {
           church_name: churchName.trim(),
           service_name: serviceName.trim(),
           message: message.trim(),
-          logo_url: toDirectImageUrl(logoUrl) || null,
+          logo_url: logoUrl || null,
+          service_logo_url: serviceLogoUrl || null,
           theme: { color, showOn, nameFormat, showGlobalRank },
         })
         .eq('id', 1);
@@ -157,17 +152,14 @@ export default function AdminSettings() {
             onChange={(e) => setMessage(e.target.value)}
           />
         </Field>
-        <Field label="رابط شعار الكنيسة (صورة)">
-          <input
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            dir="ltr"
-            value={logoUrl}
-            onBlur={() => setLogoUrl(toDirectImageUrl(logoUrl))}
-            onChange={(e) => setLogoUrl(e.target.value)}
-            placeholder="https://..."
-          />
-        </Field>
-        {logoUrl && <img src={logoUrl} alt="" className="h-16 w-16 rounded-full object-cover shadow" />}
+        <LogoField label="لوجو الكنيسة" url={logoUrl} onUploaded={setLogoUrl} onRemove={() => setLogoUrl('')} kind="church" />
+        <LogoField
+          label="لوجو الخدمة (بيظهر فوق على الشمال في شاشة الدخول)"
+          url={serviceLogoUrl}
+          onUploaded={setServiceLogoUrl}
+          onRemove={() => setServiceLogoUrl('')}
+          kind="service"
+        />
       </section>
 
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
@@ -287,6 +279,51 @@ export default function AdminSettings() {
       </section>
 
       <AdminPeriods />
+    </div>
+  );
+}
+
+// اختيار لوجو من الجهاز ورفعه على الـ bucket العام
+function LogoField({ label, url, onUploaded, onRemove, kind }) {
+  const [busy, setBusy] = useState(false);
+  const [localErr, setLocalErr] = useState('');
+
+  async function pick(file) {
+    setLocalErr('');
+    setBusy(true);
+    try {
+      onUploaded(await uploadBrandLogo(kind, file));
+    } catch (e) {
+      setLocalErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="text-sm font-semibold text-slate-700">{label}</div>
+      <div className="flex flex-wrap items-center gap-3">
+        {url ? (
+          <img src={url} alt="" className="h-16 w-16 rounded-full object-cover shadow" />
+        ) : (
+          <div className="grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-xs text-slate-400">مفيش</div>
+        )}
+        <label className={`cursor-pointer rounded-xl bg-slate-200 px-4 py-2 text-sm font-semibold ${busy ? 'opacity-50' : ''}`}>
+          {busy ? 'بيرفع...' : 'اختار صورة'}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            disabled={busy}
+            onChange={(e) => e.target.files[0] && pick(e.target.files[0])}
+          />
+        </label>
+        {url && (
+          <button type="button" onClick={onRemove} className="text-sm font-semibold text-red-600">شيل</button>
+        )}
+      </div>
+      {localErr && <p className="text-sm font-semibold text-red-600">{localErr}</p>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import ChurchBranding from '../components/ChurchBranding.jsx';
+import ChurchBranding, { ServiceLogoCorner, ChurchLogoBackdrop } from '../components/ChurchBranding.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -56,8 +56,10 @@ export default function KidEntry({ onStaff }) {
 
   /* ——— الشاشة الرئيسية: زرار الكارت الكبير أول حاجة، والكود تحت لو احتاجه ——— */
   return (
-    <div className="grid min-h-screen place-items-center bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
-      <div className="w-full max-w-sm space-y-6 rounded-3xl border border-[#d4af37]/30 bg-[#12264d]/85 p-6 text-center text-white shadow-2xl backdrop-blur">
+    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
+      <ChurchLogoBackdrop slot="login" />
+      <ServiceLogoCorner slot="login" />
+      <div className="relative z-10 w-full max-w-sm space-y-6 rounded-3xl border border-[#d4af37]/30 bg-[#12264d]/85 p-6 text-center text-white shadow-2xl backdrop-blur">
         {scanning ? (
           <Suspense fallback={<p className="text-white/70">جاري فتح الكاميرا...</p>}>
             <QrScanner onResult={onScanned} onClose={() => setScanning(false)} />
@@ -67,6 +69,7 @@ export default function KidEntry({ onStaff }) {
             <ChurchBranding
               slot="login"
               tone="dark-bg"
+              hideLogo
               fallback={
                 <div className="flex flex-col items-center gap-2">
                   <CopticCross />
