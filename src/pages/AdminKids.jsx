@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/cardImages.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidPhotoViewer from '../components/KidPhotoViewer.jsx';
+import { signPhotoUrl } from '../lib/photos.js';
 
 const COL = {
   name: 'الاسم الثلاثي',
@@ -82,7 +83,7 @@ export default function AdminKids() {
     if (phErr) throw phErr;
     const photoBy = {};
     (photos ?? []).forEach((p) => { photoBy[p.kid_id] = p.photo_url; });
-    setKids((k.data ?? []).map((x) => ({ ...x, photo_url: photoBy[x.id] ?? null })));
+    setKids(await Promise.all((k.data ?? []).map(async (x) => ({ ...x, photo_url: await signPhotoUrl(photoBy[x.id] ?? null) }))));
 
     const { data: board } = await supabase.from('public_leaderboard').select('kid_id,total_points');
     const map = {};

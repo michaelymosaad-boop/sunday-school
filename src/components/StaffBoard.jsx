@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from './KidProfileViews.jsx';
+import { signPhotoUrl } from '../lib/photos.js';
 
 // شاشة "الترتيب والنقط" للخادم والأدمن: نفس فكرة شاشة المخدوم، لكن تقدر تدوس على أي مخدوم
 // من الترتيب فتفتح بياناته هو — مش بياناتك إنت (الخادم مش مخدوم أصلاً).
@@ -55,7 +56,7 @@ export default function StaffBoard() {
           supabase.from('events').select('name').eq('is_active', true).order('name'),
         ]);
         if (bErr) throw bErr;
-        setBoard(b ?? []);
+        setBoard(await Promise.all((b ?? []).map(async (r) => ({ ...r, photo_url: await signPhotoUrl(r.photo_url) }))));
         setStarLevels(Array.isArray(cs?.star_levels) && cs.star_levels.length ? cs.star_levels : DEFAULT_STAR_LEVELS);
         setBoardSettings({ nameFormat: cs?.theme?.nameFormat ?? 'full', showGlobalRank: cs?.theme?.showGlobalRank ?? true });
         setAllEvents((evs ?? []).map((e) => e.name));
@@ -72,7 +73,7 @@ export default function StaffBoard() {
     setKidErr('');
     const { data, error } = await supabase.rpc('kid_profile', { p_kid_id: id });
     if (error) setKidErr(error.message);
-    else setKid(data);
+    else setKid(data?.photo ? { ...data, photo: await signPhotoUrl(data.photo) } : data);
   }
 
   async function pickKid(id) {
