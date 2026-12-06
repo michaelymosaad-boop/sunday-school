@@ -22,16 +22,20 @@ export const DEFAULT_STAR_LEVELS = [
   { label: 'متأخر', stars: 1 },
 ];
 
+// الترتيب: أول 3 (المنصة) كل واحد برقمه 1 و2 و3.
+// من 4 وطالع: المكرر ياخد نفس الرقم، والنقط اللي بعدها ياخد الرقم اللي قبلها + 1 (من غير ما يتخطى رقم).
 export function withRanks(rowsSortedDesc) {
   let rank = 0;
   let prevPoints = null;
-  let seen = 0;
-  return rowsSortedDesc.map((r) => {
-    seen += 1;
-    if (r.total_points !== prevPoints) {
-      rank = seen;
-      prevPoints = r.total_points;
+  return rowsSortedDesc.map((r, i) => {
+    if (i < 3) {
+      rank = i + 1;
+    } else if (r.total_points === prevPoints) {
+      // نفس الرقم
+    } else {
+      rank += 1;
     }
+    prevPoints = r.total_points;
     return { ...r, rank };
   });
 }
