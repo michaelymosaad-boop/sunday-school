@@ -10,6 +10,25 @@ export async function signPhotoUrl(url) {
   return error ? null : data.signedUrl;
 }
 
+// توقيع صور كتير في طلب واحد (بدل طلب لكل مخدوم)
+export async function signPhotoUrls(urls) {
+  const result = {};
+  const pathByUrl = {};
+  for (const url of urls) {
+    if (!url) continue;
+    if (!url.includes(MARK)) { result[url] = url; continue; } // لينك خارجي زي ما هو
+    pathByUrl[url] = decodeURIComponent(url.split(MARK)[1].split('?')[0]);
+  }
+  const paths = Object.values(pathByUrl);
+  if (paths.length) {
+    const { data, error } = await supabase.storage.from('kid-photos').createSignedUrls(paths, 3600);
+    const byPath = {};
+    if (!error) (data ?? []).forEach((d) => { byPath[d.path] = d.error ? null : d.signedUrl; });
+    for (const [url, path] of Object.entries(pathByUrl)) result[url] = byPath[path] ?? null;
+  }
+  return result;
+}
+
 // رفع صورة مخدوم من الجهاز: بتتخزن باسم عشوائي، وبتتحفظ في بيانات المخدوم (الأدمن بس)
 export async function uploadKidPhoto(kidId, file) {
   if (!file.type.startsWith('image/')) throw new Error('لازم يكون ملف صورة');

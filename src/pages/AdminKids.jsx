@@ -6,7 +6,7 @@ import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/
 import { renderQrBlob } from '../lib/qrImages.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidProfile from '../components/KidProfile.jsx';
-import { signPhotoUrl, uploadKidPhoto } from '../lib/photos.js';
+import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
 
 const COL = {
   name: 'الاسم الثلاثي',
@@ -79,46 +79,49 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
   const [downloadProgress, setDownloadProgress] = useState('');
 
   async function load() {
-    const [c, k] = await Promise.all([
+    const [c, k, ph, bd, pn, rq] = await Promise.all([
       supabase.from('classes').select('id,name,family_name').order('name'),
       supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').eq('is_active', true).order('full_name'),
+      // الصور بتيجي من دالة الأدمن بس (العمود نفسه مقفول على الجدول)
+      supabase.rpc('admin_kid_photos'),
+      supabase.from('public_leaderboard').select('kid_id,total_points'),
+      supabase.from('kid_details').select('kid_id,phone'),
+      supabase
+        .from('requests')
+        .select('id,kind,payload,created_at,requested_by')
+        .in('kind', ['add_kid', 'edit_kid', 'adjust_points'])
+        .eq('status', 'pending')
+        .order('created_at'),
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
+    if (ph.error) throw ph.error;
+    if (rq.error) throw rq.error;
+
     setClasses(c.data);
 
-    // الصور بتيجي من دالة الأدمن بس (العمود نفسه مقفول على الجدول)
-    const { data: photos, error: phErr } = await supabase.rpc('admin_kid_photos');
-    if (phErr) throw phErr;
     const photoBy = {};
-    (photos ?? []).forEach((p) => { photoBy[p.kid_id] = p.photo_url; });
-    setKids(await Promise.all((k.data ?? []).map(async (x) => ({ ...x, photo_url: await signPhotoUrl(photoBy[x.id] ?? null) }))));
+    (ph.data ?? []).forEach((p) => { photoBy[p.kid_id] = p.photo_url; });
+    const signed = await signPhotoUrls(Object.values(photoBy).filter(Boolean));
+    setKids((k.data ?? []).map((x) => ({ ...x, photo_url: photoBy[x.id] ? (signed[photoBy[x.id]] ?? null) : null })));
 
-    const { data: board } = await supabase.from('public_leaderboard').select('kid_id,total_points');
     const map = {};
-    (board ?? []).forEach((r) => { map[r.kid_id] = r.total_points; });
+    (bd.data ?? []).forEach((r) => { map[r.kid_id] = r.total_points; });
     setPoints(map);
 
-    // الطلبات المعلقة + اسم اللي طلبها
-    const { data: phones } = await supabase.from('kid_details').select('kid_id,phone');
     const pmap = {};
-    (phones ?? []).forEach((p) => { if (p.phone) pmap[p.kid_id] = p.phone; });
+    (pn.data ?? []).forEach((p) => { if (p.phone) pmap[p.kid_id] = p.phone; });
     setPhoneByKid(pmap);
 
-    const { data: reqs, error: rErr } = await supabase
-      .from('requests')
-      .select('id,kind,payload,created_at,requested_by')
-      .in('kind', ['add_kid', 'edit_kid', 'adjust_points'])
-      .eq('status', 'pending')
-      .order('created_at');
-    if (rErr) throw rErr;
-    const ids = [...new Set((reqs ?? []).map((r) => r.requested_by))];
+    // الطلبات المعلقة + اسم اللي طلبها
+    const reqs = rq.data ?? [];
+    const ids = [...new Set(reqs.map((r) => r.requested_by))];
     const names = {};
     if (ids.length) {
       const { data: profs } = await supabase.from('profiles').select('id,display_name').in('id', ids);
       (profs ?? []).forEach((p) => { names[p.id] = p.display_name; });
     }
-    setPendingRequests((reqs ?? []).map((r) => ({ ...r, by: names[r.requested_by] ?? 'خادم' })));
+    setPendingRequests(reqs.map((r) => ({ ...r, by: names[r.requested_by] ?? 'خادم' })));
   }
 
   useEffect(() => {
@@ -135,12 +138,10 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
     let cancelled = false;
     (async () => {
       const base = `${window.location.origin}${window.location.pathname}`;
-      const out = {};
-      for (const k of kids) {
-        const link = `${base}?k=${encodeURIComponent(k.short_code)}`;
-        out[k.id] = await QRCode.toDataURL(link, { width: 220, margin: 1 });
-      }
-      if (!cancelled) setQrs(out);
+      const pairs = await Promise.all(
+        kids.map(async (k) => [k.id, await QRCode.toDataURL(`${base}?k=${encodeURIComponent(k.short_code)}`, { width: 220, margin: 1 })])
+      );
+      if (!cancelled) setQrs(Object.fromEntries(pairs));
     })();
     return () => {
       cancelled = true;
