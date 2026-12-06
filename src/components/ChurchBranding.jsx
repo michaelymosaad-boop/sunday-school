@@ -4,8 +4,10 @@ import { supabase } from '../lib/supabase.js';
 // بتجيب هوية الكنيسة (الاسم، اسم الخدمة، الشعار) وتعرضها بس في الأماكن
 // اللي الأدمن فعّلها من شاشة الإعدادات (theme.showOn: ['login','board']).
 // لو الأدمن مفعّلش حاجة، أو لسه معملش إعدادات، مفيش حاجة تتعرض (fallback بيتحط من الشاشة نفسها).
-export default function ChurchBranding({ slot, fallback = null, className = '' }) {
+export default function ChurchBranding({ slot, fallback = null, className = '', tone = 'light-bg' }) {
   const [settings, setSettings] = useState(undefined); // undefined = لسه بيحمّل
+  const [logoFailed, setLogoFailed] = useState(false);
+  const dark = tone === 'dark-bg'; // الخلفية غامقة: ألوان الكلام فاتحة
 
   useEffect(() => {
     let active = true;
@@ -30,18 +32,19 @@ export default function ChurchBranding({ slot, fallback = null, className = '' }
 
   return (
     <div className={`flex flex-col items-center gap-1.5 ${className}`}>
-      {settings.logo_url && (
+      {settings.logo_url && !logoFailed && (
         <img
           src={settings.logo_url}
           alt={settings.church_name || 'شعار الكنيسة'}
+          onError={() => setLogoFailed(true)}
           className="h-16 w-16 rounded-full object-cover shadow"
         />
       )}
       {settings.church_name && (
-        <h1 className="text-xl font-extrabold text-brand-900">{settings.church_name}</h1>
+        <h1 className={`text-xl font-extrabold ${dark ? 'text-[#d4af37]' : 'text-brand-900'}`}>{settings.church_name}</h1>
       )}
       {settings.service_name && (
-        <p className="text-sm font-semibold text-slate-500">{settings.service_name}</p>
+        <p className={`text-sm font-semibold ${dark ? 'text-white/70' : 'text-slate-500'}`}>{settings.service_name}</p>
       )}
     </div>
   );

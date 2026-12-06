@@ -66,6 +66,7 @@ export default function KidEntry({ onStaff }) {
           <>
             <ChurchBranding
               slot="login"
+              tone="dark-bg"
               fallback={
                 <div className="flex flex-col items-center gap-2">
                   <CopticCross />
