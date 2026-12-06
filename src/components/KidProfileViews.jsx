@@ -135,20 +135,25 @@ export function FloatingStars({ count = 6 }) {
 // meId: اللي بيتلوّن وتظهر له كارت "مركزه" لو مش ظاهر في القايمة (في شاشة المخدوم = نفسه، وعند الخادم = اللي بيتفرج عليه دلوقتي)
 // onKidClick: لو موجودة، الصفوف بتبقى قابلة للدوس عليها (عند الخادم/الأدمن) لفتح بيانات مخدوم تاني
 // boardSettings = { nameFormat: 'full'|'short', showGlobalRank: true|false }
-export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boardSettings = {} }) {
+export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boardSettings = {}, classNames, classFilter, onClassChange, scope: scopeProp, onScopeChange }) {
   const nameFormat = boardSettings.nameFormat ?? 'full';
   const showGlobalRank = boardSettings.showGlobalRank ?? true;
 
-  // لو الترتيب العام مخفي → نبدأ على الفصل تلقائي
-  const [scope, setScope] = useState(() => showGlobalRank ? 'all' : 'class');
+  // لو الترتيب العام مخفي → نبدأ على الفصل تلقائي (الخادم بيتحكم في النطاق والفصل من بره)
+  const [scopeLocal, setScopeLocal] = useState(() => showGlobalRank ? 'all' : 'class');
+  const scope = scopeProp ?? scopeLocal;
+  const setScope = onScopeChange ?? setScopeLocal;
+  // الفصل: الخادم/الأدمن بيختاره من القايمة، والمخدوم بيشوف فصله هو
+  const activeClass = classNames ? classFilter : data.class;
 
   const rows = useMemo(() => {
-    const base = scope === 'class' && data.class ? board.filter((r) => r.class_name === data.class) : board;
+    const base = scope === 'class' && activeClass ? board.filter((r) => r.class_name === activeClass) : board;
     return withRanks(base);
-  }, [board, scope, data.class]);
+  }, [board, scope, activeClass]);
 
   const top = rows.slice(0, 3);
-  const rest = rows.slice(3, 12);
+  // كل الأسماء مش أول 10 — والقايمة بتسكرول
+  const rest = rows.slice(3);
   const me = rows.find((r) => r.kid_id === meId);
   const meShown = top.some((r) => r.kid_id === meId) || rest.some((r) => r.kid_id === meId);
 
@@ -161,9 +166,22 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
 
       {/* تاب التبديل بين الكل / الفصل — بيظهر بس لو الترتيب العام مفعّل */}
       {showGlobalRank && (
-        <div className="flex gap-2">
-          <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
-          <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'فصل المخدوم' : 'فصلي بس'}</Chip>
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
+            <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'الفصل' : 'فصلي بس'}</Chip>
+          </div>
+          {scope === 'class' && classNames && (
+            <select
+              value={activeClass ?? ''}
+              onChange={(e) => onClassChange?.(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold text-brand-900"
+            >
+              {classNames.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          )}
         </div>
       )}
 
@@ -181,7 +199,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
       </div>
 
       {rest.length > 0 && (
-        <ol className="divide-y divide-slate-100 rounded-2xl bg-white shadow">
+        <ol className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto rounded-2xl bg-white shadow">
           {rest.map((r) => {
             const Row = onKidClick ? 'button' : 'div';
             return (

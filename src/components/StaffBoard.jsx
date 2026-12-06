@@ -4,6 +4,15 @@ import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from './KidProfileVie
 
 // شاشة "الترتيب والنقط" للخادم والأدمن: نفس فكرة شاشة المخدوم، لكن تقدر تدوس على أي مخدوم
 // من الترتيب فتفتح بياناته هو — مش بياناتك إنت (الخادم مش مخدوم أصلاً).
+const VIEW_KEY = 'staffBoardView';
+function readView() {
+  try {
+    return JSON.parse(sessionStorage.getItem(VIEW_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 export default function StaffBoard() {
   const [board, setBoard] = useState([]);
   const [starLevels, setStarLevels] = useState(DEFAULT_STAR_LEVELS);
@@ -13,9 +22,21 @@ export default function StaffBoard() {
   const [err, setErr] = useState('');
 
   const [tab, setTab] = useState('board'); // board | profile | points
-  const [kidId, setKidId] = useState(null);
+  // الاختيار بيفضل محفوظ لما تتنقل بين تبويبات الأدمن (الشاشة بتتفك وتتركب تاني)
+  const [saved] = useState(readView);
+  const [kidId, setKidId] = useState(saved.kidId ?? null);
   const [kid, setKid] = useState(null);
   const [kidErr, setKidErr] = useState('');
+  const [scope, setScope] = useState(saved.scope ?? 'all');
+  const [classFilter, setClassFilter] = useState(saved.classFilter ?? null);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(VIEW_KEY, JSON.stringify({ kidId, scope, classFilter }));
+    } catch {
+      // مش مهم: لو التخزين مش متاح الشاشة شغالة عادي
+    }
+  }, [kidId, scope, classFilter]);
 
   useEffect(() => {
     if (!navigator.onLine) {
@@ -38,6 +59,7 @@ export default function StaffBoard() {
         setStarLevels(Array.isArray(cs?.star_levels) && cs.star_levels.length ? cs.star_levels : DEFAULT_STAR_LEVELS);
         setBoardSettings({ nameFormat: cs?.theme?.nameFormat ?? 'full', showGlobalRank: cs?.theme?.showGlobalRank ?? true });
         setAllEvents((evs ?? []).map((e) => e.name));
+        if (saved.kidId) loadKid(saved.kidId);
       } catch (e) {
         setErr(e.message);
       } finally {
@@ -46,15 +68,24 @@ export default function StaffBoard() {
     })();
   }, []);
 
-  async function pickKid(id) {
-    setKidId(id);
-    setKid(null);
+  async function loadKid(id) {
     setKidErr('');
-    setTab('profile');
     const { data, error } = await supabase.rpc('kid_profile', { p_kid_id: id });
     if (error) setKidErr(error.message);
     else setKid(data);
   }
+
+  async function pickKid(id) {
+    setKidId(id);
+    setKid(null);
+    setTab('profile');
+    await loadKid(id);
+  }
+
+  // قايمة الفصول من الترتيب نفسه
+  const classNames = [...new Set(board.map((r) => r.class_name).filter(Boolean))].sort();
+  // الفصل المختار، ولو مفيش اختيار: فصل المخدوم المختار، وبعدين أول فصل
+  const effClass = classFilter ?? kid?.class ?? classNames[0] ?? null;
 
   if (!loaded) return <p className="text-center text-slate-500">جاري التحميل...</p>;
   if (err) return <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
@@ -68,7 +99,19 @@ export default function StaffBoard() {
       </nav>
 
       {tab === 'board' && (
-        <BoardTab data={kid?.found ? kid : { class: null }} board={board} meId={kidId} onKidClick={pickKid} showVerse={false} boardSettings={boardSettings} />
+        <BoardTab
+          data={kid?.found ? kid : { class: null }}
+          board={board}
+          meId={kidId}
+          onKidClick={pickKid}
+          showVerse={false}
+          boardSettings={boardSettings}
+          classNames={classNames}
+          classFilter={effClass}
+          onClassChange={setClassFilter}
+          scope={scope}
+          onScopeChange={setScope}
+        />
       )}
 
       {tab !== 'board' && !kidId && (
