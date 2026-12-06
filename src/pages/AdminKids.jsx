@@ -44,16 +44,22 @@ const BTN_SECONDARY = 'rounded-lg border border-slate-300 bg-white px-4 py-2.5 t
 const BTN_LINK = 'px-2 py-1 text-sm font-semibold text-brand-700';
 const BTN_DANGER = 'rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
 
-// قسم قابل للطي: بيفتح ويتقفل بالضغط على عنوانه
-function Panel({ title, defaultOpen = true, children }) {
+// قسم قابل للطي: واحد بس مفتوح في نفس الوقت، والكل مقفول من الأول
+function Panel({ id, title, openId, setOpenId, children }) {
+  const open = openId === id;
   return (
-    <details open={defaultOpen} className="group rounded-xl border border-slate-200 bg-white">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-base font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <button
+        type="button"
+        onClick={() => setOpenId(open ? null : id)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-start text-base font-bold text-slate-800"
+      >
         {title}
-        <span className="text-sm text-slate-400 transition-transform group-open:rotate-180">▼</span>
-      </summary>
-      <div className="space-y-3 px-4 pb-4">{children}</div>
-    </details>
+        <span className={`text-sm text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}>▼</span>
+      </button>
+      {open && <div className="space-y-3 px-4 pb-4">{children}</div>}
+    </div>
   );
 }
 
@@ -82,6 +88,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
   const [classId, setClassId] = useState('');
   const [filterClass, setFilterClass] = useState('');
   const [search, setSearch] = useState('');
+  const [setupOpen, setSetupOpen] = useState(null);
   const [profileQr, setProfileQr] = useState(null);
 
   const [editingKidId, setEditingKidId] = useState(null);
@@ -534,7 +541,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
 
       {section === 'setup' && (
         <>
-          <Panel title={`الفصول (${classes.length})`}>
+          <Panel id="classes" title={`الفصول (${classes.length})`} openId={setupOpen} setOpenId={setSetupOpen}>
             <form onSubmit={addClass} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <input className={INPUT} placeholder="اسم الفصل، مثلاً: الصف الرابع" value={newClass} onChange={(e) => setNewClass(e.target.value)} />
               <input className={INPUT} placeholder="اسم الأسرة (اختياري)" value={newClassFamily} onChange={(e) => setNewClassFamily(e.target.value)} />
@@ -572,7 +579,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
             </ul>
           </Panel>
 
-          <Panel title="كروت QR">
+          <Panel id="qr" title="كروت QR" openId={setupOpen} setOpenId={setSetupOpen}>
             <p className="text-sm text-slate-500">صورة لكل مخدوم فيها الكود واسمه، في ملف مضغوط.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => downloadQrZip(kids, 'كل الفصول')} disabled={busy || kids.length === 0} className={BTN_PRIMARY}>
@@ -600,7 +607,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
             </div>
           </Panel>
 
-          <Panel title="استيراد من Excel">
+          <Panel id="excel" title="استيراد من Excel" openId={setupOpen} setOpenId={setSetupOpen}>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={downloadTemplate} className={BTN_SECONDARY}>تحميل القالب</button>
               <label className={`${BTN_SECONDARY} cursor-pointer ${busy ? 'opacity-50' : ''}`}>
