@@ -473,15 +473,15 @@ export default function AdminKids() {
       {/* الفصول */}
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="text-lg font-extrabold text-brand-900">الفصول ({classes.length})</h2>
-        <form onSubmit={addClass} className="flex gap-2">
+        <form onSubmit={addClass} className="flex flex-wrap gap-2">
           <input
-            className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
+            className="min-w-0 basis-full rounded-xl border border-slate-300 px-3 py-2 sm:basis-auto sm:flex-1"
             placeholder="اسم الفصل، مثلاً: الصف الرابع"
             value={newClass}
             onChange={(e) => setNewClass(e.target.value)}
           />
           <input
-            className="flex-1 rounded-xl border border-slate-300 px-3 py-2"
+            className="min-w-0 basis-full rounded-xl border border-slate-300 px-3 py-2 sm:basis-auto sm:flex-1"
             placeholder="اسم الأسرة، مثلاً: أسرة القديس ..."
             value={newClassFamily}
             onChange={(e) => setNewClassFamily(e.target.value)}
