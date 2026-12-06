@@ -94,8 +94,8 @@ export default function StaffBoard() {
     <div className="space-y-4">
       <nav className="flex gap-2">
         <StaffTab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب</StaffTab>
-        <StaffTab active={tab === 'profile'} onClick={() => kidId && setTab('profile')} disabled={!kidId}>بيانات المخدوم</StaffTab>
-        <StaffTab active={tab === 'points'} onClick={() => kidId && setTab('points')} disabled={!kidId}>نقاطه</StaffTab>
+        <StaffTab active={tab === 'profile'} onClick={() => setTab('profile')}>بيانات المخدوم</StaffTab>
+        <StaffTab active={tab === 'points'} onClick={() => setTab('points')}>نقاطه</StaffTab>
       </nav>
 
       {tab === 'board' && (
