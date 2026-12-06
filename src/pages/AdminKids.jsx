@@ -44,6 +44,19 @@ const BTN_SECONDARY = 'rounded-lg border border-slate-300 bg-white px-4 py-2.5 t
 const BTN_LINK = 'px-2 py-1 text-sm font-semibold text-brand-700';
 const BTN_DANGER = 'rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
 
+// قسم قابل للطي: بيفتح ويتقفل بالضغط على عنوانه
+function Panel({ title, defaultOpen = true, children }) {
+  return (
+    <details open={defaultOpen} className="group rounded-xl border border-slate-200 bg-white">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-base font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
+        {title}
+        <span className="text-sm text-slate-400 transition-transform group-open:rotate-180">▼</span>
+      </summary>
+      <div className="space-y-3 px-4 pb-4">{children}</div>
+    </details>
+  );
+}
+
 function Avatar({ src, name }) {
   if (src) return <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />;
   return (
@@ -521,8 +534,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
 
       {section === 'setup' && (
         <>
-          <section className={CARD}>
-            <h2 className={H2}>الفصول ({classes.length})</h2>
+          <Panel title={`الفصول (${classes.length})`}>
             <form onSubmit={addClass} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <input className={INPUT} placeholder="اسم الفصل، مثلاً: الصف الرابع" value={newClass} onChange={(e) => setNewClass(e.target.value)} />
               <input className={INPUT} placeholder="اسم الأسرة (اختياري)" value={newClassFamily} onChange={(e) => setNewClassFamily(e.target.value)} />
@@ -558,10 +570,9 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </Panel>
 
-          <section className={CARD}>
-            <h2 className={H2}>كروت QR</h2>
+          <Panel title="كروت QR">
             <p className="text-sm text-slate-500">صورة لكل مخدوم فيها الكود واسمه، في ملف مضغوط.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => downloadQrZip(kids, 'كل الفصول')} disabled={busy || kids.length === 0} className={BTN_PRIMARY}>
@@ -587,10 +598,9 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                 تحميل الفصل
               </button>
             </div>
-          </section>
+          </Panel>
 
-          <section className={CARD}>
-            <h2 className={H2}>استيراد من Excel</h2>
+          <Panel title="استيراد من Excel">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={downloadTemplate} className={BTN_SECONDARY}>تحميل القالب</button>
               <label className={`${BTN_SECONDARY} cursor-pointer ${busy ? 'opacity-50' : ''}`}>
@@ -616,7 +626,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                 <p>المخدوم اللي موجود قبل كده بيتحدّث بالبيانات الجديدة، والخانات الفاضية مش بتمسح حاجة. الملفات في Drive لازم تكون Anyone with the link.</p>
               </div>
             </details>
-          </section>
+          </Panel>
         </>
       )}
 
@@ -674,10 +684,10 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
           )}
 
           <section className={CARD}>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  className={`${INPUT} pe-10`}
+                  className={`${INPUT} h-10 py-0 pe-10`}
                   placeholder="ابحث بالاسم"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -694,19 +704,13 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                   </button>
                 )}
               </div>
-              <select className={`${INPUT} w-auto`} value={filterClass} onChange={(e) => changeFilter(e.target.value)} aria-label="فلتر الفصل">
-                <option value="">كل الفصول</option>
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-expanded={menuOpen}
                   aria-label="إضافة وتصدير"
-                  className={`${BTN_PRIMARY} px-4 text-lg leading-none`}
+                  className="grid h-10 w-10 place-items-center rounded-lg bg-brand-700 text-xl font-bold leading-none text-white"
                 >
                   +
                 </button>
@@ -733,6 +737,12 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                 )}
               </div>
             </div>
+            <select className={`${INPUT} h-10 py-0`} value={filterClass} onChange={(e) => changeFilter(e.target.value)} aria-label="فلتر الفصل">
+              <option value="">كل الفصول</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
               <label className="flex items-center gap-2">
