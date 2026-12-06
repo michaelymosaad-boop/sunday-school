@@ -151,6 +151,16 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
     return withRanks(base);
   }, [board, scope, activeClass]);
 
+  // ترتيب كل مخدوم على مستوى الخدمة كلها، وعلى مستوى فصله هو (عشان يتبان الاتنين في الصف)
+  const { serviceRank, classRank } = useMemo(() => {
+    const svc = new Map(withRanks(board).map((r) => [r.kid_id, r.rank]));
+    const groups = {};
+    for (const r of board) (groups[r.class_name] ??= []).push(r);
+    const cls = new Map();
+    for (const g of Object.values(groups)) withRanks(g).forEach((r) => cls.set(r.kid_id, r.rank));
+    return { serviceRank: svc, classRank: cls };
+  }, [board]);
+
   const top = rows.slice(0, 3);
   // كل الأسماء مش أول 10 — والقايمة بتسكرول
   const rest = rows.slice(3);
@@ -210,7 +220,12 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
                   className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-start"
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-400">{r.rank}</span>
+                    <span className="flex w-12 shrink-0 flex-col items-center leading-tight">
+                      <span className="text-sm font-bold text-slate-500">{r.rank}</span>
+                      <span className="text-[10px] text-slate-400">
+                        {scope === 'class' ? `خدمة ${serviceRank.get(r.kid_id)}` : `فصل ${classRank.get(r.kid_id)}`}
+                      </span>
+                    </span>
                     <KidAvatar photo={r.photo_url} name={r.full_name} size={28} />
                     <span className={`truncate font-semibold ${r.kid_id === meId ? 'text-amber-800' : 'text-slate-700'}`}>
                       {dName(r.full_name)}
