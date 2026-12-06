@@ -694,7 +694,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  className={`${INPUT} h-10 py-2 leading-5 pe-10`}
+                  className={`${INPUT} h-10 py-0 leading-normal pe-10`}
                   placeholder="ابحث بالاسم"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -744,12 +744,20 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                 )}
               </div>
             </div>
-            <select className={`${INPUT} h-10 py-2 leading-5`} value={filterClass} onChange={(e) => changeFilter(e.target.value)} aria-label="فلتر الفصل">
-              <option value="">كل الفصول</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                className={`${INPUT} h-10 appearance-none py-0 ps-9 leading-normal`}
+                value={filterClass}
+                onChange={(e) => changeFilter(e.target.value)}
+                aria-label="فلتر الفصل"
+              >
+                <option value="">كل الفصول</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">▼</span>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
               <label className="flex items-center gap-2">
