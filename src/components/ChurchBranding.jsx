@@ -81,8 +81,8 @@ export function EntryHeader({ slot, fallback = null }) {
   if (!s || !s.church_name) return fallback;
   return (
     <div className="flex flex-col items-center gap-1 text-center">
-      <h1 className="text-xl font-extrabold leading-snug text-[#d4af37]">{s.church_name}</h1>
-      {s.service_name && <p className="text-sm font-semibold text-white/70">{s.service_name}</p>}
+      <h1 className="text-sm font-black leading-snug tracking-wide text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{s.church_name}</h1>
+      {s.service_name && <p className="text-xs font-bold text-stone-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{s.service_name}</p>}
     </div>
   );
 }
