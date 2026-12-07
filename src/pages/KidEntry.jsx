@@ -25,7 +25,7 @@ const SANS = "'CairoEntry','Cairo',system-ui,sans-serif";
 
 
 // شاشة الدخول: الصورة الكاملة للتصميم (كاتدرائية + داود + الكارت + الأيقونات + اللوجوهات)،
-// والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم، فالصفحة بتتقاس مع الشاشة من غير سكرول.
+// والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم.
 // الحجم كله بوحدة cqw (نسبة من عرض التصميم)، فبيكبر ويصغر مع الشاشة.
 export default function KidEntry({ onStaff }) {
   const [code, setCode]       = useState('');
@@ -116,18 +116,19 @@ export default function KidEntry({ onStaff }) {
       <div
         className="relative overflow-hidden"
         style={{
-          width: 'min(100vw, calc(100dvh * 1080 / 2337))',
-          aspectRatio: '1080 / 2337',
+          width: 'min(100vw, calc(100dvh * 1080 / 2030))',
+          height: 'max(100dvh, 600px)',
           containerType: 'inline-size',
           fontFamily: SANS,
         }}
       >
-        {/* صورة التصميم كاملة */}
+        <div className="absolute inset-x-0 top-0" style={{ height: '115%' }}>
+        {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
         <img
           src="/entry/poster.webp"
           alt=""
           draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill"
         />
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
@@ -252,6 +253,7 @@ export default function KidEntry({ onStaff }) {
             دخول الخدام والأدمن
           </button>
         </footer>
+        </div>
       </div>
     </div>
   );
