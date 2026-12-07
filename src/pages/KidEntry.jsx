@@ -225,18 +225,6 @@ export default function KidEntry({ onStaff }) {
           </p>
         )}
 
-        {/* زرار الـ QR: بيفتح الكاميرا */}
-        <button
-          type="button"
-          onClick={() => setScanning(true)}
-          className="absolute flex items-center justify-center gap-[1.6cqw] rounded-full bg-gradient-to-b from-[#22bdf2] via-[#0fa6e8] to-[#0b7fd6] font-bold text-white shadow-[0_1.6cqw_4cqw_rgba(10,118,207,.38)] transition active:translate-y-[0.2cqw]"
-          style={{ left: '24%', width: '52.3%', top: '76.5%', height: '4.3%', textShadow: '0 1px 2px rgba(0,45,90,.28)' }}
-        >
-          <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
-          </svg>
-          <span className="text-[3.3cqw]">دخول بالكود السريع (QR)</span>
-        </button>
 
           {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
         <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '82.4%' }}>
@@ -246,7 +234,7 @@ export default function KidEntry({ onStaff }) {
           <button
             type="button"
             onClick={() => setStaffMode(true)}
-            className="text-sm text-white/80 underline underline-offset-2 hover:text-white"
+            className="text-[8px] text-white/80 underline underline-offset-2 hover:text-white"
           >
             دخول الخدام والأدمن
           </button>
