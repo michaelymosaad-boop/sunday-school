@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { EntryHeader, EntryLogo } from '../components/ChurchBranding.jsx';
-import { Candle, Chalice, GoldCross, HolyBook } from '../components/EntryMascot.jsx';
+import { Candle, Chalice } from '../components/EntryMascot.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -63,8 +63,12 @@ export default function KidEntry({ onStaff }) {
   }
 
   const DOME = { borderRadius: '50% 50% 24px 24px / 22% 22% 24px 24px' };
+  // خلفية الكاتدرائية (صورة) مع طبقة دافية خفيفة عشان الكلام يفضل واضح
   const WARM_BG = {
-    backgroundImage: 'radial-gradient(circle at 50% 30%, #ecd5ad 0%, #a47849 55%, #3d2411 100%)',
+    backgroundImage:
+      'linear-gradient(rgba(61,36,17,0.18), rgba(61,36,17,0.42)), url(/entry/cathedral.jpg)',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
   };
   const DOTS = {
     backgroundImage: 'radial-gradient(#ffffff15 1px, transparent 1px)',
@@ -105,16 +109,20 @@ export default function KidEntry({ onStaff }) {
       </header>
 
       {/* 2. الكارت الأبيض مع داود والكتاب والصليب */}
-      <section className="relative z-10 mt-6 flex w-full flex-col items-center">
+      <section className="relative z-10 mt-14 flex w-full flex-col items-center">
         <div className="relative w-full max-w-sm">
           {/* الكتاب شمال والصليب يمين، بارزين فوق الكارت */}
-          <div className="pointer-events-none absolute inset-x-0 -top-12 z-0 flex items-center justify-between px-2">
-            <div className="-translate-x-3 -translate-y-2 -rotate-12 drop-shadow-2xl">
-              <HolyBook className="h-24 w-28" />
-            </div>
-            <div className="translate-x-2 -translate-y-4 rotate-[25deg] drop-shadow-[0_4px_15px_rgba(234,179,8,0.7)]">
-              <GoldCross className="h-24 w-24" />
-            </div>
+          <div className="pointer-events-none absolute inset-x-0 -top-8 z-0 flex items-center justify-between px-2">
+            <img
+              src="/entry/bible.png"
+              alt=""
+              className="h-24 w-auto -translate-x-3 -translate-y-2 -rotate-12 drop-shadow-2xl"
+            />
+            <img
+              src="/entry/cross.png"
+              alt=""
+              className="h-24 w-auto translate-x-2 -translate-y-4 rotate-[25deg] drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]"
+            />
           </div>
 
           {/* داود فوق حافة الكارت */}
@@ -198,10 +206,10 @@ export default function KidEntry({ onStaff }) {
 
           {/* أيقونات طافية: فوق صليب وإنجيل، تحت شمعة وكاس */}
           <div className={`${chip} -left-3 top-[30%]`} style={floatStyle(0)}>
-            <GoldCross className="h-6 w-6" />
+            <img src="/entry/cross.png" alt="" className="h-6 w-auto" />
           </div>
           <div className={`${chip} -right-3 top-[32%]`} style={floatStyle(1.5)}>
-            <HolyBook className="h-6 w-7" />
+            <img src="/entry/bible.png" alt="" className="h-6 w-auto" />
           </div>
           <div className={`${chip} -left-4 top-[66%] h-12 w-12`} style={floatStyle(0.8)}>
             <Candle className="h-7 w-7" />
