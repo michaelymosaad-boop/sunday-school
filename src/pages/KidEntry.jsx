@@ -1,26 +1,41 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { EntryHeader, EntryLogo } from '../components/ChurchBranding.jsx';
-import { Candle, Chalice } from '../components/EntryMascot.jsx';
+import { useBranding } from '../components/ChurchBranding.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
-// نقش هندسي خفيف بالذهبي (معين متشابك) في الخلفية
+// نقش هندسي خفيف بالذهبي (معين متشابك) في خلفية شاشة الكاميرا
 const PATTERN =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><path d='M24 2L46 24L24 46L2 24Z' fill='none' stroke='%23d4af37' stroke-opacity='0.14' stroke-width='1'/></svg>\")";
 
-// شاشة الدخول الموحدة:
-//  - المخدوم: بيمسح الـ QR أو بيكتب كوده المختصر
-//  - الخادم/الأدمن: بيدوس "دخول كخادم أو أدمن" ويشوف فورم يوزر+باسورد
+// الخطوط اللي في تصميم الدخول (Cairo للعربي، وGreat Vibes للعنوان الإنجليزي)
+const ENTRY_FONTS = `
+@font-face{font-family:'CairoEntry';font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url(/entry/fonts/cairo-ar.woff2) format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+08E3-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'CairoEntry';font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url(/entry/fonts/cairo-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'GreatVibesEntry';font-style:normal;font-weight:400;font-display:swap;
+  src:url(/entry/fonts/great-vibes.woff2) format('woff2')}
+`;
+
+const SANS = "'CairoEntry','Cairo',system-ui,sans-serif";
+
+// شاشة الدخول: الصورة الكاملة للتصميم (كاتدرائية + داود + الكارت + الأيقونات + اللوجوهات)،
+// والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم، فالصفحة بتتقاس مع الشاشة من غير سكرول.
+// الحجم كله بوحدة cqw (نسبة من عرض التصميم)، فبيكبر ويصغر مع الشاشة.
 export default function KidEntry({ onStaff }) {
   const [code, setCode]       = useState('');
   const [err, setErr]         = useState('');
   const [scanning, setScanning] = useState(false);
   const [staffMode, setStaffMode] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [checking, setChecking] = useState(false);
   const codeRef = useRef(null);
+  const brand = useBranding('login');
+  const churchName = brand?.church_name || 'مدارس الأحد';
+  const serviceName = brand?.service_name || '';
 
   /* ——— مخدوم: دخول بالكارت / الكود ——— */
   function openKid(value) {
@@ -35,9 +50,7 @@ export default function KidEntry({ onStaff }) {
     setCode(v);
     setErr('');
     if (v.length !== 6) return;
-    setChecking(true);
     const { data, error } = await supabase.rpc('kid_lookup', { p_code: v });
-    setChecking(false);
     if (error) return setErr('حصلت مشكلة، جرّب تاني');
     if (data?.found) {
       window.location.href = `${window.location.pathname}?k=${encodeURIComponent(v)}`;
@@ -59,7 +72,7 @@ export default function KidEntry({ onStaff }) {
     return <StaffLogin onCancel={() => setStaffMode(false)} onDone={onStaff} />;
   }
 
-  /* ——— الشاشة الرئيسية: دايرة شفافة بذهبي، زرار الكارت مجسم، وكتابة الكود تحت لو الكاميرا مش شغالة ——— */
+  /* ——— الكاميرا للـ QR ——— */
   if (scanning) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
@@ -72,162 +85,157 @@ export default function KidEntry({ onStaff }) {
     );
   }
 
-  // خلفية الكاتدرائية (صورة) مع طبقة دافية خفيفة عشان الكلام يفضل واضح
-  const WARM_BG = {
-    backgroundImage:
-      'linear-gradient(rgba(61,36,17,0.18), rgba(61,36,17,0.42)), url(/entry/cathedral.jpg)',
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
+  const goldText = {
+    backgroundImage: 'linear-gradient(180deg,#fff8e4 0%,#f7dda6 40%,#e3b463 76%,#cd9440 100%)',
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent',
+    filter: 'drop-shadow(0 1.2px 1px rgba(45,18,0,.72))',
   };
-  const DOTS = {
-    backgroundImage: 'radial-gradient(#ffffff15 1px, transparent 1px)',
-    backgroundSize: '16px 16px',
-  };
-  const floatStyle = (delay) => ({ animation: `entryFloat 4s ease-in-out ${delay}s infinite alternate` });
-  const btnBeige =
-    'bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] text-[#3b2412] shadow-[0_6px_0_#7a5a32,0_12px_20px_rgba(60,36,18,.25)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5a32]';
-  const chip = 'pointer-events-none absolute flex h-11 w-11 items-center justify-center rounded-2xl bg-white/70 shadow-md backdrop-blur-md';
-  // شكل الكارت (clip-path) من الكود اللي اتفقنا عليه
-  const CARD_SHAPE = {
-    clipPath:
-      'polygon(50% 0%, 78% 18%, 86% 36%, 86% 94%, 80% 98%, 20% 98%, 14% 94%, 14% 36%, 22% 18%)',
-    WebkitClipPath:
-      'polygon(50% 0%, 78% 18%, 86% 36%, 86% 94%, 80% 98%, 20% 98%, 14% 94%, 14% 36%, 22% 18%)',
+  const whiteText = {
+    backgroundImage: 'linear-gradient(180deg,#ffffff 0%,#fffdf4 40%,#f8ebcd 78%,#efd9ab 100%)',
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent',
+    filter: 'drop-shadow(0 1.2px 1px rgba(45,18,0,.72))',
   };
 
   return (
-    <div
-      className="relative mx-auto flex min-h-[100dvh] w-full max-w-[420px] flex-col items-center justify-start gap-6 overflow-hidden px-4 pb-6 pt-8"
-      style={WARM_BG}
-    >
-      <style>{`@keyframes entryFloat{0%{transform:translateY(0)}100%{transform:translateY(-8px)}}`}</style>
-      <div className="pointer-events-none absolute inset-0 opacity-40" style={DOTS} aria-hidden="true" />
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#22150d]">
+      <style>{ENTRY_FONTS}</style>
+      <div
+        className="relative overflow-hidden"
+        style={{
+          width: 'min(100vw, calc(100dvh * 1080 / 2337))',
+          aspectRatio: '1080 / 2337',
+          containerType: 'inline-size',
+          fontFamily: SANS,
+        }}
+      >
+        {/* صورة التصميم كاملة */}
+        <img
+          src="/entry/poster.webp"
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+        />
 
-      {/* الشمعة والكاس تحت على الجنبين، بعيد عن خانات الكود */}
-      <div className={`${chip} bottom-28 left-3 h-12 w-12`} style={floatStyle(0.8)}>
-        <Candle className="h-7 w-7" />
-      </div>
-      <div className={`${chip} bottom-28 right-3 h-12 w-12`} style={floatStyle(2.2)}>
-        <Chalice className="h-7 w-7" />
-      </div>
-
-      {/* 1. الهيدر: لوجو الخدمة شمال، النصوص في النص، لوجو الكنيسة يمين */}
-      <header className="relative z-10 flex w-full items-center justify-between px-1">
-        <EntryLogo slot="login" kind="service" />
-        <div className="flex-1 px-2">
-          <EntryHeader
-            slot="login"
-            fallback={<h1 className="text-center text-sm font-black text-amber-200">مدارس الأحد</h1>}
-          />
-          <h3 className="mt-0.5 text-center text-xs font-semibold text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+        {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
+          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: '3.3%', ...goldText }}>
+            {churchName}
+          </span>
+          {serviceName && (
+            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: '6%', ...goldText }}>
+              {serviceName}
+            </span>
+          )}
+          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: '8.7%', ...whiteText }}>
             أبطال مدارس الأحد
-          </h3>
-          <p
-            className="mt-0.5 text-center text-sm tracking-wider text-amber-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-            style={{ fontFamily: "'Playball', cursive" }}
+          </span>
+          <span
+            className="absolute inset-x-0 whitespace-nowrap text-[5.46cqw] leading-none"
+            style={{ top: '11.7%', fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
           >
             Sunday School Champions
-          </p>
+          </span>
         </div>
-        <EntryLogo slot="login" kind="church" />
-      </header>
 
-      {/* 2. الكارت الأبيض الشفاف (قوس) خلف كل حاجة، وداود والكتاب والصليب والكلام فوقه */}
-      <section className="relative z-10 flex w-full flex-col items-center">
-        <div className="relative w-[76vw] max-w-[300px] px-6 pb-6 pt-44">
-          {/* الكارت الأبيض المقفول بالشكل المتفق عليه */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-white" style={CARD_SHAPE} />
+        {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
+        <div aria-hidden="true" className="absolute left-[18%] top-[42.5%] h-[25%] w-[64%] rounded-[3cqw] bg-white" />
 
-          {/* داود في النص، والكتاب شمال والصليب يمين في نفس السطر */}
-          <img
-            src="/entry/david.png"
-            alt="داود النبي"
-            className="pointer-events-none absolute left-1/2 top-[-4px] z-20 h-44 w-auto -translate-x-1/2 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
+        <h2
+          className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
+          style={{ top: '43.4%' }}
+        >
+          أهلاً بك يا تشامبيون
+        </h2>
+
+        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: '47.2%' }}>
+          <p className="text-[3.9cqw]">نقاطي لحضور فعاليات الخدمة:</p>
+          <p className="text-[3.9cqw] font-semibold">قداس وخدمة القداس وتسبحة</p>
+        </div>
+
+        <label
+          htmlFor="kid-code"
+          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
+          style={{ top: '54%' }}
+        >
+          أدخل كود الدخول الخاص بك المسجل على ID
+        </label>
+
+        {/* خانات الكود: 6 خانات، الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
+        <div
+          className="absolute flex h-[4.6%] items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
+          style={{ left: '24%', width: '52.3%', top: '56.8%' }}
+        >
+          <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1.2cqw] ${!code && !focused ? 'invisible' : ''}`}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span
+                key={i}
+                className="grid place-items-center rounded-[1.2cqw] border border-slate-200 bg-white text-[4.2cqw] font-bold text-sky-950"
+              >
+                {code[i] ?? ''}
+              </span>
+            ))}
+          </div>
+          {!code && !focused && (
+            <span className="pointer-events-none absolute inset-0 grid place-items-center text-[2.6cqw] text-stone-400">
+              اكتب الكود
+            </span>
+          )}
+          <input
+            id="kid-code"
+            ref={codeRef}
+            dir="ltr"
+            className="absolute inset-0 h-full w-full cursor-text opacity-0"
+            value={code}
+            maxLength={6}
+            autoCapitalize="characters"
+            autoComplete="off"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onChange={onCodeChange}
+            aria-label="كود الدخول"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-[44px] z-20 flex items-center justify-between px-1">
-            <img src="/entry/bible.png" alt="" className="h-20 w-auto drop-shadow-xl" />
-            <img src="/entry/cross.png" alt="" className="h-20 w-auto drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]" />
-          </div>
-
-          <div className="relative z-10 flex flex-col items-center gap-3 text-center text-[#14213d]">
-            <h2 className="text-2xl font-black text-sky-950">أهلاً بك يا تشامبيون</h2>
-
-            <div>
-              <p className="text-xs font-bold text-stone-700">نقاطي لحضور فعاليات الخدمة:</p>
-              <p className="text-xs font-semibold text-stone-600">قداس وخدمة وتسبحة</p>
-            </div>
-
-            <label htmlFor="kid-code" className="text-[11px] font-bold text-stone-600">
-              أدخل كود الدخول الخاص بك المسجل على ID
-            </label>
-
-            {/* 6 خانات: الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
-            <div className="relative w-full">
-              <div dir="ltr" className="flex justify-center gap-1.5">
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <span
-                    key={i}
-                    className="grid h-11 w-8 place-items-center rounded-xl border-2 border-slate-200 bg-slate-50 text-lg font-bold text-sky-950 shadow-inner"
-                  >
-                    {code[i] ?? ''}
-                  </span>
-                ))}
-              </div>
-              {!code && !focused && (
-                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-500">
-                  اكتب الكود
-                </span>
-              )}
-              <input
-                id="kid-code"
-                ref={codeRef}
-                dir="ltr"
-                className="absolute inset-0 h-full w-full cursor-text opacity-0"
-                value={code}
-                maxLength={6}
-                autoCapitalize="characters"
-                autoComplete="off"
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                onChange={onCodeChange}
-                aria-label="كود الدخول"
-              />
-            </div>
-            {err && <p className="-mt-1 text-[10px] font-bold text-red-600">{err}</p>}
-
-            <button
-              type="button"
-              onClick={() => setScanning(true)}
-              className={`mt-1 flex w-[88%] items-center justify-center gap-2 rounded-2xl px-4 py-3 font-extrabold ${btnBeige}`}
-            >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
-              </svg>
-              <span className="text-sm">دخول بالكود السريع (QR)</span>
-            </button>
-          </div>
-
-          {/* أيقونات طافية: فوق صليب وإنجيل، تحت شمعة وكاس */}
-          <div className={`${chip} -left-3 top-[30%]`} style={floatStyle(0)}>
-            <img src="/entry/cross.png" alt="" className="h-6 w-auto" />
-          </div>
-          <div className={`${chip} -right-3 top-[32%]`} style={floatStyle(1.5)}>
-            <img src="/entry/bible.png" alt="" className="h-6 w-auto" />
-          </div>
         </div>
-      </section>
 
-      {/* 3. الفوتر + دخول الخدام */}
-      <footer className="relative z-10 flex flex-col items-center gap-1 text-center">
-        <p className="text-[10px] text-amber-200/70">أسرة التربية الكنسية - جميع الحقوق محفوظة</p>
+        {err && (
+          <p
+            className="absolute inset-x-[10%] text-center text-[2.3cqw] font-bold text-red-600"
+            style={{ top: '61.4%' }}
+          >
+            {err}
+          </p>
+        )}
+
+        {/* زرار الـ QR: بيفتح الكاميرا */}
         <button
           type="button"
-          onClick={() => setStaffMode(true)}
-          className="text-xs text-white/50 underline underline-offset-2 hover:text-white/80"
+          onClick={() => setScanning(true)}
+          className="absolute flex items-center justify-center gap-[1.6cqw] rounded-full bg-gradient-to-b from-[#22bdf2] via-[#0fa6e8] to-[#0b7fd6] font-bold text-white shadow-[0_1.6cqw_4cqw_rgba(10,118,207,.38)] transition active:translate-y-[0.2cqw]"
+          style={{ left: '24%', width: '52.3%', top: '62.9%', height: '4.3%', textShadow: '0 1px 2px rgba(0,45,90,.28)' }}
         >
-          دخول الخدام والأدمن
+          <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
+          </svg>
+          <span className="text-[3.3cqw]">دخول بالكود السريع (QR)</span>
         </button>
-      </footer>
+
+        {/* الفوتر + دخول الخدام */}
+        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '74%' }}>
+          <p className="text-[2.4cqw] text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+            أسرة التربية الكنسية - جميع الحقوق محفوظة
+          </p>
+          <button
+            type="button"
+            onClick={() => setStaffMode(true)}
+            className="text-[2.6cqw] text-white/80 underline underline-offset-2 hover:text-white"
+          >
+            دخول الخدام والأدمن
+          </button>
+        </footer>
+      </div>
     </div>
   );
 }

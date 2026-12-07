@@ -51,7 +51,7 @@ export default function ChurchBranding({ slot, fallback = null, className = '', 
 }
 
 // قراءة الهوية لشاشة الدخول: undefined وهو بيحمّل، null لو الهوية مش مفعّلة هنا
-function useBranding(slot) {
+export function useBranding(slot) {
   const [data, setData] = useState(undefined);
   useEffect(() => {
     let active = true;
