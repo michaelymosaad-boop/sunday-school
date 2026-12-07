@@ -62,7 +62,6 @@ export default function KidEntry({ onStaff }) {
     );
   }
 
-  const DOME = { borderRadius: '50% 50% 24px 24px / 22% 22% 24px 24px' };
   // خلفية الكاتدرائية (صورة) مع طبقة دافية خفيفة عشان الكلام يفضل واضح
   const WARM_BG = {
     backgroundImage:
@@ -109,35 +108,40 @@ export default function KidEntry({ onStaff }) {
       </header>
 
       {/* 2. الكارت الأبيض مع داود والكتاب والصليب */}
-      <section className="relative z-10 mt-14 flex w-full flex-col items-center">
-        <div className="relative w-full max-w-sm">
-          {/* الكتاب شمال والصليب يمين، بارزين فوق الكارت */}
-          <div className="pointer-events-none absolute inset-x-0 -top-8 z-0 flex items-center justify-between px-2">
-            <img
-              src="/entry/bible.png"
-              alt=""
-              className="h-24 w-auto -translate-x-3 -translate-y-2 -rotate-12 drop-shadow-2xl"
-            />
-            <img
-              src="/entry/cross.png"
-              alt=""
-              className="h-24 w-auto translate-x-2 -translate-y-4 rotate-[25deg] drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]"
-            />
-          </div>
+      <section className="relative z-10 mt-28 flex w-full flex-col items-center">
+        <div className="relative w-full max-w-sm pt-24">
+          {/* الكتاب شمال والصليب يمين، بنفس ارتفاع داود تقريباً */}
+          <img
+            src="/entry/bible.png"
+            alt=""
+            className="pointer-events-none absolute -left-2 top-[-70px] z-20 w-[44%] -rotate-6 drop-shadow-xl"
+          />
+          <img
+            src="/entry/cross.png"
+            alt=""
+            className="pointer-events-none absolute -right-1 top-[-60px] z-20 w-[30%] rotate-[18deg] drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]"
+          />
 
-          {/* داود فوق حافة الكارت */}
-          <div className="pointer-events-none relative z-20 -mb-10 flex h-56 w-full items-end justify-center">
-            <img
-              src="/entry/david.png"
-              alt="داود النبي"
-              className="h-full w-auto object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
-            />
-          </div>
+          {/* داود كامل فوق حافة الكارت: رجليه على الحافة */}
+          <img
+            src="/entry/david.png"
+            alt="داود النبي"
+            className="pointer-events-none absolute left-1/2 top-[-100px] z-30 h-52 w-auto -translate-x-1/2 object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
+          />
 
-          {/* جسم الكارت بقبة */}
+          {/* قوس الكنيسة الأبيض (ogive) فوق الكارت */}
+          <svg
+            className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[120px] w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.25)]"
+            viewBox="0 0 100 120"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M0 120 L0 44 C0 22 26 9 50 0 C74 9 100 22 100 44 L100 120 Z" fill="#ffffff" fillOpacity="0.95" />
+          </svg>
+
+          {/* جسم الكارت الأبيض */}
           <div
-            className="relative z-10 flex flex-col items-center bg-white/95 px-6 pb-6 pt-14 text-center text-[#14213d] shadow-[0_15px_40px_rgba(0,0,0,0.35)] backdrop-blur-md"
-            style={DOME}
+            className="relative z-10 flex flex-col items-center rounded-b-3xl bg-white/95 px-6 pb-6 pt-6 text-center text-[#14213d] shadow-[0_15px_40px_rgba(0,0,0,0.35)] backdrop-blur-md"
           >
             <h2 className="mt-1 text-2xl font-black text-sky-950">أهلاً بك يا تشامبيون</h2>
 
