@@ -90,11 +90,19 @@ export default function KidEntry({ onStaff }) {
 
   return (
     <div
-      className="relative mx-auto flex min-h-[100dvh] w-full max-w-[420px] flex-col items-center justify-center gap-4 overflow-hidden px-4 py-3"
+      className="relative mx-auto flex min-h-[100dvh] w-full max-w-[420px] flex-col items-center justify-start gap-6 overflow-hidden px-4 pb-6 pt-8"
       style={WARM_BG}
     >
       <style>{`@keyframes entryFloat{0%{transform:translateY(0)}100%{transform:translateY(-8px)}}`}</style>
       <div className="pointer-events-none absolute inset-0 opacity-40" style={DOTS} aria-hidden="true" />
+
+      {/* الشمعة والكاس تحت على الجنبين، بعيد عن خانات الكود */}
+      <div className={`${chip} bottom-28 left-3 h-12 w-12`} style={floatStyle(0.8)}>
+        <Candle className="h-7 w-7" />
+      </div>
+      <div className={`${chip} bottom-28 right-3 h-12 w-12`} style={floatStyle(2.2)}>
+        <Chalice className="h-7 w-7" />
+      </div>
 
       {/* 1. الهيدر: لوجو الخدمة شمال، النصوص في النص، لوجو الكنيسة يمين */}
       <header className="relative z-10 flex w-full items-center justify-between px-1">
@@ -137,11 +145,11 @@ export default function KidEntry({ onStaff }) {
           <img
             src="/entry/david.png"
             alt="داود النبي"
-            className="pointer-events-none absolute left-1/2 top-[-12px] z-20 h-52 w-auto -translate-x-1/2 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
+            className="pointer-events-none absolute left-1/2 top-[-4px] z-20 h-44 w-auto -translate-x-1/2 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
           />
-          <div className="pointer-events-none absolute inset-x-0 top-[72px] z-20 flex items-center justify-between px-1">
-            <img src="/entry/bible.png" alt="" className="h-24 w-auto drop-shadow-xl" />
-            <img src="/entry/cross.png" alt="" className="h-24 w-auto drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-[44px] z-20 flex items-center justify-between px-1">
+            <img src="/entry/bible.png" alt="" className="h-20 w-auto drop-shadow-xl" />
+            <img src="/entry/cross.png" alt="" className="h-20 w-auto drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]" />
           </div>
 
           <div className="relative z-10 flex flex-col items-center gap-3 text-center text-amber-50 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
@@ -208,12 +216,6 @@ export default function KidEntry({ onStaff }) {
           </div>
           <div className={`${chip} -right-3 top-[32%]`} style={floatStyle(1.5)}>
             <img src="/entry/bible.png" alt="" className="h-6 w-auto" />
-          </div>
-          <div className={`${chip} -left-4 top-[66%] h-12 w-12`} style={floatStyle(0.8)}>
-            <Candle className="h-7 w-7" />
-          </div>
-          <div className={`${chip} -right-4 top-[70%] h-12 w-12`} style={floatStyle(2.2)}>
-            <Chalice className="h-7 w-7" />
           </div>
         </div>
       </section>
