@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { EntryHeader } from '../components/ChurchBranding.jsx';
+import { DavidMascot, GoldCross, HolyBook } from '../components/EntryMascot.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -68,52 +69,65 @@ export default function KidEntry({ onStaff }) {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
+    <div className="grid min-h-screen place-items-center bg-[#0b1d3a] px-4 pb-6 pt-24" style={{ backgroundImage: PATTERN }}>
       <div className="flex w-full flex-col items-center gap-4">
-        <div className="flex aspect-square w-[90vw] max-w-lg flex-col items-center justify-center gap-5 rounded-full border-2 border-[#d4af37] bg-[#12264d]/25 p-10 text-center text-white shadow-2xl outline outline-1 outline-offset-[3px] outline-[#d4af37]">
-          <EntryHeader
-            slot="login"
-            fallback={
-              <div className="flex flex-col items-center gap-2">
-                <CopticCross />
-                <h1 className="text-xl font-extrabold text-[#d4af37]">مدارس الأحد</h1>
-              </div>
-            }
-          />
+        <div className="relative w-[92vw] max-w-lg">
+          {/* داود في أعلى الدايرة: الكتاب على الشمال والصليب على اليمين بنفس المستوى */}
+          <div className="absolute -top-20 left-1/2 z-10 flex -translate-x-1/2 items-end gap-1">
+            <HolyBook className="mb-6 h-10 w-12" />
+            <DavidMascot className="h-32 w-28" />
+            <GoldCross className="mb-6 h-12 w-12" />
+          </div>
 
-          <p className="text-2xl font-extrabold text-[#d4af37]">أهلاً بيك يا بطل</p>
+          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-full border-2 border-[#d4af37] bg-[#12264d]/25 px-8 py-6 text-center text-white shadow-2xl outline outline-1 outline-offset-[3px] outline-[#d4af37]">
+            <div className="mt-4">
+              <EntryHeader
+                slot="login"
+                fallback={
+                  <div className="flex flex-col items-center gap-2">
+                    <CopticCross />
+                    <h1 className="text-xl font-extrabold text-[#d4af37]">مدارس الأحد</h1>
+                  </div>
+                }
+              />
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setScanning(true)}
-            className="w-full rounded-2xl bg-gradient-to-b from-[#f5dc85] via-[#d4af37] to-[#b08d24] py-4 text-lg font-extrabold text-[#0b1d3a] shadow-[0_6px_0_#7a5f12,0_14px_24px_rgba(0,0,0,.35)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5f12]"
-          >
-            📷 امسح الكارت
-          </button>
+            <p className="text-xl font-extrabold text-[#d4af37]">أهلاً بيك يا بطل</p>
 
-          {!showCode ? (
             <button
               type="button"
-              onClick={() => setShowCode(true)}
-              className="text-xs font-semibold text-[#d4af37] underline underline-offset-4"
+              onClick={() => setScanning(true)}
+              className="w-4/5 rounded-2xl bg-gradient-to-b from-[#f5dc85] via-[#d4af37] to-[#b08d24] py-3 text-lg font-extrabold text-[#0b1d3a] shadow-[0_6px_0_#7a5f12,0_14px_24px_rgba(0,0,0,.35)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5f12]"
             >
-              لو الكاميرا مش شغالة اكتب كود الدخول يدوياً
+              📷 امسح الكارت (QR)
             </button>
-          ) : (
-            <form onSubmit={submit} className="w-full space-y-2">
-              <input
-                className="w-full rounded-xl border border-[#d4af37]/40 bg-white/10 px-3 py-2.5 text-center text-lg tracking-widest text-white placeholder:text-white/40 focus:border-[#d4af37] focus:outline-none"
-                placeholder="الكود"
-                value={code}
-                onChange={(e) => { setCode(e.target.value); setErr(''); }}
-                autoCapitalize="characters"
-                autoComplete="off"
-                autoFocus
-              />
-              {err && <p className="text-sm font-semibold text-red-300">{err}</p>}
-              <button className="w-full rounded-2xl border border-[#d4af37] py-2.5 font-bold text-[#d4af37]">دخول</button>
-            </form>
-          )}
+
+            {!showCode ? (
+              <button
+                type="button"
+                onClick={() => setShowCode(true)}
+                className="text-xs font-semibold text-[#d4af37] underline underline-offset-4"
+              >
+                لو الكاميرا مش شغالة اكتب كود الدخول يدوياً
+              </button>
+            ) : (
+              <form onSubmit={submit} className="flex w-4/5 flex-col gap-2">
+                <div className="flex gap-2">
+                  <input
+                    className="min-w-0 flex-1 rounded-xl border border-[#d4af37]/40 bg-white/10 px-3 py-2 text-center text-lg tracking-widest text-white placeholder:text-white/40 focus:border-[#d4af37] focus:outline-none"
+                    placeholder="الكود"
+                    value={code}
+                    onChange={(e) => { setCode(e.target.value); setErr(''); }}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoFocus
+                  />
+                  <button className="shrink-0 rounded-xl border border-[#d4af37] px-4 font-bold text-[#d4af37]">دخول</button>
+                </div>
+                {err && <p className="text-sm font-semibold text-red-300">{err}</p>}
+              </form>
+            )}
+          </div>
         </div>
 
         <button
