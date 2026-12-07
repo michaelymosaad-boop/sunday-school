@@ -19,6 +19,7 @@ export default function KidEntry({ onStaff }) {
   const [scanning, setScanning] = useState(false);
   const [staffMode, setStaffMode] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [checking, setChecking] = useState(false);
   const codeRef = useRef(null);
 
   /* ——— مخدوم: دخول بالكارت / الكود ——— */
@@ -28,12 +29,21 @@ export default function KidEntry({ onStaff }) {
     window.location.href = `${window.location.pathname}?k=${encodeURIComponent(c)}`;
   }
 
-  // أول ما الأربع أرقام تكتمل بندخل علطول
-  function onCodeChange(e) {
-    const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+  // الكود اليدوي 6 خانات (زي الكود القصير في الكارت). أول ما تكتمل بنتأكد منه، ولو صح بندخل علطول
+  async function onCodeChange(e) {
+    const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     setCode(v);
     setErr('');
-    if (v.length === 4) openKid(v);
+    if (v.length !== 6) return;
+    setChecking(true);
+    const { data, error } = await supabase.rpc('kid_lookup', { p_code: v });
+    setChecking(false);
+    if (error) return setErr('حصلت مشكلة، جرّب تاني');
+    if (data?.found) {
+      window.location.href = `${window.location.pathname}?k=${encodeURIComponent(v)}`;
+    } else {
+      setErr('الكود خطأ استخدم الكاميرا');
+    }
   }
 
   function onScanned(text) {
@@ -80,14 +90,14 @@ export default function KidEntry({ onStaff }) {
 
   return (
     <div
-      className="relative mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-between overflow-hidden px-4 pb-4 pt-3"
+      className="relative mx-auto flex min-h-[100dvh] w-full max-w-[420px] flex-col items-center justify-center gap-4 overflow-hidden px-4 py-3"
       style={WARM_BG}
     >
       <style>{`@keyframes entryFloat{0%{transform:translateY(0)}100%{transform:translateY(-8px)}}`}</style>
       <div className="pointer-events-none absolute inset-0 opacity-40" style={DOTS} aria-hidden="true" />
 
       {/* 1. الهيدر: لوجو الخدمة شمال، النصوص في النص، لوجو الكنيسة يمين */}
-      <header className="relative z-10 flex items-center justify-between px-1 pt-2">
+      <header className="relative z-10 flex w-full items-center justify-between px-1">
         <EntryLogo slot="login" kind="service" />
         <div className="flex-1 px-2">
           <EntryHeader
@@ -107,57 +117,59 @@ export default function KidEntry({ onStaff }) {
         <EntryLogo slot="login" kind="church" />
       </header>
 
-      {/* 2. الكارت الأبيض مع داود والكتاب والصليب */}
-      <section className="relative z-10 mt-28 flex w-full flex-col items-center">
-        <div className="relative w-full max-w-sm pt-24">
-          {/* الكتاب شمال والصليب يمين، بنفس ارتفاع داود تقريباً */}
-          <img
-            src="/entry/bible.png"
-            alt=""
-            className="pointer-events-none absolute -left-2 top-[-70px] z-20 w-[44%] -rotate-6 drop-shadow-xl"
-          />
-          <img
-            src="/entry/cross.png"
-            alt=""
-            className="pointer-events-none absolute -right-1 top-[-60px] z-20 w-[30%] rotate-[18deg] drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]"
-          />
+      {/* 2. الكارت الأبيض الشفاف (قوس) خلف كل حاجة، وداود والكتاب والصليب والكلام فوقه */}
+      <section className="relative z-10 flex w-full flex-col items-center">
+        <div className="relative w-[84vw] max-w-sm px-6 pb-6 pt-44">
+          <svg
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 100 L0 26 C0 12 22 4 50 0 C78 4 100 12 100 26 L100 100 Z"
+              fill="#ffffff"
+              fillOpacity="0.2"
+            />
+          </svg>
 
-          {/* داود كامل فوق حافة الكارت: رجليه على الحافة */}
+          {/* داود في النص، والكتاب شمال والصليب يمين في نفس السطر */}
           <img
             src="/entry/david.png"
             alt="داود النبي"
-            className="pointer-events-none absolute left-1/2 top-[-100px] z-30 h-52 w-auto -translate-x-1/2 object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
+            className="pointer-events-none absolute left-1/2 top-[-12px] z-20 h-52 w-auto -translate-x-1/2 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
           />
+          <div className="pointer-events-none absolute inset-x-0 top-[72px] z-20 flex items-center justify-between px-1">
+            <img src="/entry/bible.png" alt="" className="h-24 w-auto drop-shadow-xl" />
+            <img src="/entry/cross.png" alt="" className="h-24 w-auto drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]" />
+          </div>
 
-          {/* المحتوى: من غير كارت أبيض، على خلفية الكاتدرائية */}
-          <div
-            className="relative z-10 flex flex-col items-center px-4 pb-6 pt-6 text-center text-amber-50 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-          >
-            <h2 className="mt-1 text-2xl font-black text-amber-100">أهلاً بك يا تشامبيون</h2>
+          <div className="relative z-10 flex flex-col items-center gap-3 text-center text-amber-50 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+            <h2 className="text-2xl font-black text-amber-100">أهلاً بك يا تشامبيون</h2>
 
-            <div className="my-2">
+            <div>
               <p className="text-xs font-bold text-amber-50">نقاطي لحضور فعاليات الخدمة:</p>
               <p className="text-xs font-semibold text-amber-100/90">قداس وخدمة وتسبحة</p>
             </div>
 
-            <label htmlFor="kid-code" className="mb-2 mt-3 text-[11px] font-bold text-amber-100">
+            <label htmlFor="kid-code" className="text-[11px] font-bold text-amber-100">
               أدخل كود الدخول الخاص بك المسجل على ID
             </label>
 
-            {/* 4 خانات: الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
+            {/* 6 خانات: الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
             <div className="relative w-full">
-              <div dir="ltr" className="flex justify-center gap-2.5 py-2">
-                {[0, 1, 2, 3].map((i) => (
+              <div dir="ltr" className="flex justify-center gap-2">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
                   <span
                     key={i}
-                    className="grid h-12 w-12 place-items-center rounded-xl border-2 border-slate-200 bg-slate-50 text-xl font-bold text-sky-950 shadow-inner"
+                    className="grid h-11 w-10 place-items-center rounded-xl border-2 border-slate-200 bg-slate-50/95 text-lg font-bold text-sky-950 shadow-inner"
                   >
                     {code[i] ?? ''}
                   </span>
                 ))}
               </div>
               {!code && !focused && (
-                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-600">
+                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-700">
                   اكتب الكود
                 </span>
               )}
@@ -167,8 +179,8 @@ export default function KidEntry({ onStaff }) {
                 dir="ltr"
                 className="absolute inset-0 h-full w-full cursor-text opacity-0"
                 value={code}
-                inputMode="numeric"
-                maxLength={4}
+                maxLength={6}
+                autoCapitalize="characters"
                 autoComplete="off"
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
@@ -176,25 +188,17 @@ export default function KidEntry({ onStaff }) {
                 aria-label="كود الدخول"
               />
             </div>
-            {err && <p className="mt-2 text-xs font-bold text-red-200">{err}</p>}
+            {err && <p className="-mt-1 text-[10px] font-bold text-red-300">{err}</p>}
 
             <button
               type="button"
               onClick={() => setScanning(true)}
-              className={`mt-4 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 font-extrabold ${btnBeige}`}
+              className={`mt-1 flex w-[88%] items-center justify-center gap-2 rounded-2xl px-4 py-3 font-extrabold ${btnBeige}`}
             >
               <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
               </svg>
               <span className="text-sm">دخول بالكود السريع (QR)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => codeRef.current?.focus()}
-              className="mt-3 text-[11px] font-semibold text-amber-200 underline underline-offset-4"
-            >
-              لو الكاميرا مش شغالة اكتب كود الدخول يدوياً
             </button>
           </div>
 
@@ -215,7 +219,7 @@ export default function KidEntry({ onStaff }) {
       </section>
 
       {/* 3. الفوتر + دخول الخدام */}
-      <footer className="relative z-10 mt-6 flex flex-col items-center gap-2 pb-1 text-center">
+      <footer className="relative z-10 flex flex-col items-center gap-1 text-center">
         <p className="text-[10px] text-amber-200/70">أسرة التربية الكنسية - جميع الحقوق محفوظة</p>
         <button
           type="button"
