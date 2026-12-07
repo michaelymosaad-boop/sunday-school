@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import ChurchBranding, { ServiceLogoCorner, ChurchLogoBackdrop } from '../components/ChurchBranding.jsx';
+import { EntryHeader } from '../components/ChurchBranding.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -54,78 +54,75 @@ export default function KidEntry({ onStaff }) {
     return <StaffLogin onCancel={() => setStaffMode(false)} onDone={onStaff} />;
   }
 
-  /* ——— الشاشة الرئيسية: زرار الكارت الكبير أول حاجة، والكود تحت لو احتاجه ——— */
-  return (
-    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
-      <ChurchLogoBackdrop slot="login" />
-      <ServiceLogoCorner slot="login" />
-      <div className="relative z-10 w-full max-w-sm space-y-6 rounded-3xl border border-[#d4af37]/30 bg-[#12264d]/25 p-6 text-center text-white shadow-2xl">
-        {scanning ? (
+  /* ——— الشاشة الرئيسية: دايرة شفافة بذهبي، زرار الكارت مجسم، وكتابة الكود تحت لو الكاميرا مش شغالة ——— */
+  if (scanning) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
+        <div className="w-full max-w-sm rounded-3xl border border-[#d4af37]/30 bg-[#12264d]/85 p-6 text-white shadow-2xl">
           <Suspense fallback={<p className="text-white/70">جاري فتح الكاميرا...</p>}>
             <QrScanner onResult={onScanned} onClose={() => setScanning(false)} />
           </Suspense>
-        ) : (
-          <>
-            <ChurchBranding
-              slot="login"
-              tone="dark-bg"
-              hideLogo
-              fallback={
-                <div className="flex flex-col items-center gap-2">
-                  <CopticCross />
-                  <h1 className="text-xl font-extrabold text-[#d4af37]">مدارس الأحد</h1>
-                </div>
-              }
-            />
+        </div>
+      </div>
+    );
+  }
 
-            <div className="space-y-1">
-              <p className="text-2xl font-extrabold text-[#d4af37]">أهلاً بيك يا بطل</p>
-              <p className="text-sm text-white/70">امسح الكارت اللي معاك</p>
-            </div>
+  return (
+    <div className="grid min-h-screen place-items-center bg-[#0b1d3a] p-4" style={{ backgroundImage: PATTERN }}>
+      <div className="flex w-full flex-col items-center gap-4">
+        <div className="flex aspect-square w-[90vw] max-w-lg flex-col items-center justify-center gap-5 rounded-full border-2 border-[#d4af37] bg-[#12264d]/25 p-10 text-center text-white shadow-2xl outline outline-1 outline-offset-[3px] outline-[#d4af37]">
+          <EntryHeader
+            slot="login"
+            fallback={
+              <div className="flex flex-col items-center gap-2">
+                <CopticCross />
+                <h1 className="text-xl font-extrabold text-[#d4af37]">مدارس الأحد</h1>
+              </div>
+            }
+          />
 
+          <p className="text-2xl font-extrabold text-[#d4af37]">أهلاً بيك يا بطل</p>
+
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            className="w-full rounded-2xl bg-gradient-to-b from-[#f5dc85] via-[#d4af37] to-[#b08d24] py-4 text-lg font-extrabold text-[#0b1d3a] shadow-[0_6px_0_#7a5f12,0_14px_24px_rgba(0,0,0,.35)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5f12]"
+          >
+            📷 امسح الكارت
+          </button>
+
+          {!showCode ? (
             <button
               type="button"
-              onClick={() => setScanning(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#d4af37] py-4 text-lg font-extrabold text-[#0b1d3a] shadow-lg transition active:scale-[0.98]"
+              onClick={() => setShowCode(true)}
+              className="text-xs font-semibold text-[#d4af37] underline underline-offset-4"
             >
-              📷 امسح الكارت
+              لو الكاميرا مش شغالة اكتب كود الدخول يدوياً
             </button>
+          ) : (
+            <form onSubmit={submit} className="w-full space-y-2">
+              <input
+                className="w-full rounded-xl border border-[#d4af37]/40 bg-white/10 px-3 py-2.5 text-center text-lg tracking-widest text-white placeholder:text-white/40 focus:border-[#d4af37] focus:outline-none"
+                placeholder="الكود"
+                value={code}
+                onChange={(e) => { setCode(e.target.value); setErr(''); }}
+                autoCapitalize="characters"
+                autoComplete="off"
+                autoFocus
+              />
+              {err && <p className="text-sm font-semibold text-red-300">{err}</p>}
+              <button className="w-full rounded-2xl border border-[#d4af37] py-2.5 font-bold text-[#d4af37]">دخول</button>
+            </form>
+          )}
+        </div>
 
-            {!showCode ? (
-              <button
-                type="button"
-                onClick={() => setShowCode(true)}
-                className="text-sm font-semibold text-[#d4af37] underline underline-offset-4"
-              >
-                الكارت مش شغال؟ اكتب الكود
-              </button>
-            ) : (
-              <form onSubmit={submit} className="space-y-3">
-                <input
-                  className="w-full rounded-xl border border-[#d4af37]/40 bg-white/10 px-3 py-3 text-center text-lg tracking-widest text-white placeholder:text-white/40 focus:border-[#d4af37] focus:outline-none"
-                  placeholder="الكود"
-                  value={code}
-                  onChange={(e) => { setCode(e.target.value); setErr(''); }}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  autoFocus
-                />
-                {err && <p className="text-sm font-semibold text-red-300">{err}</p>}
-                <button className="w-full rounded-2xl border border-[#d4af37] py-3 font-bold text-[#d4af37]">دخول</button>
-              </form>
-            )}
-
-            <div className="border-t border-white/10 pt-4">
-              <button
-                type="button"
-                onClick={() => setStaffMode(true)}
-                className="text-xs text-white/50 underline underline-offset-2 hover:text-white/80"
-              >
-                دخول الخدام والأدمن
-              </button>
-            </div>
-          </>
-        )}
+        <button
+          type="button"
+          onClick={() => setStaffMode(true)}
+          className="text-xs text-white/50 underline underline-offset-2 hover:text-white/80"
+        >
+          دخول الخدام والأدمن
+        </button>
       </div>
     </div>
   );

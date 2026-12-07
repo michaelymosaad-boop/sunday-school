@@ -50,9 +50,9 @@ export default function ChurchBranding({ slot, fallback = null, className = '', 
   );
 }
 
-// قراءة الهوية للأماكن اللي بتعرض اللوجو في مكان منفصل (زي شاشة الدخول)
+// قراءة الهوية لشاشة الدخول: undefined وهو بيحمّل، null لو الهوية مش مفعّلة هنا
 function useBranding(slot) {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(undefined);
   useEffect(() => {
     let active = true;
     supabase
@@ -67,30 +67,35 @@ function useBranding(slot) {
       active = false;
     };
   }, []);
+  if (data === undefined) return undefined;
   const showOn = Array.isArray(data?.theme?.showOn) ? data.theme.showOn : [];
   return data && showOn.includes(slot) ? data : null;
 }
 
-// لوجو الخدمة صغير فوق على الشمال
-export function ServiceLogoCorner({ slot }) {
-  const s = useBranding(slot);
-  if (!s?.service_logo_url) return null;
-  return (
-    <img
-      src={s.service_logo_url}
-      alt={s.service_name || 'شعار الخدمة'}
-      className="absolute end-4 top-4 h-12 w-12 rounded-full object-cover ring-2 ring-[#d4af37]/60"
-    />
-  );
-}
+const logoCls = 'h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#d4af37]/70';
+const hideBroken = (e) => { e.currentTarget.style.display = 'none'; };
 
-// لوجو الكنيسة خلفية باهتة ورا الكارت
-export function ChurchLogoBackdrop({ slot }) {
+// عنوان شاشة الدخول: اسم الكنيسه، والكلمة الأخيرة في السطر التاني بين لوجو الكنيسة (يمين) ولوجو الخدمة (شمال)
+export function EntryHeader({ slot, fallback = null }) {
   const s = useBranding(slot);
-  if (!s?.logo_url) return null;
+  if (s === undefined) return null;
+  if (!s || (!s.church_name && !s.logo_url && !s.service_logo_url)) return fallback;
+
+  const words = (s.church_name || '').trim().split(/\s+/).filter(Boolean);
+  const last = words.length > 1 ? words.pop() : '';
+  const head = words.join(' ') || s.church_name || '';
+
   return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
-      <img src={s.logo_url} alt="" className="w-[90vw] max-w-lg select-none rounded-full opacity-[0.22]" />
+    <div className="flex flex-col items-center gap-2">
+      {head && <h1 className="text-center text-xl font-extrabold leading-snug text-[#d4af37]">{head}</h1>}
+      {(last || s.logo_url || s.service_logo_url) && (
+        <div className="flex items-center justify-center gap-2">
+          {s.logo_url && <img src={s.logo_url} alt={s.church_name || 'شعار الكنيسة'} className={logoCls} onError={hideBroken} />}
+          {last ? <span className="text-xl font-extrabold text-[#d4af37]">{last}</span> : null}
+          {s.service_logo_url && <img src={s.service_logo_url} alt={s.service_name || 'شعار الخدمة'} className={logoCls} onError={hideBroken} />}
+        </div>
+      )}
+      {s.service_name && <p className="text-sm font-semibold text-white/70">{s.service_name}</p>}
     </div>
   );
 }
