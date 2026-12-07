@@ -23,6 +23,12 @@ const ENTRY_FONTS = `
 
 const SANS = "'CairoEntry','Cairo',system-ui,sans-serif";
 
+// الصورة فيها سماء مضافة فوق بارتفاع SKY_PX. النسب القديمة (من تصميم الصورة الأصلية 2337) بتتحول هنا
+const SKY_PX = 300;
+const POSTER_H = 2337 + SKY_PX;
+const P = (v) => `${(((v * 2337) / 100 + SKY_PX) / POSTER_H * 100).toFixed(3)}%`; // مكان
+const S = (v) => `${((v * 2337) / POSTER_H).toFixed(3)}%`; // ارتفاع
+
 
 // شاشة الدخول: الصورة الكاملة للتصميم (كاتدرائية + داود + الكارت + الأيقونات + اللوجوهات)،
 // والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم، فالصفحة بتتقاس مع الشاشة من غير سكرول.
@@ -116,8 +122,8 @@ export default function KidEntry({ onStaff }) {
       <div
         className="relative overflow-hidden"
         style={{
-          width: 'min(100vw, calc(100dvh * 1080 / 2337))',
-          aspectRatio: '1080 / 2337',
+          width: `min(100vw, calc(100dvh * 1080 / ${POSTER_H}))`,
+          aspectRatio: `1080 / ${POSTER_H}`,
           containerType: 'inline-size',
           fontFamily: SANS,
         }}
@@ -132,42 +138,42 @@ export default function KidEntry({ onStaff }) {
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
-          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: '3.3%', ...goldText }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: P(3.3), ...goldText }}>
             {churchName}
           </span>
           {serviceName && (
-            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: '6%', ...goldText }}>
+            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: P(6), ...goldText }}>
               {serviceName}
             </span>
           )}
-          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: '8.7%', ...whiteText }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: P(8.7), ...whiteText }}>
             أبطال مدارس الأحد
           </span>
           <span
             className="absolute inset-x-0 whitespace-nowrap text-[5.46cqw] leading-none"
-            style={{ top: '11.7%', fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
+            style={{ top: P(11.7), fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
           >
             Sunday School Champions
           </span>
         </div>
 
         {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
-        <div aria-hidden="true" className="absolute left-[18%] w-[64%] rounded-[3cqw] bg-white" style={{ top: '42.5%', height: '28%' }} />
+        <div aria-hidden="true" className="absolute left-[18%] w-[64%] rounded-[3cqw] bg-white" style={{ top: P(42.5), height: S(28) }} />
         {/* امتداد الكارت الأبيض لتحت (بيكمل الكارت اللي في الصورة) */}
         <div
           aria-hidden="true"
           className="absolute left-[17.1%] w-[66%] rounded-b-[3.5cqw] bg-white"
-          style={{ top: '70%', height: '3.5%' }}
+          style={{ top: P(63.9), height: S(13.5) }}
         />
 
         <h2
           className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
-          style={{ top: '45%' }}
+          style={{ top: P(45) }}
         >
           أهلاً بك يا تشامبيون
         </h2>
 
-        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: '49.2%' }}>
+        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: P(49.2) }}>
           <p className="text-[3.9cqw]">نقاطي لحضور فعاليات الخدمة:</p>
           <p className="text-[3.9cqw] font-semibold">قداس وخدمة القداس وتسبحة</p>
         </div>
@@ -175,7 +181,7 @@ export default function KidEntry({ onStaff }) {
         <label
           htmlFor="kid-code"
           className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
-          style={{ top: '57.5%' }}
+          style={{ top: P(57.5) }}
         >
           أدخل كود الدخول الخاص بك المسجل على ID
         </label>
@@ -183,7 +189,7 @@ export default function KidEntry({ onStaff }) {
         {/* خانات الكود: 6 خانات، الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
         <div
           className="absolute flex items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
-          style={{ left: '24%', width: '52.3%', top: '61%', height: '4.6%' }}
+          style={{ left: '24%', width: '52.3%', top: P(61), height: S(4.6) }}
         >
           <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1.2cqw] ${!code && !focused ? 'invisible' : ''}`}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -219,7 +225,7 @@ export default function KidEntry({ onStaff }) {
         {err && (
           <p
             className="absolute inset-x-[10%] text-center text-[2.3cqw] font-bold text-red-600"
-            style={{ top: '66.2%' }}
+            style={{ top: P(65.8) }}
           >
             {err}
           </p>
@@ -231,7 +237,7 @@ export default function KidEntry({ onStaff }) {
           type="button"
           onClick={() => setScanning(true)}
           className="absolute flex items-center justify-center gap-[1.6cqw] rounded-[3cqw] border border-[#f1dcb4]/70 bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] font-extrabold text-[#3b2412] shadow-[0_0.8cqw_0_#7a5a32,0_1.6cqw_3cqw_rgba(60,36,18,.25)] transition active:translate-y-[0.4cqw] active:shadow-[0_0.3cqw_0_#7a5a32]"
-          style={{ left: '24%', width: '52.3%', top: '76.5%', height: '4.3%' }}
+          style={{ left: '24%', width: '52.3%', top: P(71.1), height: S(4.3) }}
         >
           <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
@@ -240,7 +246,7 @@ export default function KidEntry({ onStaff }) {
         </button>
 
         {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
-        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '82.4%' }}>
+        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: P(82.4) }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             أسرة التربية الكنسية - جميع الحقوق محفوظة
           </p>
