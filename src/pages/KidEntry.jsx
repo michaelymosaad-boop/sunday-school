@@ -23,6 +23,12 @@ const ENTRY_FONTS = `
 
 const SANS = "'CairoEntry','Cairo',system-ui,sans-serif";
 
+// الصورة اتقصت من تحت لحد ما الكارت يخلص (1760 من 2337 بكسل). المسافات اللي بالنسبة للتصميم الأصلي
+// بتتحول هنا لنسبة من ارتفاع الصورة الجديد
+const POSTER_H = 1760;
+const POSTER_ORIG_H = 2337;
+const Y = (v) => `${((v * POSTER_ORIG_H) / POSTER_H).toFixed(3)}%`;
+
 // شاشة الدخول: الصورة الكاملة للتصميم (كاتدرائية + داود + الكارت + الأيقونات + اللوجوهات)،
 // والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم، فالصفحة بتتقاس مع الشاشة من غير سكرول.
 // الحجم كله بوحدة cqw (نسبة من عرض التصميم)، فبيكبر ويصغر مع الشاشة.
@@ -101,11 +107,11 @@ export default function KidEntry({ onStaff }) {
   };
 
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#22150d]">
+    <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
       <style>{ENTRY_FONTS}</style>
-      {/* الخلفية: نفس الكاتدرائية مضببة ملية الشاشة كلها، عشان مفيش فراغ على الجنبين ولا تحت */}
+      {/* الخلفية: صورة الكاتدرائية النضيفة (من غير الكارت) مضببة وملية الشاشة كلها */}
       <img
-        src="/entry/poster.webp"
+        src="/entry/cathedral.jpg"
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -116,7 +122,7 @@ export default function KidEntry({ onStaff }) {
         className="relative overflow-hidden"
         style={{
           width: 'min(100vw, calc(100dvh * 1080 / 2337))',
-          aspectRatio: '1080 / 2337',
+          aspectRatio: `1080 / ${POSTER_H}`,
           containerType: 'inline-size',
           fontFamily: SANS,
         }}
@@ -127,40 +133,44 @@ export default function KidEntry({ onStaff }) {
           alt=""
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to bottom, #000 94%, transparent 100%)',
+            maskImage: 'linear-gradient(to bottom, #000 94%, transparent 100%)',
+          }}
         />
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
-          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: '3.3%', ...goldText }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: Y(3.3), ...goldText }}>
             {churchName}
           </span>
           {serviceName && (
-            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: '6%', ...goldText }}>
+            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: Y(6), ...goldText }}>
               {serviceName}
             </span>
           )}
-          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: '8.7%', ...whiteText }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: Y(8.7), ...whiteText }}>
             أبطال مدارس الأحد
           </span>
           <span
             className="absolute inset-x-0 whitespace-nowrap text-[5.46cqw] leading-none"
-            style={{ top: '11.7%', fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
+            style={{ top: Y(11.7), fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
           >
             Sunday School Champions
           </span>
         </div>
 
         {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
-        <div aria-hidden="true" className="absolute left-[18%] top-[42.5%] h-[25%] w-[64%] rounded-[3cqw] bg-white" />
+        <div aria-hidden="true" className="absolute left-[18%] w-[64%] rounded-[3cqw] bg-white" style={{ top: "56.4%", height: "36.8%" }} />
 
         <h2
           className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
-          style={{ top: '43.4%' }}
+          style={{ top: Y(43.4) }}
         >
           أهلاً بك يا تشامبيون
         </h2>
 
-        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: '47.2%' }}>
+        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: Y(47.2) }}>
           <p className="text-[3.9cqw]">نقاطي لحضور فعاليات الخدمة:</p>
           <p className="text-[3.9cqw] font-semibold">قداس وخدمة القداس وتسبحة</p>
         </div>
@@ -168,15 +178,15 @@ export default function KidEntry({ onStaff }) {
         <label
           htmlFor="kid-code"
           className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
-          style={{ top: '54%' }}
+          style={{ top: Y(54) }}
         >
           أدخل كود الدخول الخاص بك المسجل على ID
         </label>
 
         {/* خانات الكود: 6 خانات، الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
         <div
-          className="absolute flex h-[4.6%] items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
-          style={{ left: '24%', width: '52.3%', top: '56.8%' }}
+          className="absolute flex items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
+          style={{ left: '24%', width: '52.3%', top: Y(56.8), height: Y(4.6) }}
         >
           <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1.2cqw] ${!code && !focused ? 'invisible' : ''}`}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -212,7 +222,7 @@ export default function KidEntry({ onStaff }) {
         {err && (
           <p
             className="absolute inset-x-[10%] text-center text-[2.3cqw] font-bold text-red-600"
-            style={{ top: '61.4%' }}
+            style={{ top: Y(61.4) }}
           >
             {err}
           </p>
@@ -223,7 +233,7 @@ export default function KidEntry({ onStaff }) {
           type="button"
           onClick={() => setScanning(true)}
           className="absolute flex items-center justify-center gap-[1.6cqw] rounded-full bg-gradient-to-b from-[#22bdf2] via-[#0fa6e8] to-[#0b7fd6] font-bold text-white shadow-[0_1.6cqw_4cqw_rgba(10,118,207,.38)] transition active:translate-y-[0.2cqw]"
-          style={{ left: '24%', width: '52.3%', top: '62.9%', height: '4.3%', textShadow: '0 1px 2px rgba(0,45,90,.28)' }}
+          style={{ left: '24%', width: '52.3%', top: Y(62.9), height: Y(4.3), textShadow: '0 1px 2px rgba(0,45,90,.28)' }}
         >
           <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
