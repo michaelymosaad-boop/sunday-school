@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { EntryHeader } from '../components/ChurchBranding.jsx';
-import { DavidMascot, GoldCross, HolyBook } from '../components/EntryMascot.jsx';
+import { GoldCross, HolyBook } from '../components/EntryMascot.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -72,10 +72,10 @@ export default function KidEntry({ onStaff }) {
     <div className="grid min-h-screen place-items-center bg-[#0b1d3a] px-4 pb-6 pt-24" style={{ backgroundImage: PATTERN }}>
       <div className="flex w-full flex-col items-center gap-4">
         <div className="relative w-[92vw] max-w-lg">
-          {/* داود في أعلى الدايرة: الكتاب على الشمال والصليب على اليمين بنفس المستوى */}
+          {/* داود (صورة كرتونية) في أعلى الدايرة: الكتاب على الشمال والصليب على اليمين بنفس المستوى */}
           <div className="absolute -top-20 left-1/2 z-10 flex -translate-x-1/2 items-end gap-1">
             <HolyBook className="mb-6 h-10 w-12" />
-            <DavidMascot className="h-32 w-28" />
+            <img src="/entry/david.png" alt="داود" className="h-40 w-auto drop-shadow-[0_6px_10px_rgba(0,0,0,.45)]" />
             <GoldCross className="mb-6 h-12 w-12" />
           </div>
 
