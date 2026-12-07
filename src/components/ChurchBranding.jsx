@@ -90,7 +90,7 @@ export function ChurchLogoBackdrop({ slot }) {
   if (!s?.logo_url) return null;
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
-      <img src={s.logo_url} alt="" className="w-3/4 max-w-xs select-none opacity-[0.12]" />
+      <img src={s.logo_url} alt="" className="w-[90vw] max-w-lg select-none opacity-[0.18]" />
     </div>
   );
 }
