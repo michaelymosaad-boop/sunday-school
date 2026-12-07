@@ -134,10 +134,9 @@ export default function KidEntry({ onStaff }) {
 
       {/* 2. الكارت الأبيض الشفاف (قوس) خلف كل حاجة، وداود والكتاب والصليب والكلام فوقه */}
       <section className="relative z-10 flex w-full flex-col items-center">
-        <div className="relative w-[84vw] max-w-sm px-6 pb-6 pt-44">
-          {/* شكل الكارت: قوس مدبب بحدود ذهبية رفيعة (طبقة ذهبية خلف طبقة شفافة أصغر بـ2px) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[#d4af37]" style={CARD_SHAPE} />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-[2px] z-0 bg-white/20" style={CARD_SHAPE} />
+        <div className="relative w-[76vw] max-w-[300px] px-6 pb-6 pt-44">
+          {/* الكارت الأبيض المقفول بالشكل المتفق عليه */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-white" style={CARD_SHAPE} />
 
           {/* داود في النص، والكتاب شمال والصليب يمين في نفس السطر */}
           <img
@@ -150,32 +149,32 @@ export default function KidEntry({ onStaff }) {
             <img src="/entry/cross.png" alt="" className="h-20 w-auto drop-shadow-[0_0_14px_rgba(255,214,102,0.9)]" />
           </div>
 
-          <div className="relative z-10 flex flex-col items-center gap-3 text-center text-amber-50 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-            <h2 className="text-2xl font-black text-amber-100">أهلاً بك يا تشامبيون</h2>
+          <div className="relative z-10 flex flex-col items-center gap-3 text-center text-[#14213d]">
+            <h2 className="text-2xl font-black text-sky-950">أهلاً بك يا تشامبيون</h2>
 
             <div>
-              <p className="text-xs font-bold text-amber-50">نقاطي لحضور فعاليات الخدمة:</p>
-              <p className="text-xs font-semibold text-amber-100/90">قداس وخدمة وتسبحة</p>
+              <p className="text-xs font-bold text-stone-700">نقاطي لحضور فعاليات الخدمة:</p>
+              <p className="text-xs font-semibold text-stone-600">قداس وخدمة وتسبحة</p>
             </div>
 
-            <label htmlFor="kid-code" className="text-[11px] font-bold text-amber-100">
+            <label htmlFor="kid-code" className="text-[11px] font-bold text-stone-600">
               أدخل كود الدخول الخاص بك المسجل على ID
             </label>
 
             {/* 6 خانات: الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
             <div className="relative w-full">
-              <div dir="ltr" className="flex justify-center gap-2">
+              <div dir="ltr" className="flex justify-center gap-1.5">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
                   <span
                     key={i}
-                    className="grid h-11 w-10 place-items-center rounded-xl border-2 border-slate-200 bg-slate-50/95 text-lg font-bold text-sky-950 shadow-inner"
+                    className="grid h-11 w-8 place-items-center rounded-xl border-2 border-slate-200 bg-slate-50 text-lg font-bold text-sky-950 shadow-inner"
                   >
                     {code[i] ?? ''}
                   </span>
                 ))}
               </div>
               {!code && !focused && (
-                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-700">
+                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-500">
                   اكتب الكود
                 </span>
               )}
@@ -194,7 +193,7 @@ export default function KidEntry({ onStaff }) {
                 aria-label="كود الدخول"
               />
             </div>
-            {err && <p className="-mt-1 text-[10px] font-bold text-red-300">{err}</p>}
+            {err && <p className="-mt-1 text-[10px] font-bold text-red-600">{err}</p>}
 
             <button
               type="button"
