@@ -72,30 +72,33 @@ function useBranding(slot) {
   return data && showOn.includes(slot) ? data : null;
 }
 
-const logoCls = 'h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#d4af37]/70';
 const hideBroken = (e) => { e.currentTarget.style.display = 'none'; };
 
-// عنوان شاشة الدخول: اسم الكنيسه، والكلمة الأخيرة في السطر التاني بين لوجو الكنيسة (يمين) ولوجو الخدمة (شمال)
+// اسم الكنيسة والخدمة فوق الكارت (من غير لوجوهات)
 export function EntryHeader({ slot, fallback = null }) {
   const s = useBranding(slot);
   if (s === undefined) return null;
-  if (!s || (!s.church_name && !s.logo_url && !s.service_logo_url)) return fallback;
-
-  const words = (s.church_name || '').trim().split(/\s+/).filter(Boolean);
-  const last = words.length > 1 ? words.pop() : '';
-  const head = words.join(' ') || s.church_name || '';
-
+  if (!s || !s.church_name) return fallback;
   return (
-    <div className="flex flex-col items-center gap-2">
-      {head && <h1 className="text-center text-xl font-extrabold leading-snug text-[#d4af37]">{head}</h1>}
-      {(last || s.logo_url || s.service_logo_url) && (
-        <div className="flex items-center justify-center gap-2">
-          {s.logo_url && <img src={s.logo_url} alt={s.church_name || 'شعار الكنيسة'} className={logoCls} onError={hideBroken} />}
-          {last ? <span className="text-xl font-extrabold text-[#d4af37]">{last}</span> : null}
-          {s.service_logo_url && <img src={s.service_logo_url} alt={s.service_name || 'شعار الخدمة'} className={logoCls} onError={hideBroken} />}
-        </div>
-      )}
+    <div className="flex flex-col items-center gap-1 text-center">
+      <h1 className="text-xl font-extrabold leading-snug text-[#d4af37]">{s.church_name}</h1>
       {s.service_name && <p className="text-sm font-semibold text-white/70">{s.service_name}</p>}
     </div>
+  );
+}
+
+// لوجو دايري في ركن الشاشة: kind = 'church' (يمين) أو 'service' (شمال)
+export function EntryLogo({ slot, kind }) {
+  const s = useBranding(slot);
+  const src = kind === 'church' ? s?.logo_url : s?.service_logo_url;
+  const label = kind === 'church' ? (s?.church_name || 'شعار الكنيسة') : (s?.service_name || 'شعار الخدمة');
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt={label}
+      onError={hideBroken}
+      className="h-16 w-16 rounded-full bg-white object-cover ring-2 ring-[#d4af37] shadow-lg"
+    />
   );
 }

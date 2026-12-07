@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { EntryHeader } from '../components/ChurchBranding.jsx';
+import { EntryHeader, EntryLogo } from '../components/ChurchBranding.jsx';
 import { GoldCross, HolyBook } from '../components/EntryMascot.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
@@ -29,6 +29,7 @@ export default function KidEntry({ onStaff }) {
   const [scanning, setScanning] = useState(false);
   const [staffMode, setStaffMode] = useState(false);
   const [showCode, setShowCode] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   /* ——— مخدوم: دخول بالكارت / الكود ——— */
   function openKid(value) {
@@ -68,76 +69,112 @@ export default function KidEntry({ onStaff }) {
     );
   }
 
+  const DOME = { borderRadius: '50% 50% 24px 24px / 26% 26% 24px 24px' };
+
   return (
-    <div className="grid min-h-screen place-items-center bg-[#0b1d3a] px-4 pb-6 pt-24" style={{ backgroundImage: PATTERN }}>
-      <div className="flex w-full flex-col items-center gap-4">
-        <div className="relative w-[92vw] max-w-lg">
-          {/* داود (صورة كرتونية) في أعلى الدايرة: الكتاب على الشمال والصليب على اليمين بنفس المستوى */}
-          <div className="absolute -top-20 left-1/2 z-10 flex -translate-x-1/2 items-end gap-1">
-            <HolyBook className="mb-6 h-10 w-12" />
-            <img src="/entry/david.png" alt="داود" className="h-40 w-auto drop-shadow-[0_6px_10px_rgba(0,0,0,.45)]" />
-            <GoldCross className="mb-6 h-12 w-12" />
+    <div className="relative grid min-h-screen place-items-center bg-[#0b1d3a] px-4 pb-8 pt-32" style={{ backgroundImage: PATTERN }}>
+      {/* لوجو الخدمة على الشمال ولوجو الكنيسة على اليمين، في ركن الشاشة */}
+      <div className="absolute left-4 top-4"><EntryLogo slot="login" kind="service" /></div>
+      <div className="absolute right-4 top-4"><EntryLogo slot="login" kind="church" /></div>
+
+      <div className="flex w-full max-w-sm flex-col items-center gap-2">
+        <EntryHeader
+          slot="login"
+          fallback={
+            <div className="flex flex-col items-center gap-2">
+              <CopticCross />
+              <h1 className="text-xl font-extrabold text-[#d4af37]">مدارس الأحد</h1>
+            </div>
+          }
+        />
+        <p className="text-sm font-bold tracking-wide text-[#d4af37]">أبطال مدارس الأحد</p>
+        <p className="text-xs italic text-white/60">Sunday School Champions</p>
+
+        <div className="relative mt-24 w-[88vw] max-w-sm">
+          {/* داود فوق قبة الكارت: الكتاب على الشمال والصليب على اليمين بنفس المستوى */}
+          <div className="absolute -top-28 left-1/2 z-10 flex -translate-x-1/2 items-end gap-1">
+            <HolyBook className="mb-8 h-10 w-12" />
+            <img src="/entry/david.png" alt="داود" className="h-40 w-auto drop-shadow-[0_6px_10px_rgba(0,0,0,.35)]" />
+            <GoldCross className="mb-8 h-12 w-12" />
           </div>
 
-          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-full border-2 border-[#d4af37] bg-[#12264d]/25 px-8 py-6 text-center text-white shadow-2xl outline outline-1 outline-offset-[3px] outline-[#d4af37]">
-            <div className="mt-4">
-              <EntryHeader
-                slot="login"
-                fallback={
-                  <div className="flex flex-col items-center gap-2">
-                    <CopticCross />
-                    <h1 className="text-xl font-extrabold text-[#d4af37]">مدارس الأحد</h1>
-                  </div>
-                }
-              />
+          <div
+            className="flex flex-col items-center gap-4 bg-white/90 px-6 pb-8 pt-14 text-center text-[#14213d] shadow-2xl"
+            style={DOME}
+          >
+            <div className="flex flex-col items-center gap-1">
+              <h2 className="text-2xl font-extrabold">أهلاً بك يا تشامبيون</h2>
+              <p className="text-sm text-[#4a5572]">نقاطي لحضور فعاليات الخدمة: قداس وخدمة الخدمة وتسبحة</p>
             </div>
-
-            <p className="text-xl font-extrabold text-[#d4af37]">أهلاً بيك يا بطل</p>
 
             <button
               type="button"
               onClick={() => setScanning(true)}
-              className="w-4/5 rounded-2xl bg-gradient-to-b from-[#f5dc85] via-[#d4af37] to-[#b08d24] py-3 text-lg font-extrabold text-[#0b1d3a] shadow-[0_6px_0_#7a5f12,0_14px_24px_rgba(0,0,0,.35)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5f12]"
+              className="w-full rounded-2xl bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] py-3.5 text-lg font-extrabold text-[#3b2412] shadow-[0_6px_0_#7a5a32,0_12px_20px_rgba(60,36,18,.25)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5a32]"
             >
-              📷 امسح الكارت (QR)
+              📷 دخول بالكود السريع (QR)
             </button>
 
             {!showCode ? (
               <button
                 type="button"
                 onClick={() => setShowCode(true)}
-                className="text-xs font-semibold text-[#d4af37] underline underline-offset-4"
+                className="text-xs font-semibold text-[#8a5a2b] underline underline-offset-4"
               >
                 لو الكاميرا مش شغالة اكتب كود الدخول يدوياً
               </button>
             ) : (
-              <form onSubmit={submit} className="flex w-4/5 flex-col gap-2">
-                <div className="flex gap-2">
+              <form onSubmit={submit} className="flex w-full flex-col gap-3">
+                <p className="text-sm text-[#4a5572]">أدخل كود الدخول الخاص بك المسجل على ID</p>
+                <label className="relative block w-full">
+                  <span className="sr-only">كود الدخول</span>
+                  <span
+                    dir="ltr"
+                    className="flex justify-center gap-2 rounded-xl border border-[#d6c3a5] bg-[#f7f1e6] p-3"
+                  >
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        className="grid h-12 w-12 place-items-center rounded-lg border border-[#c9b08a] bg-white text-2xl font-extrabold text-[#14213d]"
+                      >
+                        {code[i] ?? ''}
+                      </span>
+                    ))}
+                  </span>
+                  {!code && !focused && (
+                    <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-[#8a7a5e]">
+                      اكتب الكود
+                    </span>
+                  )}
                   <input
-                    className="min-w-0 flex-1 rounded-xl border border-[#d4af37]/40 bg-white/10 px-3 py-2 text-center text-lg tracking-widest text-white placeholder:text-white/40 focus:border-[#d4af37] focus:outline-none"
-                    placeholder="الكود"
+                    className="absolute inset-0 h-full w-full cursor-text opacity-0"
                     value={code}
-                    onChange={(e) => { setCode(e.target.value); setErr(''); }}
-                    autoCapitalize="characters"
+                    inputMode="numeric"
+                    maxLength={4}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 4)); setErr(''); }}
                     autoComplete="off"
                     autoFocus
                   />
-                  <button className="shrink-0 rounded-xl border border-[#d4af37] px-4 font-bold text-[#d4af37]">دخول</button>
-                </div>
-                {err && <p className="text-sm font-semibold text-red-300">{err}</p>}
+                </label>
+                {err && <p className="text-sm font-semibold text-red-600">{err}</p>}
+                <button className="w-full rounded-2xl bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] py-2.5 font-extrabold text-[#3b2412] shadow-[0_4px_0_#7a5a32]">
+                  دخول
+                </button>
               </form>
             )}
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setStaffMode(true)}
-          className="text-xs text-white/50 underline underline-offset-2 hover:text-white/80"
-        >
-          دخول الخدام والأدمن
-        </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setStaffMode(true)}
+        className="mt-8 text-xs text-white/50 underline underline-offset-2 hover:text-white/80"
+      >
+        دخول الخدام والأدمن
+      </button>
     </div>
   );
 }
