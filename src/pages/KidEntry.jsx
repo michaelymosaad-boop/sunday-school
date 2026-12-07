@@ -129,28 +129,18 @@ export default function KidEntry({ onStaff }) {
             className="pointer-events-none absolute left-1/2 top-[-100px] z-30 h-52 w-auto -translate-x-1/2 object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
           />
 
-          {/* قوس الكنيسة الأبيض (ogive) فوق الكارت */}
-          <svg
-            className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[120px] w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.25)]"
-            viewBox="0 0 100 120"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path d="M0 120 L0 44 C0 22 26 9 50 0 C74 9 100 22 100 44 L100 120 Z" fill="#ffffff" fillOpacity="0.95" />
-          </svg>
-
-          {/* جسم الكارت الأبيض */}
+          {/* المحتوى: من غير كارت أبيض، على خلفية الكاتدرائية */}
           <div
-            className="relative z-10 flex flex-col items-center rounded-b-3xl bg-white/95 px-6 pb-6 pt-6 text-center text-[#14213d] shadow-[0_15px_40px_rgba(0,0,0,0.35)] backdrop-blur-md"
+            className="relative z-10 flex flex-col items-center px-4 pb-6 pt-6 text-center text-amber-50 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
           >
-            <h2 className="mt-1 text-2xl font-black text-sky-950">أهلاً بك يا تشامبيون</h2>
+            <h2 className="mt-1 text-2xl font-black text-amber-100">أهلاً بك يا تشامبيون</h2>
 
             <div className="my-2">
-              <p className="text-xs font-bold text-stone-700">نقاطي لحضور فعاليات الخدمة:</p>
-              <p className="text-xs font-semibold text-stone-600">قداس وخدمة وتسبحة</p>
+              <p className="text-xs font-bold text-amber-50">نقاطي لحضور فعاليات الخدمة:</p>
+              <p className="text-xs font-semibold text-amber-100/90">قداس وخدمة وتسبحة</p>
             </div>
 
-            <label htmlFor="kid-code" className="mb-2 mt-3 text-[11px] font-bold text-stone-500">
+            <label htmlFor="kid-code" className="mb-2 mt-3 text-[11px] font-bold text-amber-100">
               أدخل كود الدخول الخاص بك المسجل على ID
             </label>
 
@@ -167,7 +157,7 @@ export default function KidEntry({ onStaff }) {
                 ))}
               </div>
               {!code && !focused && (
-                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-500">
+                <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-stone-600">
                   اكتب الكود
                 </span>
               )}
@@ -186,7 +176,7 @@ export default function KidEntry({ onStaff }) {
                 aria-label="كود الدخول"
               />
             </div>
-            {err && <p className="mt-2 text-xs font-bold text-red-600">{err}</p>}
+            {err && <p className="mt-2 text-xs font-bold text-red-200">{err}</p>}
 
             <button
               type="button"
@@ -202,7 +192,7 @@ export default function KidEntry({ onStaff }) {
             <button
               type="button"
               onClick={() => codeRef.current?.focus()}
-              className="mt-3 text-[11px] font-semibold text-[#8a5a2b] underline underline-offset-4"
+              className="mt-3 text-[11px] font-semibold text-amber-200 underline underline-offset-4"
             >
               لو الكاميرا مش شغالة اكتب كود الدخول يدوياً
             </button>
