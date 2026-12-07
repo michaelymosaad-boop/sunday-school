@@ -101,8 +101,17 @@ export default function KidEntry({ onStaff }) {
   };
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#22150d]">
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#22150d]">
       <style>{ENTRY_FONTS}</style>
+      {/* الخلفية: نفس الكاتدرائية مضببة ملية الشاشة كلها، عشان مفيش فراغ على الجنبين ولا تحت */}
+      <img
+        src="/entry/poster.webp"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full scale-110 select-none object-cover opacity-70 blur-xl"
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#22150d]/30" />
       <div
         className="relative overflow-hidden"
         style={{
@@ -222,20 +231,20 @@ export default function KidEntry({ onStaff }) {
           <span className="text-[3.3cqw]">دخول بالكود السريع (QR)</span>
         </button>
 
-        {/* الفوتر + دخول الخدام */}
-        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '74%' }}>
-          <p className="text-[2.4cqw] text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-            أسرة التربية الكنسية - جميع الحقوق محفوظة
-          </p>
-          <button
-            type="button"
-            onClick={() => setStaffMode(true)}
-            className="text-[2.6cqw] text-white/80 underline underline-offset-2 hover:text-white"
-          >
-            دخول الخدام والأدمن
-          </button>
-        </footer>
       </div>
+      {/* الفوتر + دخول الخدام: تحت الشاشة كلها */}
+      <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-4 text-center">
+        <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+          أسرة التربية الكنسية - جميع الحقوق محفوظة
+        </p>
+        <button
+          type="button"
+          onClick={() => setStaffMode(true)}
+          className="text-sm text-white/80 underline underline-offset-2 hover:text-white"
+        >
+          دخول الخدام والأدمن
+        </button>
+      </footer>
     </div>
   );
 }
