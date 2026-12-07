@@ -87,6 +87,13 @@ export default function KidEntry({ onStaff }) {
   const btnBeige =
     'bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] text-[#3b2412] shadow-[0_6px_0_#7a5a32,0_12px_20px_rgba(60,36,18,.25)] transition active:translate-y-1 active:shadow-[0_2px_0_#7a5a32]';
   const chip = 'pointer-events-none absolute flex h-11 w-11 items-center justify-center rounded-2xl bg-white/70 shadow-md backdrop-blur-md';
+  // شكل الكارت (clip-path) من الكود اللي اتفقنا عليه
+  const CARD_SHAPE = {
+    clipPath:
+      'polygon(50% 0%, 78% 18%, 86% 36%, 86% 94%, 80% 98%, 20% 98%, 14% 94%, 14% 36%, 22% 18%)',
+    WebkitClipPath:
+      'polygon(50% 0%, 78% 18%, 86% 36%, 86% 94%, 80% 98%, 20% 98%, 14% 94%, 14% 36%, 22% 18%)',
+  };
 
   return (
     <div
@@ -128,18 +135,9 @@ export default function KidEntry({ onStaff }) {
       {/* 2. الكارت الأبيض الشفاف (قوس) خلف كل حاجة، وداود والكتاب والصليب والكلام فوقه */}
       <section className="relative z-10 flex w-full flex-col items-center">
         <div className="relative w-[84vw] max-w-sm px-6 pb-6 pt-44">
-          <svg
-            className="pointer-events-none absolute inset-0 z-0 h-full w-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M0 100 L0 26 C0 12 22 4 50 0 C78 4 100 12 100 26 L100 100 Z"
-              fill="#ffffff"
-              fillOpacity="0.2"
-            />
-          </svg>
+          {/* شكل الكارت: قوس مدبب بحدود ذهبية رفيعة (طبقة ذهبية خلف طبقة شفافة أصغر بـ2px) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[#d4af37]" style={CARD_SHAPE} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-[2px] z-0 bg-white/20" style={CARD_SHAPE} />
 
           {/* داود في النص، والكتاب شمال والصليب يمين في نفس السطر */}
           <img
