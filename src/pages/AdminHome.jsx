@@ -37,7 +37,7 @@ export default function AdminHome({ profile }) {
   }, [tab, isOnline]);
 
   return (
-    <div className="admin-church-shell min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
+    <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
         <header className="no-print flex flex-col items-center gap-4 text-center">
           <div className="flex w-full items-center justify-between gap-3">

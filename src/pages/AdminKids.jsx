@@ -36,19 +36,19 @@ function readCol(row, header) {
   return key ? String(row[key] ?? '').trim().replace(/\s+/g, ' ') : '';
 }
 
-const CARD = 'space-y-3 rounded-xl border border-slate-200 bg-white p-4';
-const H2 = 'text-base font-bold text-slate-800';
-const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500';
-const BTN_PRIMARY = 'rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
-const BTN_SECONDARY = 'rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50';
-const BTN_LINK = 'px-2 py-1 text-sm font-semibold text-brand-700';
+const CARD = 'space-y-3 rounded-2xl border border-[#e9cfa3] bg-white p-4 shadow-sm';
+const H2 = 'text-base font-extrabold text-[#1d2f52]';
+const INPUT = 'w-full rounded-xl border border-[#e9cfa3] bg-white px-3 py-2.5 text-sm text-[#1d2f52] outline-none focus:border-[#806039] focus:ring-2 focus:ring-[#e9cfa3]';
+const BTN_PRIMARY = 'min-h-11 rounded-xl bg-[#684a2c] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50';
+const BTN_SECONDARY = 'min-h-11 rounded-xl border border-[#cfa878] bg-[#fff8e4] px-4 py-2.5 text-sm font-bold text-[#3b2412] disabled:opacity-50';
+const BTN_LINK = 'px-2 py-1 text-sm font-semibold text-[#684a2c]';
 const BTN_DANGER = 'rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
 
 // قسم قابل للطي: واحد بس مفتوح في نفس الوقت، والكل مقفول من الأول
 function Panel({ id, title, openId, setOpenId, children }) {
   const open = openId === id;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
+    <div className="rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] text-[#1d2f52]">
       <button
         type="button"
         onClick={() => setOpenId(open ? null : id)}
@@ -535,6 +535,14 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-4 text-[#1d2f52]">
+        <div>
+          <p className="text-sm font-bold text-[#684a2c]">أبطال مدارس الأحد</p>
+          <h2 className="text-xl font-black">{section === 'setup' ? 'إعداد المخدومين' : 'المخدومين'}</h2>
+          <p className="text-sm text-[#684a2c]">{kids.length} مخدوم · {classes.length} فصل</p>
+        </div>
+        <img src="/entry/david.png" alt="" aria-hidden="true" className="h-20 w-auto shrink-0 object-contain" />
+      </div>
       {msg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{msg}</p>}
       {err && <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">{err}</p>}
       {downloadProgress && <p className="text-sm font-semibold text-brand-700" aria-live="polite">{downloadProgress}</p>}

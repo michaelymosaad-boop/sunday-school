@@ -43,7 +43,7 @@ export function withRanks(rowsSortedDesc) {
 /* ——— بيانات المخدوم (إنت مين) ——— */
 export function MeTab({ data }) {
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow">
+    <section className="flex flex-col items-center gap-3 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-6 text-center shadow-sm">
       {data.photo ? (
         <img src={data.photo} alt={data.name} className="h-28 w-28 rounded-full object-cover" />
       ) : (
@@ -473,7 +473,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
 
 export function Stat({ label, value }) {
   return (
-    <div className="rounded-xl bg-slate-100 p-2">
+    <div className="rounded-xl border border-[#e9cfa3] bg-white p-2">
       <div className="text-lg font-extrabold text-brand-900">{value}</div>
       <div className="text-xs text-slate-500">{label}</div>
     </div>

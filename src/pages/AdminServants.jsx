@@ -287,9 +287,13 @@ export default function AdminServants() {
       {err && <p className="rounded-xl bg-red-50 p-3 font-semibold text-red-600">{err}</p>}
 
       {/* ——— هيدر + زرار إضافة ——— */}
-      <section className="rounded-2xl bg-white p-5 shadow space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-brand-900">الخدام ({servants.length})</h2>
+      <section className="space-y-4 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-5 text-[#1d2f52] shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-[#684a2c]">أبطال مدارس الأحد</p>
+            <h2 className="text-xl font-black text-[#1d2f52]">الخدام ({servants.length})</h2>
+            <p className="text-sm text-[#684a2c]">إدارة الخدام والفعاليات والصلاحيات</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={downloadTemplate} className="rounded-xl bg-slate-100 px-4 py-2 font-bold text-slate-700">
               تحميل قالب إكسل
@@ -297,7 +301,7 @@ export default function AdminServants() {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={!!importProgress}
-              className="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-[#cfa878] bg-white px-4 py-2 font-bold text-[#3b2412] disabled:opacity-50"
             >
               استيراد من إكسل
             </button>
@@ -443,8 +447,8 @@ export default function AdminServants() {
         return (
           <section
             key={s.id}
-            className={`rounded-2xl bg-white p-5 shadow space-y-3 border-r-4 ${
-              s.is_active ? 'border-brand-400' : 'border-slate-300'
+            className={`space-y-3 rounded-2xl border bg-white p-5 shadow-sm ${
+              s.is_active ? 'border-[#e9cfa3]' : 'border-slate-300'
             }`}
           >
             {/* هيدر الخادم */}
