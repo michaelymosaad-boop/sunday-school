@@ -8,13 +8,14 @@ import { AttendanceConsole } from './ServantHome.jsx';
 import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
 import AdminBadges from '../components/AdminBadges.jsx';
-import { EntryHeader } from '../components/ChurchBranding.jsx';
+import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
   const [countErr, setCountErr] = useState('');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const branding = useBranding('login');
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -39,7 +40,16 @@ export default function AdminHome({ profile }) {
     <div className="admin-church-shell min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
         <header className="no-print flex flex-col items-center gap-4 text-center">
-          <EntryHeader slot="login" fallback={<p className="text-sm font-bold text-amber-200">مدارس الأحد</p>} />
+          <div className="flex w-full items-center justify-between gap-3">
+            <BrandLogo src={branding?.logo_url} alt={branding?.church_name || 'شعار الكنيسة'} />
+            <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+              <p className="text-sm font-black leading-snug text-[#f7dda6] sm:text-lg">{branding?.church_name || 'مدارس الأحد'}</p>
+              {branding?.service_name && <p className="text-xs font-bold leading-snug text-[#fff8e4] sm:text-sm">{branding.service_name}</p>}
+              <p className="text-lg font-black text-white sm:text-2xl">أبطال مدارس الأحد</p>
+              <p className="admin-entry-script text-xl leading-none text-[#f7dda6] sm:text-3xl" dir="ltr">Sunday School Champions</p>
+            </div>
+            <BrandLogo src={branding?.service_logo_url} alt={branding?.service_name || 'شعار الخدمة'} />
+          </div>
           <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
             <div>
               <p className="text-sm font-semibold text-[#f7dda6]">أبطال مدارس الأحد</p>
@@ -61,7 +71,7 @@ export default function AdminHome({ profile }) {
           </div>
         )}
 
-        <nav aria-label="أقسام لوحة الأدمن" className="no-print flex flex-wrap gap-2">
+        <nav aria-label="أقسام لوحة الأدمن" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>
         <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين</Tab>
         <Tab active={tab === 'setup'} onClick={() => setTab('setup')}>الإعداد</Tab>
@@ -69,7 +79,7 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
         <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
-        <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>🏅 الشارات</Tab>
+        <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>الشارات</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
         <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
@@ -116,13 +126,23 @@ export default function AdminHome({ profile }) {
   );
 }
 
+function BrandLogo({ src, alt }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-16 sm:w-16">
+      {src && !failed && <img src={src} alt={alt} onError={() => setFailed(true)} className="h-full w-full rounded-full border-2 border-[#e9cfa3] bg-white object-cover shadow-lg" />}
+    </div>
+  );
+}
+
 function Tab({ active, onClick, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
     >
       {children}
     </button>

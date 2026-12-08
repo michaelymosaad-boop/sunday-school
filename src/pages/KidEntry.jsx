@@ -290,47 +290,57 @@ function StaffLogin({ onCancel, onDone }) {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center p-4">
-      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-xl font-extrabold text-brand-900 text-center">دخول الخدام والأدمن</h1>
+    <div className="admin-church-shell flex min-h-[100dvh] items-center justify-center px-4 py-6">
+      <div className="flex w-full max-w-sm flex-col items-center gap-4">
+        <header className="text-center text-[#f7dda6]">
+          <p className="text-lg font-black text-[#fff8e4]">أبطال مدارس الأحد</p>
+          <p className="admin-entry-script text-2xl leading-none" dir="ltr">Sunday School Champions</p>
+        </header>
+        <div className="flex w-full flex-col gap-4 rounded-3xl border border-[#e9cfa3] bg-white p-5 text-[#1d2f52] shadow-2xl sm:p-7">
+          <h1 className="text-center text-xl font-black">دخول الخدام والأدمن</h1>
 
-        <form onSubmit={submit} className="space-y-3">
-          <input
-            type="text"
-            className="w-full rounded-xl border border-slate-300 px-3 py-3"
-            placeholder="الاسم (للخدام) أو البريد (للأدمن)"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="username"
-            required
-            dir="auto"
-          />
-          <input
-            type="password"
-            className="w-full rounded-xl border border-slate-300 px-3 py-3"
-            placeholder="كلمة السر"
-            value={pass}
-            onChange={(e) => setPass(e.target.value)}
-            autoComplete="current-password"
-            required
-            dir="ltr"
-          />
-          {err && <p className="text-sm font-semibold text-red-600 text-center">{err}</p>}
+          <form onSubmit={submit} className="flex flex-col gap-3">
+            <label htmlFor="staff-login" className="sr-only">الاسم أو البريد الإلكتروني</label>
+            <input
+              id="staff-login"
+              type="text"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 text-[#1d2f52] focus:border-[#a9804e] focus:outline-none focus:ring-2 focus:ring-[#e9cfa3]"
+              placeholder="الاسم (للخدام) أو البريد (للأدمن)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+              dir="auto"
+            />
+            <label htmlFor="staff-password" className="sr-only">كلمة السر</label>
+            <input
+              id="staff-password"
+              type="password"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 text-[#1d2f52] focus:border-[#a9804e] focus:outline-none focus:ring-2 focus:ring-[#e9cfa3]"
+              placeholder="كلمة السر"
+              value={pass}
+              onChange={(e) => setPass(e.target.value)}
+              autoComplete="current-password"
+              required
+              dir="ltr"
+            />
+            {err && <p role="alert" className="text-center text-sm font-semibold text-red-600">{err}</p>}
+            <button
+              className="min-h-11 w-full rounded-xl border border-[#cfa878] bg-[#e9cfa3] py-3 font-extrabold text-[#3b2412] transition hover:bg-[#cfa878] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806039] disabled:opacity-50"
+              disabled={loading}
+            >
+              {loading ? '...' : 'دخول'}
+            </button>
+          </form>
+
           <button
-            className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-50"
-            disabled={loading}
+            type="button"
+            onClick={onCancel}
+            className="min-h-11 w-full text-sm font-bold text-[#684a2c] underline underline-offset-2"
           >
-            {loading ? '...' : 'دخول'}
+            رجوع
           </button>
-        </form>
-
-        <button
-          type="button"
-          onClick={onCancel}
-          className="w-full text-sm text-slate-400 underline underline-offset-2"
-        >
-          رجوع
-        </button>
+        </div>
       </div>
     </div>
   );
