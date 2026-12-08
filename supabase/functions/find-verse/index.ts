@@ -1,0 +1,92 @@
+// Edge Function: find-verse
+// الأدمن بيكتب وصف للآية (مثلاً: "الرب راعيّ")، والدالة بتجيب الآية من ترجمة فاندايك
+// بالتشكيل، ومعاها المرجع. الأدمن بيراجع الآية قبل ما يحفظها.
+// المفتاح ANTHROPIC_API_KEY بيتحط كسر في Supabase (supabase secrets set).
+
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+
+const SYSTEM = `أنت خبير في الكتاب المقدس بالعربي، ترجمة فاندايك (1865).
+المطلوب: من وصف المستخدم، تحدد آية واحدة من ترجمة فاندايك بنصها الحرفي، مع التشكيل الكامل.
+قواعد صارمة:
+- النص لازم يكون حرفياً من ترجمة فاندايك، ومش تأليف ولا تلخيص.
+- المرجع بالاسم العربي للسفر ورقم الإصحاح والآية بأرقام عربية هندية، مثال: "فيلبي ٤:٤" أو "مزمور ٢٣:١".
+- لو مش متأكد من النص الحرفي أو الوصف مش واضح، رجّع error بدل ما تخمّن.
+- رجّع JSON بس، من غير أي كلام تاني، بالشكل ده:
+  {"text": "...", "reference": "..."}
+  أو {"error": "..."}`;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+
+    const supabaseUser = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user }, error: userErr } = await supabaseUser.auth.getUser();
+    if (userErr || !user) return json({ error: 'Unauthorized' }, 401);
+
+    const { data: profile, error: profErr } = await supabaseUser
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+    if (profErr || profile?.role !== 'admin') return json({ error: 'Forbidden — admins only' }, 403);
+
+    const body = await req.json();
+    const description = String(body?.description ?? '').trim();
+    if (description.length < 2) return json({ error: 'اكتب وصف للآية الأول' }, 400);
+
+    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+    if (!apiKey) return json({ error: 'مفتاح الـ AI مش متظبط على السيرفر' }, 500);
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-5-5',
+        max_tokens: 400,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: `الوصف: ${description}` }],
+      }),
+    });
+    if (!res.ok) return json({ error: 'الـ AI مرد بخطأ، جرّب تاني' }, 502);
+
+    const data = await res.json();
+    const raw = (data?.content ?? [])
+      .filter((b: { type: string }) => b.type === 'text')
+      .map((b: { text: string }) => b.text)
+      .join('')
+      .trim();
+
+    // بنطلع الـ JSON من الرد حتى لو جاي في كود بلوك
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return json({ error: 'الرد مش مفهوم، جرّب وصف تاني' }, 502);
+    const parsed = JSON.parse(match[0]);
+    if (parsed.error) return json({ error: parsed.error }, 422);
+    if (!parsed.text || !parsed.reference) return json({ error: 'مفيش آية واضحة للوصف ده' }, 422);
+
+    return json({ text: String(parsed.text).trim(), reference: String(parsed.reference).trim() });
+  } catch (e) {
+    return json({ error: (e as Error).message }, 500);
+  }
+});

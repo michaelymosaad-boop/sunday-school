@@ -29,6 +29,8 @@ export default function AdminSettings() {
   const [newVerseText, setNewVerseText] = useState('');
   const [newVerseRef, setNewVerseRef] = useState('');
   const [savingVerse, setSavingVerse] = useState(false);
+  const [verseDesc, setVerseDesc] = useState('');
+  const [findingVerse, setFindingVerse] = useState(false);
 
   async function load() {
     const [{ data: cs }, { data: vs }] = await Promise.all([
@@ -104,6 +106,28 @@ export default function AdminSettings() {
       setErr(e.message);
     } finally {
       setSavingVerse(false);
+    }
+  }
+
+  // الـ AI بيجيب الآية بالوصف، والأدمن بيراجعها قبل ما يضيفها
+  async function findVerse() {
+    if (!verseDesc.trim()) return;
+    setFindingVerse(true);
+    setErr('');
+    try {
+      const { data, error } = await supabase.functions.invoke('find-verse', { body: { description: verseDesc.trim() } });
+      if (error) {
+        let msg = error.message;
+        try { msg = (await error.context?.json())?.error || msg; } catch { /* نكمل بالرسالة العامة */ }
+        throw new Error(msg);
+      }
+      if (data?.error) throw new Error(data.error);
+      setNewVerseText(data.text);
+      setNewVerseRef(data.reference);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setFindingVerse(false);
     }
   }
 
@@ -227,6 +251,22 @@ export default function AdminSettings() {
           {verses.length === 0 && <p className="py-2 text-center text-sm text-slate-400">لسه مفيش آيات.</p>}
         </ul>
         <form onSubmit={addVerse} className="space-y-2 border-t border-slate-100 pt-3">
+          <div className="flex gap-2">
+            <input
+              className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2"
+              placeholder="وصف الآية (مثال: الرب راعيّ)"
+              value={verseDesc}
+              onChange={(e) => setVerseDesc(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={findVerse}
+              disabled={findingVerse || !verseDesc.trim()}
+              className="shrink-0 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {findingVerse ? '...' : 'AI'}
+            </button>
+          </div>
           <input
             className="w-full rounded-xl border border-slate-300 px-3 py-2"
             placeholder="نص الآية"
