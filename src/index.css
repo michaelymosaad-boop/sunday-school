@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'AdminCairo';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/entry/fonts/cairo-ar.woff2') format('woff2');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-0891,U+08E3-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'AdminCairo';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/entry/fonts/cairo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212;
+}
+
+@font-face {
+  font-family: 'AdminEntryScript';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/entry/fonts/great-vibes.woff2') format('woff2');
+}
+
+.admin-entry-script {
+  font-family: 'AdminEntryScript', cursive;
+}
+
+.admin-church-shell {
+  font-family: 'AdminCairo', 'Cairo', system-ui, sans-serif;
+  background-image: linear-gradient(rgba(34, 21, 13, .78), rgba(34, 21, 13, .86)), url('/entry/cathedral.jpg');
+  background-position: center top;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
 /* قيم لون "brand" الافتراضية (نفس البنفسجي indigo اللي كان متثبّت في الكود).
    شاشة إعدادات الإدمن بتغيّر المتغيرات دي وقت التشغيل (JS)، فأي حد يفتح
    الموقع قبل ما تحمّل الإعدادات يشوف نفس الألوان الحالية بالظبط. */
