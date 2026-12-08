@@ -248,7 +248,7 @@ export default function KidEntry({ onStaff }) {
           <button
             type="button"
             onClick={() => setStaffMode(true)}
-            className="text-[8px] text-white/80 underline underline-offset-2 hover:text-white"
+            className="-m-3 p-3 text-[8px] text-white/80 underline underline-offset-2 hover:text-white"
           >
             دخول الخدام والأدمن
           </button>
