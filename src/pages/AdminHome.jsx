@@ -99,9 +99,9 @@ export default function AdminHome({ profile }) {
                 <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
                 {countErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{countErr}</p>}
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                  <Stat label="المخدومين" value={counts.kids} />
-                  <Stat label="الفصول" value={counts.classes} />
-                  <Stat label="الفعاليات" value={counts.events} />
+                  <Stat label="المخدومين" value={counts.kids} onClick={() => setTab('kids')} />
+                  <Stat label="الفصول" value={counts.classes} onClick={() => setTab('setup')} />
+                  <Stat label="الفعاليات" value={counts.events} onClick={() => setTab('events')} />
                 </div>
               </section>
             </div>
@@ -149,11 +149,23 @@ function Tab({ active, onClick, children }) {
   );
 }
 
-function Stat({ label, value }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center sm:p-5">
+function Stat({ label, value, onClick }) {
+  const body = (
+    <>
       <div className="text-2xl font-black text-[#1d2f52] sm:text-3xl">{value ?? '…'}</div>
       <div className="text-sm font-semibold text-[#684a2c]">{label}</div>
-    </div>
+    </>
+  );
+  const cls = 'flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center sm:p-5';
+  if (!onClick) return <div className={cls}>{body}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label}: ${value ?? ''}، افتح الصفحة`}
+      className={`${cls} transition hover:border-[#d4af37] hover:bg-[#fff1d1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d4af37]`}
+    >
+      {body}
+    </button>
   );
 }
