@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { applyBrandColor, generateShades, DEFAULT_BRAND_COLOR } from '../lib/theme.js';
+import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
 import { uploadBrandLogo } from '../lib/branding.js';
 
@@ -57,12 +57,6 @@ export default function AdminSettings() {
 
   function toggleSlot(id) {
     setShowOn((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
-
-  // معاينة حية: اللون بيتطبّق على الموقع كله وإنت لسه بتختار، قبل ما تحفظ
-  function previewColor(hex) {
-    setColor(hex);
-    applyBrandColor(hex);
   }
 
   async function save() {
@@ -175,33 +169,6 @@ export default function AdminSettings() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">ألوان الموقع</h2>
-        <p className="text-sm text-slate-500">
-          اختار لون واحد بس، وهيتولّد منه كل تدرجات الألوان في الموقع كله (الأزرار، العناوين، التبويبات، الكروت...) تلقائي —
-          تحكّم كامل في شكل الموقع من غير ما نلمس كود.
-        </p>
-        <div className="flex items-center gap-3">
-          <input
-            type="color"
-            value={color}
-            onChange={(e) => previewColor(e.target.value)}
-            className="h-12 w-20 cursor-pointer rounded-lg border border-slate-300"
-          />
-          <button
-            type="button"
-            onClick={() => previewColor(DEFAULT_BRAND_COLOR)}
-            className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600"
-          >
-            استعادة اللون الافتراضي
-          </button>
-        </div>
-        <div className="flex overflow-hidden rounded-xl">
-          {Object.values(generateShades(color)).map((hex, i) => (
-            <span key={i} style={{ background: hex }} className="h-6 flex-1" />
-          ))}
-        </div>
-      </section>
 
       <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
         <h2 className="font-extrabold text-brand-900">خصوصية شاشة الترتيب</h2>
