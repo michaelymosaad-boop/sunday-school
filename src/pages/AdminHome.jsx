@@ -8,6 +8,7 @@ import { AttendanceConsole } from './ServantHome.jsx';
 import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
 import AdminBadges from '../components/AdminBadges.jsx';
+import { EntryHeader } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
@@ -35,24 +36,32 @@ export default function AdminHome({ profile }) {
   }, [tab, isOnline]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold text-brand-900">لوحة الأدمن</h1>
-        <button
-          onClick={() => supabase.auth.signOut()}
-          className="rounded-xl bg-slate-200 px-4 py-2 font-semibold"
-        >
-          خروج
-        </button>
-      </header>
+    <div className="admin-church-shell min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+        <header className="no-print flex flex-col items-center gap-4 text-center">
+          <EntryHeader slot="login" fallback={<p className="text-sm font-bold text-amber-200">مدارس الأحد</p>} />
+          <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
+            <div>
+              <p className="text-sm font-semibold text-[#f7dda6]">أبطال مدارس الأحد</p>
+              <h1 className="text-2xl font-black text-white sm:text-3xl">لوحة الأدمن</h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="rounded-xl border border-[#e9cfa3]/70 px-4 py-2 text-sm font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              خروج
+            </button>
+          </div>
+        </header>
 
-      {!isOnline && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
-          🔴 أنت offline — البيانات مش هتتحدث لحد ما يرجع الاتصال
-        </div>
-      )}
+        {!isOnline && (
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+            أنت غير متصل بالإنترنت — البيانات مش هتتحدث لحد ما يرجع الاتصال
+          </div>
+        )}
 
-      <nav className="no-print flex flex-wrap gap-2">
+        <nav aria-label="أقسام لوحة الأدمن" className="no-print flex flex-wrap gap-2">
         <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>
         <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين</Tab>
         <Tab active={tab === 'setup'} onClick={() => setTab('setup')}>الإعداد</Tab>
@@ -65,30 +74,44 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
 
-      {tab === 'home' && (
-        <>
-          <p className="text-slate-600">أهلاً {profile.display_name}. الاتصال بقاعدة البيانات شغّال.</p>
-          <div className="grid grid-cols-3 gap-4">
-            {countErr && <p className="col-span-full rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{countErr}</p>}
-            <Stat label="المخدومين" value={counts.kids} />
-            <Stat label="الفصول" value={counts.classes} />
-            <Stat label="الفعاليات" value={counts.events} />
-          </div>
-        </>
-      )}
+        <main className="rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
+          {tab === 'home' && (
+            <div className="flex flex-col gap-6">
+              <div className="flex items-center justify-between gap-4 border-b border-[#e9cfa3] pb-5">
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm font-bold text-[#806039]">أهلاً بيك في خدمة مدارس الأحد</p>
+                  <h2 className="text-2xl font-black text-[#1d2f52] sm:text-3xl">أهلاً {profile.display_name}</h2>
+                  <p className="text-sm text-slate-600">تابع الخدمة وأدر بياناتها من مكان واحد.</p>
+                </div>
+                <img src="/entry/david.png" alt="" aria-hidden="true" className="h-28 w-auto shrink-0 object-contain sm:h-36" />
+              </div>
+              <section aria-label="ملخص الخدمة" className="flex flex-col gap-3">
+                <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
+                {countErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{countErr}</p>}
+                <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                  <Stat label="المخدومين" value={counts.kids} />
+                  <Stat label="الفصول" value={counts.classes} />
+                  <Stat label="الفعاليات" value={counts.events} />
+                </div>
+              </section>
+            </div>
+          )}
 
-      {(tab === 'kids' || tab === 'setup') && <AdminKids section={tab} onGoSetup={() => setTab('setup')} />}
-      {tab === 'events' && <AdminEvents />}
-      {tab === 'servants' && <AdminServants />}
-      {tab === 'attendance' && (
-        <div className="mx-auto max-w-md space-y-4">
-          <AttendanceConsole profile={profile} />
-        </div>
-      )}
-      {tab === 'board' && <StaffBoard />}
-      {tab === 'badges' && <AdminBadges />}
-      {tab === 'messages' && <AdminMessages />}
-      {tab === 'settings' && <AdminSettings />}
+          {(tab === 'kids' || tab === 'setup') && <AdminKids section={tab} onGoSetup={() => setTab('setup')} />}
+          {tab === 'events' && <AdminEvents />}
+          {tab === 'servants' && <AdminServants />}
+          {tab === 'attendance' && (
+            <div className="mx-auto max-w-md space-y-4">
+              <AttendanceConsole profile={profile} />
+            </div>
+          )}
+          {tab === 'board' && <StaffBoard />}
+          {tab === 'badges' && <AdminBadges />}
+          {tab === 'messages' && <AdminMessages />}
+          {tab === 'settings' && <AdminSettings />}
+        </main>
+        <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
+      </div>
     </div>
   );
 }
@@ -96,8 +119,10 @@ export default function AdminHome({ profile }) {
 function Tab({ active, onClick, children }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`rounded-xl px-4 py-2 font-bold ${active ? 'bg-brand-700 text-white' : 'bg-white text-slate-700 shadow'}`}
+      aria-current={active ? 'page' : undefined}
+      className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
     >
       {children}
     </button>
@@ -106,9 +131,9 @@ function Tab({ active, onClick, children }) {
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-2xl bg-white p-4 text-center shadow">
-      <div className="text-3xl font-extrabold text-brand-900">{value ?? '…'}</div>
-      <div className="text-sm text-slate-500">{label}</div>
+    <div className="flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center sm:p-5">
+      <div className="text-2xl font-black text-[#1d2f52] sm:text-3xl">{value ?? '…'}</div>
+      <div className="text-sm font-semibold text-[#684a2c]">{label}</div>
     </div>
   );
 }
