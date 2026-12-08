@@ -144,41 +144,6 @@ export default function AdminSettings() {
     <div className="mx-auto max-w-2xl space-y-6">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">الهوية الكنسية</h2>
-        <Field label="اسم الكنيسة">
-          <input
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            value={churchName}
-            onChange={(e) => setChurchName(e.target.value)}
-            placeholder="مثال: كنيسة ..."
-          />
-        </Field>
-        <Field label="اسم الخدمة">
-          <input
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            value={serviceName}
-            onChange={(e) => setServiceName(e.target.value)}
-            placeholder="مثال: مدارس الأحد"
-          />
-        </Field>
-        <Field label="رسالة ترحيبية (اختياري)">
-          <textarea
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            rows={2}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-        </Field>
-        <LogoField label="لوجو الكنيسة" url={logoUrl} onUploaded={setLogoUrl} onRemove={() => setLogoUrl('')} kind="church" />
-        <LogoField
-          label="لوجو الخدمة (بيظهر فوق على الشمال في شاشة الدخول)"
-          url={serviceLogoUrl}
-          onUploaded={setServiceLogoUrl}
-          onRemove={() => setServiceLogoUrl('')}
-          kind="service"
-        />
-      </section>
 
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="font-extrabold text-brand-900">فين تظهر الهوية؟</h2>
