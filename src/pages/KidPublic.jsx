@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
+import RoleHeader from '../components/RoleHeader.jsx';
 
 export default function KidPublic({ code }) {
   const [data, setData] = useState(null);
@@ -72,11 +73,11 @@ export default function KidPublic({ code }) {
 
   return (
     <Shell>
-      <div className="flex-1 space-y-4 overflow-y-auto pb-24 pt-4">
+      <main className="mb-24 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
         {tab === 'me' && <MeTab data={data} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
-      </div>
+      </main>
       <BottomNav tab={tab} setTab={setTab} />
     </Shell>
   );
@@ -84,30 +85,38 @@ export default function KidPublic({ code }) {
 
 /* ——— القالب العام + التنقل السفلي ——— */
 function Shell({ children }) {
-  return <div className="mx-auto flex min-h-screen max-w-md flex-col px-4">{children}</div>;
+  return (
+    <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6">
+      <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-md flex-col gap-5">
+        <RoleHeader title="صفحة المخدوم" />
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function Center({ children }) {
-  return <div className="grid flex-1 place-items-center">{children}</div>;
+  return <div className="grid flex-1 place-items-center rounded-[1.75rem] border border-[#e9cfa3] bg-white p-6 text-center shadow-2xl">{children}</div>;
 }
 
 function BottomNav({ tab, setTab }) {
   const items = [
-    { id: 'me', label: 'إنت مين', icon: '🙋' },
-    { id: 'board', label: 'الترتيب', icon: '🏆' },
-    { id: 'points', label: 'نقاطي', icon: '⭐' },
+    { id: 'me', label: 'إنت مين' },
+    { id: 'board', label: 'الترتيب' },
+    { id: 'points', label: 'نقاطي' },
   ];
   return (
-    <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-md border-t border-slate-200 bg-white/95 backdrop-blur">
+    <nav aria-label="أقسام صفحة المخدوم" className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md gap-2 rounded-2xl border border-[#e9cfa3] bg-[#3b2412] p-2 shadow-2xl">
       {items.map((it) => (
         <button
           key={it.id}
+          type="button"
           onClick={() => setTab(it.id)}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-bold ${
-            tab === it.id ? 'text-brand-700' : 'text-slate-400'
+          aria-current={tab === it.id ? 'page' : undefined}
+          className={`min-h-11 flex-1 rounded-xl px-2 py-2 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+            tab === it.id ? 'bg-[#e9cfa3] text-[#3b2412]' : 'text-[#fff8e4] hover:bg-[#684a2c]'
           }`}
         >
-          <span className="text-lg">{it.icon}</span>
           {it.label}
         </button>
       ))}

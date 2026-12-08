@@ -6,6 +6,7 @@ import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import { friendlyError } from '../lib/errors.js';
 import { BonusModal, MoveModal } from '../components/SummaryModals.jsx';
+import RoleHeader from '../components/RoleHeader.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -17,18 +18,19 @@ export default function ServantHome({ profile }) {
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
 
   return (
-    <div className="mx-auto max-w-md space-y-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-extrabold text-brand-900">أهلاً {profile.display_name}</h1>
+    <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <RoleHeader title={`أهلاً ${profile.display_name}`} action={
         <button
+          type="button"
           onClick={() => supabase.auth.signOut()}
-          className="rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-700"
+          className="min-h-11 rounded-xl border border-[#e9cfa3]/70 px-4 py-2 text-sm font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           خروج
         </button>
-      </header>
+      } />
 
-      <nav className="flex gap-2">
+      <nav aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <Tab active={section === 'attendance'} onClick={() => setSection('attendance')}>تسجيل الحضور</Tab>
         <Tab active={section === 'board'} onClick={() => setSection('board')}>الترتيب والنقط</Tab>
         {canAddKids && (
@@ -42,11 +44,15 @@ export default function ServantHome({ profile }) {
         )}
       </nav>
 
-      {section === 'attendance' && <AttendanceConsole profile={profile} />}
-      {section === 'board' && <StaffBoard />}
-      {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
-      {section === 'edit' && canEdit && <ServantEditKids profile={profile} />}
-      {section === 'export' && canExport && <ServantKidsExport />}
+      <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
+        {section === 'attendance' && <AttendanceConsole profile={profile} />}
+        {section === 'board' && <StaffBoard />}
+        {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
+        {section === 'edit' && canEdit && <ServantEditKids profile={profile} />}
+        {section === 'export' && canExport && <ServantKidsExport />}
+      </main>
+      <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
+      </div>
     </div>
   );
 }
@@ -1196,8 +1202,10 @@ function KidAvatar({ kid, size = 32 }) {
 function Tab({ active, onClick, children }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`rounded-xl px-4 py-2 font-bold ${active ? 'bg-brand-700 text-white' : 'bg-white text-slate-700 shadow'}`}
+      aria-current={active ? 'page' : undefined}
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
     >
       {children}
     </button>
