@@ -4,9 +4,9 @@ import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
 import { uploadBrandLogo } from '../lib/branding.js';
 
+// الخانات اللي الهوية (اسم الكنيسة والخدمة) بتظهر فيها. شاشة الترتيب شيلناها لأنها مش بتتقرأ في أي مكان
 const SLOTS = [
-  { id: 'login', label: 'شاشة الدخول' },
-  { id: 'board', label: 'شاشة الترتيب' },
+  { id: 'login', label: 'شاشة الدخول والصفحة الرئيسية للأدمن' },
 ];
 
 export default function AdminSettings() {
@@ -182,7 +182,7 @@ export default function AdminSettings() {
 
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="font-extrabold text-brand-900">فين تظهر الهوية؟</h2>
-        <p className="text-sm text-slate-500">لو اسم الكنيسة والشعار فاضيين، مفيش حاجة هتتعرض برضه حتى لو فعّلت المكان.</p>
+        <p className="text-sm text-slate-500">لو اسم الكنيسة والشعار فاضيين، مفيش حاجة هتتعرض برضه حتى لو فعّلت الخانة. الشعارات مش بتظهر في شاشة الدخول لأنها جوه الصورة نفسها.</p>
         <div className="flex flex-wrap gap-3">
           {SLOTS.map((s) => (
             <label key={s.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
