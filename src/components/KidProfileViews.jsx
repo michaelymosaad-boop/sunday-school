@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { BADGE_META } from '../lib/badges.js';
 import ChurchBranding from './ChurchBranding.jsx';
@@ -41,7 +41,7 @@ export function withRanks(rowsSortedDesc) {
 }
 
 /* ——— بيانات المخدوم (إنت مين) ——— */
-export function MeTab({ data }) {
+export function MeTab({ data, showSummary = true }) {
   return (
     <section className="flex flex-col items-center gap-3 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-6 text-center shadow-sm">
       {data.photo ? (
@@ -53,11 +53,13 @@ export function MeTab({ data }) {
       )}
       <h1 className="text-xl font-extrabold text-brand-900">{data.name}</h1>
       <p className="text-slate-500">{data.class}</p>
-      <div className="grid w-full grid-cols-3 gap-3 pt-2">
-        <Stat label="النقاط" value={data.points} />
-        <Stat label="المركز" value={`${data.rank} من ${data.total}`} />
-        <Stat label="الحضور" value={data.scans.filter((s) => s.position != null).length} />
-      </div>
+      {showSummary && (
+        <div className="grid w-full grid-cols-3 gap-3 pt-2">
+          <Stat label="النقاط" value={data.points} />
+          <Stat label="المركز" value={`${data.rank} من ${data.total}`} />
+          <Stat label="الحضور" value={data.scans.filter((s) => s.position != null).length} />
+        </div>
+      )}
     </section>
   );
 }
@@ -139,7 +141,7 @@ export function FloatingStars({ count = 6 }) {
 // meId: اللي بيتلوّن وتظهر له كارت "مركزه" لو مش ظاهر في القايمة (في شاشة المخدوم = نفسه، وعند الخادم = اللي بيتفرج عليه دلوقتي)
 // onKidClick: لو موجودة، الصفوف بتبقى قابلة للدوس عليها (عند الخادم/الأدمن) لفتح بيانات مخدوم تاني
 // boardSettings = { nameFormat: 'full'|'short', showGlobalRank: true|false }
-export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boardSettings = {}, classNames, classFilter, onClassChange, scope: scopeProp, onScopeChange }) {
+export function BoardTab({ data, board, meId, onKidClick, showVerse = true, showBranding = true, boardSettings = {}, classNames, classFilter, onClassChange, scope: scopeProp, onScopeChange }) {
   const nameFormat = boardSettings.nameFormat ?? 'full';
   const showGlobalRank = boardSettings.showGlobalRank ?? true;
 
@@ -165,7 +167,7 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
 
   return (
     <div className="space-y-4">
-      <ChurchBranding slot="board" />
+      {showBranding && <ChurchBranding slot="board" />}
       {showVerse && <VerseBanner />}
 
       {/* تاب التبديل بين الكل / الفصل — بيظهر بس لو الترتيب العام مفعّل */}
@@ -360,8 +362,16 @@ export function BadgesSection({ deviceId }) {
   );
 }
 
-export function PointsTab({ data, starLevels, allEvents }) {
+export function PointsTab({ data, starLevels, allEvents, showAttendance = false }) {
+  const attendanceRef = useRef(null);
   const [month, setMonth] = useState(monthKey());
+
+  useEffect(() => {
+    if (showAttendance && attendanceRef.current) {
+      attendanceRef.current.scrollIntoView({ block: 'start' });
+      attendanceRef.current.focus({ preventScroll: true });
+    }
+  }, [showAttendance]);
   const [year, m] = month.split('-').map(Number);
 
   const weeksCount = Math.min(5, Math.ceil(daysInMonth(year, m) / 7));
@@ -452,7 +462,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
         )}
       </section>
 
-      <section className="space-y-2 rounded-2xl bg-white p-5 shadow">
+      <section ref={attendanceRef} tabIndex={-1} className="space-y-2 rounded-2xl bg-white p-5 shadow focus:outline-none">
         <h2 className="font-extrabold text-brand-900">كل حضورك</h2>
         {data.scans.length === 0 && <p className="text-slate-500">لسه مفيش حضور مسجل.</p>}
         <ul className="divide-y">
@@ -471,11 +481,18 @@ export function PointsTab({ data, starLevels, allEvents }) {
   );
 }
 
-export function Stat({ label, value }) {
+export function Stat({ label, value, onClick }) {
+  const content = (
+    <>
+      <span className="block text-lg font-extrabold text-brand-900">{value}</span>
+      <span className="block text-xs text-slate-500">{label}</span>
+    </>
+  );
+  const className = 'min-w-0 rounded-xl border border-[#e9cfa3] bg-white p-2 text-center';
+  if (!onClick) return <div className={className}>{content}</div>;
   return (
-    <div className="rounded-xl border border-[#e9cfa3] bg-white p-2">
-      <div className="text-lg font-extrabold text-brand-900">{value}</div>
-      <div className="text-xs text-slate-500">{label}</div>
-    </div>
+    <button type="button" onClick={onClick} aria-label={`عرض ${label}: ${value}`} className={`${className} min-h-16 transition hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700`}>
+      {content}
+    </button>
   );
 }

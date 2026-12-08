@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
+import { MeTab, BoardTab, PointsTab, BadgesSection, Stat, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
 
 export default function KidPublic({ code }) {
@@ -11,6 +11,12 @@ export default function KidPublic({ code }) {
   const [boardSettings, setBoardSettings] = useState({});
   const [err, setErr] = useState('');
   const [tab, setTab] = useState('me');
+  const [showAttendance, setShowAttendance] = useState(false);
+
+  function navigate(nextTab, attendance = false) {
+    setShowAttendance(attendance);
+    setTab(nextTab);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -74,11 +80,27 @@ export default function KidPublic({ code }) {
   return (
     <Shell>
       <main className="mb-24 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
-        {tab === 'me' && <MeTab data={data} />}
-        {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
-        {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
+        {tab === 'me' && (
+          <div className="flex flex-col gap-4">
+            <section aria-labelledby="kid-summary-title" className="flex flex-col gap-3">
+              <h2 id="kid-summary-title" className="text-lg font-black text-[#1d2f52]">ملخصك</h2>
+              <div className="grid grid-cols-3 gap-2">
+                <Stat label="النقاط" value={data.points} onClick={() => navigate('points')} />
+                <Stat label="المركز" value={`${data.rank} من ${data.total}`} onClick={() => navigate('board')} />
+                <Stat label="الحضور" value={data.scans.filter((s) => s.position != null).length} onClick={() => navigate('points', true)} />
+              </div>
+            </section>
+            <section aria-labelledby="kid-profile-title" className="flex flex-col gap-3">
+              <h2 id="kid-profile-title" className="text-lg font-black text-[#1d2f52]">بروفايلك</h2>
+              <MeTab data={data} showSummary={false} />
+            </section>
+            {data.device_id && <BadgesSection deviceId={data.device_id} />}
+          </div>
+        )}
+        {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} showBranding={false} />}
+        {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} showAttendance={showAttendance} />}
       </main>
-      <BottomNav tab={tab} setTab={setTab} />
+      <BottomNav tab={tab} setTab={navigate} />
     </Shell>
   );
 }
