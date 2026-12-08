@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useBranding } from '../components/ChurchBranding.jsx';
+import ServantActivate from '../components/ServantActivate.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -265,6 +266,11 @@ function StaffLogin({ onCancel, onDone }) {
   const [pass, setPass]     = useState('');
   const [err, setErr]       = useState('');
   const [loading, setLoading] = useState(false);
+  const [activating, setActivating] = useState(false);
+
+  if (activating) {
+    return <ServantActivate onCancel={() => setActivating(false)} onDone={onDone} />;
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -332,6 +338,14 @@ function StaffLogin({ onCancel, onDone }) {
               {loading ? '...' : 'دخول'}
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={() => setActivating(true)}
+            className="min-h-11 w-full text-sm font-bold text-[#684a2c] underline underline-offset-2"
+          >
+            أول مرة؟ فعّل حسابك
+          </button>
 
           <button
             type="button"

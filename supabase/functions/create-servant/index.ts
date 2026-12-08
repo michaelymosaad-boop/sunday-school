@@ -9,6 +9,25 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+
+// تاريخ الميلاد لازم يكون yyyy-mm-dd
+function parseBirth(v: unknown): string {
+  const m = String(v ?? '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) throw new Error('تاريخ الميلاد لازم يكون بالشكل yyyy-mm-dd');
+  return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+}
+
+// كلمة سر عشوائية للإنشاء (الخادم بيغيّرها بنفسه من شاشة التفعيل)
+function randomPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -81,6 +100,86 @@ Deno.serve(async (req: Request) => {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    // ——— تعديل بيانات خادم (الاسم، التليفون، الإيميل، تاريخ الميلاد) ———
+    if (body.action === 'update') {
+      const admin = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+      );
+      const { data: target } = await admin.from('profiles').select('role').eq('id', body.id).maybeSingle();
+      if (target?.role !== 'servant') return jsonRes({ error: 'مش خادم' }, 400);
+
+      const name = String(body.display_name ?? '').trim();
+      const email = String(body.email ?? '').trim().toLowerCase();
+      if (!name) return jsonRes({ error: 'الاسم مطلوب' }, 400);
+      if (!email.includes('@')) return jsonRes({ error: 'الإيميل مش صح' }, 400);
+      const birth = parseBirth(body.birth_date);
+      const phone = String(body.phone ?? '').trim() || null;
+
+      const { data: dupe } = await admin.from('profiles').select('id').eq('email', email).neq('id', body.id).maybeSingle();
+      if (dupe) return jsonRes({ error: 'الإيميل ده مستخدم قبل كده' }, 409);
+
+      const { error: authErr } = await admin.auth.admin.updateUserById(body.id, { email, email_confirm: true });
+      if (authErr) return jsonRes({ error: authErr.message }, 400);
+
+      const { error: upErr } = await admin
+        .from('profiles')
+        .update({ display_name: name, email, login_name: email, phone, birth_date: birth })
+        .eq('id', body.id);
+      if (upErr) return jsonRes({ error: upErr.message }, 400);
+      return jsonRes({ ok: true });
+    }
+
+    // ——— إنشاء خادم بالبيانات الجديدة (اسم + تليفون + إيميل + تاريخ ميلاد) ———
+    if (body.email !== undefined) {
+      const admin = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+      );
+      const name = String(body.display_name ?? '').trim();
+      const email = String(body.email ?? '').trim().toLowerCase();
+      if (!name || !email.includes('@')) return jsonRes({ error: 'بيانات ناقصة' }, 400);
+      const birth = parseBirth(body.birth_date);
+      const phone = String(body.phone ?? '').trim() || null;
+
+      const { data: dupe } = await admin.from('profiles').select('id').eq('email', email).maybeSingle();
+      if (dupe) return jsonRes({ error: `الإيميل ${email} موجود قبل كده` }, 409);
+
+      const { data: created, error: createErr } = await admin.auth.admin.createUser({
+        email,
+        password: randomPassword(),
+        email_confirm: true,
+      });
+      if (createErr) return jsonRes({ error: createErr.message }, 400);
+
+      const { error: profErr } = await admin.from('profiles').insert({
+        id: created.user.id,
+        role: 'servant',
+        login_name: email,
+        display_name: name,
+        email,
+        phone,
+        birth_date: birth,
+        must_change_password: true,
+        is_active: true,
+      });
+      if (profErr) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        return jsonRes({ error: profErr.message }, 400);
+      }
+
+      const ids: number[] = Array.isArray(body.event_ids) ? body.event_ids : [];
+      if (ids.length > 0) {
+        const { error: evtErr } = await admin
+          .from('staff_events')
+          .insert(ids.map((eid) => ({ staff_id: created.user.id, event_id: eid })));
+        if (evtErr) return jsonRes({ error: evtErr.message }, 400);
+      }
+      return jsonRes({ ok: true, id: created.user.id });
     }
 
     const { login_name, display_name, password, event_ids } = body;

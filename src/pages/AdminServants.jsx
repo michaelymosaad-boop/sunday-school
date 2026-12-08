@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 
-// إدارة الخدام: إنشاء حساب + تحديد الفعاليات + تفعيل/إيقاف + مسح
-// الصلاحيات الإضافية لكل خادم. `live` = متفعلة على السيرفر دلوقتي
+// إدارة الخدام: بيانات الخادم (اسم ثلاثي + تليفون + إيميل + تاريخ ميلاد) + الفعاليات + الصلاحيات
+// الخادم بيفعّل حسابه بنفسه من شاشة الدخول (بالاسم وتاريخ الميلاد) ويختار كلمة السر
 const PERM_LABEL = {
   add_kid: 'إضافة مخدومين',
   adjust: 'تعديل النقط',
@@ -11,19 +11,52 @@ const PERM_LABEL = {
   reports: 'سحب بيانات المخدومين',
   edit_data: 'تعديل بيانات المخدومين والأرقام',
 };
+// `live` = متفعلة على السيرفر دلوقتي
 const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true };
 
-// اسم العمود في إكسيل تحديث أرقام الخدام
-const SERVANT_PHONE_COL = 'رقم واتساب';
-const SERVANT_NAME_COL = 'اسم الخادم';
-function normName(s) {
-  return String(s ?? '').trim().replace(/\s+/g, ' ');
-}
+// أسماء الأعمدة في إكسيل الخدام
+const COL_NAME = 'الاسم الثلاثي';
+const COL_PHONE = 'التليفون';
+const COL_EMAIL = 'الإيميل';
+const COL_BIRTH = 'تاريخ الميلاد';
+
 const PERM_VALUES = [
   { value: 'none', label: 'ممنوع' },
   { value: 'direct', label: 'مباشرة' },
   { value: 'approve', label: 'بموافقة الأدمن' },
 ];
+
+function normName(s) {
+  return String(s ?? '').trim().replace(/\s+/g, ' ');
+}
+function normEmail(s) {
+  return String(s ?? '').trim().toLowerCase();
+}
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+// تاريخ الميلاد من إكسيل: بيقبل yyyy-mm-dd، أو d/m/yyyy، أو رقم تاريخ إكسيل
+function parseBirthCell(v) {
+  if (v === '' || v == null) return '';
+  if (typeof v === 'number') {
+    const d = XLSX.SSF.parse_date_code(v);
+    return d ? `${d.y}-${pad(d.m)}-${pad(d.d)}` : '';
+  }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  return '';
+}
+
+// التليفون من إكسيل: الرقم لو اتقري كرقم بيفقد الصفر الأول
+function phoneCell(v) {
+  const s = String(v ?? '').replace(/\s+/g, '').trim();
+  if (/^1\d{9}$/.test(s)) return '0' + s;
+  return s;
+}
 
 export default function AdminServants() {
   const [servants, setServants] = useState([]);
@@ -34,29 +67,30 @@ export default function AdminServants() {
 
   // فورم إضافة خادم جديد
   const [showForm,     setShowForm]     = useState(false);
-  const [loginName,    setLoginName]    = useState('');
-  const [password,     setPassword]     = useState('');
-  const [selectedEvts, setSelectedEvts] = useState(new Set()); // event ids المختارة
+  const [newName,      setNewName]      = useState('');
+  const [newPhone,     setNewPhone]     = useState('');
+  const [newEmail,     setNewEmail]     = useState('');
+  const [newBirth,     setNewBirth]     = useState('');
+  const [selectedEvts, setSelectedEvts] = useState(new Set());
 
   // تأكيد حذف
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
-  // توسيع بطاقة الخادم لتعديل الفعاليات
+  // توسيع بطاقة الخادم للتعديل
   const [expandedId, setExpandedId] = useState(null);
-  // الفعاليات المعدّلة في وضع التعديل
+  const [editForm, setEditForm] = useState({ name: '', phone: '', email: '', birth: '' });
   const [editEvts, setEditEvts] = useState(new Set());
-  const [editPhone, setEditPhone] = useState('');
 
   // استيراد جماعي من إكسل
   const [importProgress, setImportProgress] = useState('');
-  const [importReport, setImportReport] = useState(null); // { ok: [...], failed: [...] }
+  const [importReport, setImportReport] = useState(null); // { ok: [...], updated: [...], failed: [...] }
   const fileInputRef = useRef(null);
 
   async function load() {
     const [{ data: sData, error: sErr }, { data: eData, error: eErr }] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, login_name, display_name, phone, is_active, role, permissions, staff_events(event_id)')
+        .select('id, login_name, display_name, phone, email, birth_date, is_active, role, permissions, staff_events(event_id)')
         .eq('role', 'servant')
         .order('display_name'),
       supabase
@@ -83,29 +117,27 @@ export default function AdminServants() {
   }
 
   // ——— إضافة خادم جديد ———
-  async function addServant(e) {
+  function addServant(e) {
     e.preventDefault();
-    const login   = loginName.trim();
-    const display = login; // اسم واحد بيُستخدم للدخول وللعرض
-    const pass    = password.trim();
-    if (!login || !display || !pass) return setErr('كمّل كل البيانات');
-    if (pass.length < 8) return setErr('كلمة السر لازم تكون 8 حروف على الأقل');
+    const name = normName(newName);
+    const email = normEmail(newEmail);
+    if (!name || !email || !newBirth) return setErr('كمّل الاسم والإيميل وتاريخ الميلاد');
 
-    run(async () => {
-      // إنشاء الحساب بيتم على السيرفر (Edge Function) لأنه محتاج service_role
+    return run(async () => {
       const { data: fnData, error: fnErr } = await supabase.functions.invoke('create-servant', {
         body: {
-          login_name:   login,
-          display_name: display,
-          password:     pass,
-          event_ids:    [...selectedEvts],
+          display_name: name,
+          email,
+          phone: phoneCell(newPhone),
+          birth_date: newBirth,
+          event_ids: [...selectedEvts],
         },
       });
       if (fnErr) throw fnErr;
       if (fnData?.error) throw new Error(fnData.error);
 
-      setMsg(`تم إنشاء حساب "${display}"`);
-      setLoginName(''); setPassword(''); setSelectedEvts(new Set());
+      setMsg(`تم إنشاء حساب "${name}" — يفعّله بنفسه من شاشة الدخول بالاسم وتاريخ الميلاد`);
+      setNewName(''); setNewPhone(''); setNewEmail(''); setNewBirth(''); setSelectedEvts(new Set());
       setShowForm(false);
       await load();
     });
@@ -139,13 +171,43 @@ export default function AdminServants() {
     });
   }
 
-  // ——— تعديل فعاليات خادم موجود ———
+  // ——— فتح بطاقة الخادم للتعديل ———
   function openEdit(s) {
     setExpandedId(s.id);
+    setEditForm({
+      name: s.display_name ?? '',
+      phone: s.phone ?? '',
+      email: s.email ?? '',
+      birth: s.birth_date ?? '',
+    });
     setEditEvts(new Set(s.staff_events.map((se) => se.event_id)));
-    setEditPhone(s.phone ?? '');
   }
 
+  // ——— حفظ بيانات الخادم (اسم، تليفون، إيميل، تاريخ ميلاد) ———
+  function saveDetails(s) {
+    const name = normName(editForm.name);
+    const email = normEmail(editForm.email);
+    if (!name || !email || !editForm.birth) return setErr('الاسم والإيميل وتاريخ الميلاد مطلوبين');
+
+    run(async () => {
+      const { data, error } = await supabase.functions.invoke('create-servant', {
+        body: {
+          action: 'update',
+          id: s.id,
+          display_name: name,
+          email,
+          phone: phoneCell(editForm.phone),
+          birth_date: editForm.birth,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setMsg(`اتحفظت بيانات "${name}"`);
+      await load();
+    });
+  }
+
+  // ——— حفظ فعاليات الخادم ———
   function saveEventAssignments(s) {
     run(async () => {
       // 1) امسح القديم
@@ -174,47 +236,6 @@ export default function AdminServants() {
     });
   }
 
-  // ——— رقم تليفون خادم (من شاشة الخادم نفسه أو من إكسيل) ———
-  function savePhone(s, phone) {
-    run(async () => {
-      const { error } = await supabase.from('profiles').update({ phone: normName(phone) || null }).eq('id', s.id);
-      if (error) throw error;
-      setMsg(`اتحفظ رقم "${s.display_name}"`);
-      await load();
-    });
-  }
-
-  // بيحدّث أرقام الخدام من إكسيل: كل خادم بيتطابق بالاسم، والخانات الفاضية مش بتمسح حاجة
-  async function updatePhonesFromExcel(file) {
-    setBusy(true); setErr(''); setMsg('');
-    try {
-      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
-      const byName = new Map(servants.map((s) => [normName(s.display_name), s]));
-      let updated = 0;
-      const missing = [];
-      for (const r of raw) {
-        const nameKey = Object.keys(r).find((k) => normName(k) === SERVANT_NAME_COL);
-        const phoneKey = Object.keys(r).find((k) => normName(k) === SERVANT_PHONE_COL);
-        const name = nameKey ? normName(r[nameKey]) : '';
-        const phone = phoneKey ? normName(r[phoneKey]) : '';
-        if (!name) continue;
-        const s = byName.get(name);
-        if (!s) { missing.push(name); continue; }
-        if (!phone) continue;
-        const { error } = await supabase.from('profiles').update({ phone }).eq('id', s.id);
-        if (error) throw error;
-        updated++;
-      }
-      setMsg(`اتحدّث رقم ${updated} خادم${missing.length ? ` · مش موجودين: ${missing.join('، ')}` : ''}`);
-      await load();
-    } catch (e) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function toggleEvt(id, setter) {
     setter((prev) => {
       const next = new Set(prev);
@@ -223,57 +244,73 @@ export default function AdminServants() {
     });
   }
 
-  // ——— قالب الإكسل: عمودين ثابتين + عمود لكل فعالية مسجلة دلوقتي ———
+  // ——— قالب الإكسل: الاسم الثلاثي، التليفون، الإيميل، تاريخ الميلاد ———
   function downloadTemplate() {
-    const headers = ['اسم الخادم', 'كلمة السر', ...events.map((ev) => ev.name)];
+    const headers = [COL_NAME, COL_PHONE, COL_EMAIL, COL_BIRTH];
     const ws = XLSX.utils.aoa_to_sheet([headers]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'خدام');
     XLSX.writeFile(wb, 'قالب_الخدام.xlsx');
   }
 
-  // ——— استيراد جماعي: صف لكل خادم، وعلامة (أي حاجة غير فاضي) في عمود الفعالية بتسندها له ———
+  // ——— استيراد جماعي: الخادم اللي إيميله موجود بيتحدّث، والجديد بيتسجّل ———
   async function importFromExcel(file) {
     setErr(''); setMsg(''); setImportReport(null);
     try {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true });
 
       const ok = [];
+      const updated = [];
       const failed = [];
-      const valid = rows.filter((r) => String(r['اسم الخادم'] ?? '').trim());
+      const valid = rows.filter((r) => normName(r[COL_NAME]));
+      const byEmail = new Map(servants.filter((s) => s.email).map((s) => [normEmail(s.email), s]));
 
       for (let i = 0; i < valid.length; i++) {
         const row = valid[i];
-        const login = String(row['اسم الخادم'] ?? '').trim();
-        const pass = String(row['كلمة السر'] ?? '').trim();
-        setImportProgress(`بيضيف ${i + 1} من ${valid.length}: ${login}...`);
+        const name = normName(row[COL_NAME]);
+        const email = normEmail(row[COL_EMAIL]);
+        const phone = phoneCell(row[COL_PHONE]);
+        const birth = parseBirthCell(row[COL_BIRTH]);
+        setImportProgress(`بيعالج ${i + 1} من ${valid.length}: ${name}...`);
 
-        if (!pass || pass.length < 8) {
-          failed.push({ name: login, reason: 'كلمة السر ناقصة أو أقل من 8 حروف' });
-          continue;
-        }
+        if (!email || !email.includes('@')) { failed.push({ name, reason: 'الإيميل ناقص أو مش صح' }); continue; }
+        if (!birth) { failed.push({ name, reason: 'تاريخ الميلاد ناقص أو مش مفهوم' }); continue; }
 
-        const eventIds = events
-          .filter((ev) => String(row[ev.name] ?? '').trim() && String(row[ev.name]).trim() !== '0')
-          .map((ev) => ev.id);
-
+        const existing = byEmail.get(email);
         try {
-          const { data, error } = await supabase.functions.invoke('create-servant', {
-            body: { login_name: login, display_name: login, password: pass, event_ids: eventIds },
-          });
-          if (error) throw error;
-          if (data?.error) throw new Error(data.error);
-          ok.push(login);
+          if (existing) {
+            const { data, error } = await supabase.functions.invoke('create-servant', {
+              body: {
+                action: 'update',
+                id: existing.id,
+                display_name: name,
+                email,
+                phone: phone || existing.phone || '',
+                birth_date: birth,
+              },
+            });
+            if (error) throw error;
+            if (data?.error) throw new Error(data.error);
+            updated.push(name);
+          } else {
+            const { data, error } = await supabase.functions.invoke('create-servant', {
+              body: { display_name: name, email, phone, birth_date: birth, event_ids: [] },
+            });
+            if (error) throw error;
+            if (data?.error) throw new Error(data.error);
+            byEmail.set(email, { id: data.id });
+            ok.push(name);
+          }
         } catch (e) {
-          failed.push({ name: login, reason: e.message });
+          failed.push({ name, reason: e.message });
         }
       }
 
       setImportProgress('');
-      setImportReport({ ok, failed });
+      setImportReport({ ok, updated, failed });
       await load();
     } catch (e) {
       setImportProgress('');
@@ -321,13 +358,24 @@ export default function AdminServants() {
           </div>
         </div>
 
+        <p className="text-xs text-slate-500">
+          الأعمدة: <b>{COL_NAME}</b> · <b>{COL_PHONE}</b> · <b>{COL_EMAIL}</b> · <b>{COL_BIRTH}</b>. الخادم اللي إيميله موجود بيتحدّث، والجديد بيتسجّل.
+        </p>
+
         {importProgress && (
           <p className="rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-700">{importProgress}</p>
         )}
 
         {importReport && (
           <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-            <p className="font-bold text-emerald-700">تم إنشاء {importReport.ok.length} خادم بنجاح{importReport.ok.length > 0 ? `: ${importReport.ok.join('، ')}` : ''}</p>
+            <p className="font-bold text-emerald-700">
+              تم إنشاء {importReport.ok.length} خادم{importReport.ok.length > 0 ? `: ${importReport.ok.join('، ')}` : ''}
+            </p>
+            {importReport.updated.length > 0 && (
+              <p className="font-bold text-brand-700">
+              اتحدّث {importReport.updated.length} خادم: {importReport.updated.join('، ')}
+              </p>
+            )}
             {importReport.failed.length > 0 && (
               <div>
                 <p className="font-bold text-red-600">فشل {importReport.failed.length}:</p>
@@ -351,33 +399,61 @@ export default function AdminServants() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
-                <span className="text-sm font-semibold text-slate-600">اسم الخادم (ده اللي هيدخل بيه)</span>
+                <span className="text-sm font-semibold text-slate-600">الاسم الثلاثي</span>
                 <input
                   name="servant-name"
                   autoComplete="off"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2"
                   placeholder="مثال: مرقس بطرس حنا"
-                  value={loginName}
-                  onChange={(e) => setLoginName(e.target.value)}
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
                   required
                   dir="rtl"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-sm font-semibold text-slate-600">كلمة السر (8 حروف على الأقل)</span>
+                <span className="text-sm font-semibold text-slate-600">الإيميل (ده هيدخل بيه)</span>
                 <input
-                  type="password"
-                  name="servant-password"
-                  autoComplete="new-password"
+                  type="email"
+                  name="servant-email"
+                  autoComplete="off"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="name@example.com"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
                   required
-                  minLength={8}
+                  dir="ltr"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-semibold text-slate-600">التليفون</span>
+                <input
+                  name="servant-phone"
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                  placeholder="01000000000"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  inputMode="tel"
+                  dir="ltr"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-semibold text-slate-600">تاريخ الميلاد</span>
+                <input
+                  type="date"
+                  name="servant-birth"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                  value={newBirth}
+                  onChange={(e) => setNewBirth(e.target.value)}
+                  required
                 />
               </label>
             </div>
+
+            <p className="text-xs text-slate-500">
+              الخادم بيفعّل حسابه بنفسه من شاشة الدخول: بيكتب اسمه الثلاثي وإيميله وتاريخ ميلاده، وبعدين يختار كلمة السر.
+            </p>
 
             {/* الفعاليات */}
             {events.length > 0 && (
@@ -412,23 +488,6 @@ export default function AdminServants() {
         )}
       </section>
 
-      {/* ——— تحديث أرقام الخدام من إكسيل ——— */}
-      {servants.length > 0 && (
-        <section className="space-y-2 rounded-2xl bg-white p-5 shadow">
-          <h2 className="text-lg font-extrabold text-brand-900">تحديث أرقام الخدام من Excel</h2>
-          <p className="text-xs text-slate-500">
-            الأعمدة: <b>{SERVANT_NAME_COL}</b> (زي اسم الدخول بالظبط) و<b>{SERVANT_PHONE_COL}</b>. الخانات الفاضية مش بتمسح الرقم.
-          </p>
-          <input
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            disabled={busy}
-            onChange={(e) => e.target.files[0] && updatePhonesFromExcel(e.target.files[0])}
-            className="text-sm"
-          />
-        </section>
-      )}
-
       {/* ——— قايمة الخدام ——— */}
       {servants.length === 0 && (
         <p className="text-center text-slate-500">مفيش خدام لسه — ابدأ بإضافة خادم.</p>
@@ -452,8 +511,9 @@ export default function AdminServants() {
               <div>
                 <h3 className="font-extrabold text-slate-800">{s.display_name}</h3>
                 <p className="text-sm text-slate-500">
-                  اسم الدخول:{' '}
-                  <span className="font-mono text-slate-700">{s.login_name}</span>
+                  <span className="font-mono text-slate-700" dir="ltr">{s.email || s.login_name}</span>
+                  {s.phone && <>{' · '}<span dir="ltr">{s.phone}</span></>}
+                  {s.birth_date && <>{' · '}<span>{s.birth_date}</span></>}
                   {' · '}
                   <span className={s.is_active ? 'font-semibold text-brand-600' : 'text-slate-400'}>
                     {s.is_active ? '🟢 نشط' : '⚪ موقوف'}
@@ -480,7 +540,7 @@ export default function AdminServants() {
                   onClick={() => expandedId === s.id ? setExpandedId(null) : openEdit(s)}
                   className="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-bold text-slate-700"
                 >
-                  {expandedId === s.id ? 'إغلاق' : 'الفعاليات'}
+                  {expandedId === s.id ? 'إغلاق' : 'تعديل'}
                 </button>
 
                 <button
@@ -520,29 +580,58 @@ export default function AdminServants() {
               </div>
             </div>
 
-            {/* ——— تعديل الفعاليات (قابل للطي) ——— */}
+            {/* ——— تعديل بيانات الخادم والفعاليات والصلاحيات (قابل للطي) ——— */}
             {expandedId === s.id && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-                <div className="flex flex-wrap items-end gap-2">
-                  <label className="flex-1 space-y-1">
-                    <span className="text-sm font-semibold text-slate-600">رقم واتساب الخادم</span>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold text-slate-600">الاسم الثلاثي</span>
                     <input
                       className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      inputMode="tel"
-                      placeholder="مثال: 01000000000"
+                      value={editForm.name}
+                      onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                      dir="rtl"
                     />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => savePhone(s, editPhone)}
-                    disabled={busy}
-                    className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
-                  >
-                    حفظ الرقم
-                  </button>
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold text-slate-600">الإيميل</span>
+                    <input
+                      type="email"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                      dir="ltr"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold text-slate-600">التليفون</span>
+                    <input
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                      inputMode="tel"
+                      placeholder="01000000000"
+                      dir="ltr"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold text-slate-600">تاريخ الميلاد</span>
+                    <input
+                      type="date"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                      value={editForm.birth}
+                      onChange={(e) => setEditForm((f) => ({ ...f, birth: e.target.value }))}
+                    />
+                  </label>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => saveDetails(s)}
+                  disabled={busy}
+                  className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+                >
+                  حفظ البيانات
+                </button>
 
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-slate-600">الصلاحيات الإضافية:</p>
@@ -588,7 +677,7 @@ export default function AdminServants() {
                   disabled={busy}
                   className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
                 >
-                  {busy ? '...' : 'حفظ'}
+                  {busy ? '...' : 'حفظ الفعاليات'}
                 </button>
               </div>
             )}
