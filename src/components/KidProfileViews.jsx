@@ -385,16 +385,17 @@ export function PointsTab({ data, starLevels, allEvents }) {
       {data.device_id && <BadgesSection deviceId={data.device_id} />}
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => shiftMonth(-1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
+          <button type="button" aria-label="الشهر السابق" onClick={() => shiftMonth(-1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
             ‹
           </button>
           <input
             type="month"
+            aria-label="شهر النقاط"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
             className="rounded-xl border border-slate-300 px-3 py-1.5 text-center font-bold text-brand-900"
           />
-          <button type="button" onClick={() => shiftMonth(1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
+          <button type="button" aria-label="الشهر التالي" onClick={() => shiftMonth(1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
             ›
           </button>
         </div>
