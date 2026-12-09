@@ -196,9 +196,9 @@ export default function AdminBadges() {
               <option value="">كل الفعاليات</option>
               {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
             </select>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="date" className="rounded-xl border border-slate-300 px-2 py-2" value={form.rule_from} onChange={(e) => setForm({ ...form, rule_from: e.target.value })} />
-              <input type="date" className="rounded-xl border border-slate-300 px-2 py-2" value={form.rule_to} onChange={(e) => setForm({ ...form, rule_to: e.target.value })} />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input type="date" className="w-full min-w-0 rounded-xl border border-slate-300 px-2 py-2" value={form.rule_from} onChange={(e) => setForm({ ...form, rule_from: e.target.value })} />
+              <input type="date" className="w-full min-w-0 rounded-xl border border-slate-300 px-2 py-2" value={form.rule_to} onChange={(e) => setForm({ ...form, rule_to: e.target.value })} />
             </div>
             <p className="text-xs text-slate-500 sm:col-span-2">الشارة بتتاخد بعد ما الفترة تخلص، ولو المخدوم حقق الشرط.</p>
           </div>

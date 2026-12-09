@@ -422,14 +422,14 @@ function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
       <div className="space-y-2">
         <p className="text-sm font-semibold text-slate-600">مراحل النقط</p>
         {tiers.map((tier, i) => (
-          <div key={tier.position} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-xl bg-white p-3">
-            <span className="font-semibold text-slate-700">{TIER_LABELS[i] ?? `مرحلة ${i + 1}`}</span>
-            <label className="flex items-center gap-1 text-sm text-slate-600">
+          <div key={tier.position} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+            <span className="min-w-0 font-semibold text-slate-700">{TIER_LABELS[i] ?? `مرحلة ${i + 1}`}</span>
+            <label className="flex flex-wrap items-center gap-1 text-sm text-slate-600">
               حتى
               <input
                 type="number"
                 min="0"
-                className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center disabled:bg-slate-100"
+                className="w-16 min-w-0 rounded-lg border border-slate-300 px-2 py-1 text-center disabled:bg-slate-100"
                 value={tier.up_to_minutes ?? ''}
                 disabled={tier.up_to_minutes === null}
                 placeholder="∞"
@@ -441,11 +441,11 @@ function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
               />
               دقيقة
             </label>
-            <label className="flex items-center gap-1 text-sm text-slate-600">
+            <label className="flex flex-wrap items-center gap-1 text-sm text-slate-600">
               <input
                 type="number"
                 min="0"
-                className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center"
+                className="w-16 min-w-0 rounded-lg border border-slate-300 px-2 py-1 text-center"
                 value={tier.points}
                 onChange={(e) => {
                   const next = [...tiers];

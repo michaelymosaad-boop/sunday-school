@@ -688,7 +688,7 @@ export function AttendanceConsole({ profile }) {
             </div>
           )}
 
-          <nav className="flex gap-2">
+          <nav className="grid grid-cols-3 gap-2">
             <Tab active={tab === 'camera'} onClick={() => setTab('camera')}>📷 مسح بالكاميرا</Tab>
             <Tab active={tab === 'list'} onClick={() => setTab('list')}>بحث بالاسم</Tab>
             <Tab active={tab === 'summary'} onClick={() => setTab('summary')}>ملخص</Tab>
@@ -1205,7 +1205,7 @@ function Tab({ active, onClick, children }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
+      className={`min-h-11 min-w-0 truncate rounded-xl border px-2 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
     >
       {children}
     </button>
