@@ -2,7 +2,7 @@
 // الأدمن بيكتب وصف للآية (مثلاً: "الرب راعيّ")، والدالة بتجيب الآية من ترجمة فاندايك
 // بالتشكيل، ومعاها المرجع. الأدمن بيراجع الآية قبل ما يحفظها.
 // بتستخدم Google Gemini (طبقة مجانية). المفتاح GEMINI_API_KEY بيتحط كسر في Supabase،
-// واسم الموديل في GEMINI_MODEL (اختياري، الافتراضي gemini-2.5-flash).
+// واسم الموديل في GEMINI_MODEL (اختياري، الافتراضي gemini-3.5-flash-lite).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'مفتاح الـ AI مش متظبط على السيرفر' }, 500);
-    const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+    const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
