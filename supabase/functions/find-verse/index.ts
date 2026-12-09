@@ -1,7 +1,8 @@
 // Edge Function: find-verse
 // الأدمن بيكتب وصف للآية (مثلاً: "الرب راعيّ")، والدالة بتجيب الآية من ترجمة فاندايك
 // بالتشكيل، ومعاها المرجع. الأدمن بيراجع الآية قبل ما يحفظها.
-// المفتاح ANTHROPIC_API_KEY بيتحط كسر في Supabase (supabase secrets set).
+// بتستخدم Google Gemini (طبقة مجانية). المفتاح GEMINI_API_KEY بيتحط كسر في Supabase،
+// واسم الموديل في GEMINI_MODEL (اختياري، الافتراضي gemini-2.5-flash).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -52,29 +53,30 @@ Deno.serve(async (req: Request) => {
     const description = String(body?.description ?? '').trim();
     if (description.length < 2) return json({ error: 'اكتب وصف للآية الأول' }, 400);
 
-    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'مفتاح الـ AI مش متظبط على السيرفر' }, 500);
+    const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
 
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-5-5',
-        max_tokens: 400,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: `الوصف: ${description}` }],
-      }),
-    });
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': apiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: 'user', parts: [{ text: `الوصف: ${description}` }] }],
+          generationConfig: { maxOutputTokens: 400, responseMimeType: 'application/json' },
+        }),
+      }
+    );
     if (!res.ok) return json({ error: 'الـ AI مرد بخطأ، جرّب تاني' }, 502);
 
     const data = await res.json();
-    const raw = (data?.content ?? [])
-      .filter((b: { type: string }) => b.type === 'text')
-      .map((b: { text: string }) => b.text)
+    const raw = (data?.candidates?.[0]?.content?.parts ?? [])
+      .map((p: { text?: string }) => p.text ?? '')
       .join('')
       .trim();
 
