@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { BADGE_META } from '../lib/badges.js';
-import ChurchBranding from './ChurchBranding.jsx';
 
 // المكوّنات دي مشتركة بين:
 //  - شاشة المخدوم العامة (KidPublic.jsx): بتوصف نفسه بس، تنقل سفلي، تفاعل محدود
@@ -165,7 +164,6 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
 
   return (
     <div className="space-y-4">
-      <ChurchBranding slot="board" />
       {showVerse && <VerseBanner />}
 
       {/* تاب التبديل بين الكل / الفصل — بيظهر بس لو الترتيب العام مفعّل */}
