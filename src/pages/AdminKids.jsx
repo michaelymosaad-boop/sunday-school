@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
 import { supabase } from '../lib/supabase.js';
@@ -113,6 +113,19 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
   const [points, setPoints] = useState({}); // kid_id -> مجموع النقط
   const [showManual, setShowManual] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // المنيو بيقفل لما المستخدم يدوس في أي حتة تانية في الشاشة، أو يضغط Escape
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   const [qrClassId, setQrClassId] = useState('');
   const [downloadProgress, setDownloadProgress] = useState('');
 
@@ -711,7 +724,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                   </button>
                 )}
               </div>
-              <div className="relative shrink-0">
+              <div ref={menuRef} className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
