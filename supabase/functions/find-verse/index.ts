@@ -72,7 +72,11 @@ Deno.serve(async (req: Request) => {
         }),
       }
     );
-    if (!res.ok) return json({ error: 'الـ AI مرد بخطأ، جرّب تاني' }, 502);
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 300);
+      console.error('gemini error', res.status, detail);
+      return json({ error: `الـ AI رفض الطلب (${res.status}): ${detail}` }, 502);
+    }
 
     const data = await res.json();
     const raw = (data?.candidates?.[0]?.content?.parts ?? [])
