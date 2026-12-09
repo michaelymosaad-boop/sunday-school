@@ -689,9 +689,9 @@ export function AttendanceConsole({ profile }) {
           )}
 
           <nav className="grid grid-cols-3 gap-2">
-            <Tab active={tab === 'camera'} onClick={() => setTab('camera')}>📷 مسح بالكاميرا</Tab>
-            <Tab active={tab === 'list'} onClick={() => setTab('list')}>بحث بالاسم</Tab>
-            <Tab active={tab === 'summary'} onClick={() => setTab('summary')}>ملخص</Tab>
+            <Tab className="min-w-0 truncate px-2" active={tab === 'camera'} onClick={() => setTab('camera')}>📷 مسح بالكاميرا</Tab>
+            <Tab className="min-w-0 truncate px-2" active={tab === 'list'} onClick={() => setTab('list')}>بحث بالاسم</Tab>
+            <Tab className="min-w-0 truncate px-2" active={tab === 'summary'} onClick={() => setTab('summary')}>ملخص</Tab>
           </nav>
 
           {ended && tab !== 'summary' && (
@@ -1071,8 +1071,8 @@ function SummaryTab({ event, profile, ended, date }) {
           const isMine = s.scanned_by === profile.id || profile.role === 'admin';
           const canUndo = !!s.scan_id && isMine && !ended;
           return (
-            <li key={s.kid_id} className="flex items-center gap-2 px-3 py-2">
-              <div className="min-w-0 flex-1">
+            <li key={s.kid_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="truncate font-semibold text-slate-800">{s.full_name}</p>
                 <p className="text-xs text-slate-400">
                   {className(s.class_id)} · {new Date(s.scanned_at).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' })}
@@ -1199,13 +1199,13 @@ function KidAvatar({ kid, size = 32 }) {
   );
 }
 
-function Tab({ active, onClick, children }) {
+function Tab({ active, onClick, children, className = 'shrink-0 whitespace-nowrap px-4' }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`min-h-11 min-w-0 truncate rounded-xl border px-2 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
+      className={`min-h-11 rounded-xl border py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${className} ${active ? 'border-[#f1dcb4] bg-[#e9cfa3] text-[#3b2412]' : 'border-[#e9cfa3]/50 bg-[#3b2412]/80 text-[#fff8e4] hover:bg-[#684a2c]'}`}
     >
       {children}
     </button>
