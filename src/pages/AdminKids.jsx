@@ -722,7 +722,7 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
                   +
                 </button>
                 {menuOpen && (
-                  <div className="absolute start-0 z-20 mt-1 flex w-56 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium shadow-md">
+                  <div className="absolute end-0 z-20 mt-1 flex w-56 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium shadow-md">
                     <button type="button" onClick={() => { setMenuOpen(false); setShowManual(true); }} className="px-4 py-3 text-start hover:bg-slate-50">
                       مخدوم يدوي
                     </button>
