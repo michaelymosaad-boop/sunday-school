@@ -689,7 +689,7 @@ export function AttendanceConsole({ profile }) {
           )}
 
           <nav className="grid grid-cols-3 gap-2">
-            <Tab className="min-w-0 truncate px-2" active={tab === 'camera'} onClick={() => setTab('camera')}>📷 مسح بالكاميرا</Tab>
+            <Tab className="min-w-0 truncate px-2" active={tab === 'camera'} onClick={() => setTab('camera')}>Scan</Tab>
             <Tab className="min-w-0 truncate px-2" active={tab === 'list'} onClick={() => setTab('list')}>بحث بالاسم</Tab>
             <Tab className="min-w-0 truncate px-2" active={tab === 'summary'} onClick={() => setTab('summary')}>ملخص</Tab>
           </nav>
