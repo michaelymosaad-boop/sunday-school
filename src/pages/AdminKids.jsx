@@ -42,6 +42,10 @@ const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 te
 const BTN_PRIMARY = 'rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
 const BTN_SECONDARY = 'rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50';
 const BTN_LINK = 'px-2 py-1 text-sm font-semibold text-brand-700';
+const CARD_BEIGE = 'space-y-3 rounded-[1.5rem] border border-[#e9cfa3] bg-white p-4';
+const INPUT_BEIGE = 'w-full rounded-lg border border-[#e9cfa3] bg-white px-3 py-2.5 text-sm text-[#1d2f52] outline-none focus:border-[#d4af37]';
+const BTN_BEIGE = 'rounded-lg bg-[#684a2c] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
+const BTN_BEIGE_SECONDARY = 'rounded-lg border border-[#e9cfa3] bg-[#fff8e4] px-4 py-2.5 text-sm font-semibold text-[#684a2c] disabled:opacity-50';
 const BTN_DANGER = 'rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
 
 // قسم قابل للطي: واحد بس مفتوح في نفس الوقت، والكل مقفول من الأول
@@ -66,7 +70,7 @@ function Panel({ id, title, openId, setOpenId, children }) {
 function Avatar({ src, name }) {
   if (src) return <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />;
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e9cfa3] text-sm font-bold text-[#3b2412]">
       {(name ?? '?').charAt(0)}
     </span>
   );
@@ -676,7 +680,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       {section === 'kids' && !profileKid && (
         <>
           {showManual && (
-            <section className={CARD}>
+            <section className={CARD_BEIGE}>
               <div className="flex items-center justify-between">
                 <h2 className={H2}>إضافة مخدوم</h2>
                 <button type="button" onClick={() => setShowManual(false)} className={BTN_LINK}>إغلاق</button>
@@ -690,7 +694,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <label className={`${INPUT} flex cursor-pointer items-center text-slate-500`}>
+                <label className={`${INPUT_BEIGE} flex cursor-pointer items-center text-[#806039]`}>
                   <input key={addPhotoKey} type="file" accept="image/*" className="hidden" onChange={(e) => setAddPhoto(e.target.files?.[0] ?? null)} />
                   <span className="truncate">{addPhoto ? addPhoto.name : 'اختار صورة (اختياري)'}</span>
                 </label>
@@ -706,19 +710,19 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 {pendingRequests.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div className="min-w-0 text-sm">
-                      <div className="font-semibold text-slate-800">
+                      <div className="font-semibold text-[#1d2f52]">
                         {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
                         {r.kind === 'adjust_points'
                           ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
                           : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[#806039]">
                         {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <button onClick={() => decideRequest(r, true)} disabled={busy} className={BTN_PRIMARY}>موافقة</button>
-                      <button onClick={() => decideRequest(r, false)} disabled={busy} className={BTN_SECONDARY}>رفض</button>
+                      <button onClick={() => decideRequest(r, true)} disabled={busy} className={BTN_BEIGE}>موافقة</button>
+                      <button onClick={() => decideRequest(r, false)} disabled={busy} className={BTN_BEIGE_SECONDARY}>رفض</button>
                     </div>
                   </li>
                 ))}
@@ -726,11 +730,11 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
             </section>
           )}
 
-          <section className={CARD}>
+          <section className={CARD_BEIGE}>
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  className={`${INPUT} h-11 py-0 leading-normal pe-10`}
+                  className={`${INPUT_BEIGE} h-11 py-0 leading-normal pe-10`}
                   placeholder="ابحث بالاسم"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -741,7 +745,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                     type="button"
                     onClick={() => setSearch('')}
                     aria-label="مسح البحث"
-                    className="absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-100"
+                    className="absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[#806039] hover:bg-slate-100"
                   >
                     ✕
                   </button>
@@ -753,26 +757,26 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-expanded={menuOpen}
                   aria-label="إضافة وتصدير"
-                  className="grid h-11 w-11 place-items-center rounded-lg bg-brand-700 text-xl font-bold leading-none text-white"
+                  className="grid h-11 w-11 place-items-center rounded-lg bg-[#684a2c] text-xl font-bold leading-none text-white"
                 >
                   +
                 </button>
                 {menuOpen && (
-                  <div className="absolute end-0 z-20 mt-1 flex w-56 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium shadow-md">
-                    <button type="button" onClick={() => { setMenuOpen(false); setShowManual(true); }} className="px-4 py-3 text-start hover:bg-slate-50">
+                  <div className="absolute end-0 z-20 mt-1 flex w-56 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-[#e9cfa3] bg-white text-sm font-medium shadow-md">
+                    <button type="button" onClick={() => { setMenuOpen(false); setShowManual(true); }} className="px-4 py-3 text-start hover:bg-[#fff8e4]">
                       مخدوم يدوي
                     </button>
-                    <button type="button" onClick={() => { setMenuOpen(false); onGoSetup?.(); }} className="px-4 py-3 text-start hover:bg-slate-50">
+                    <button type="button" onClick={() => { setMenuOpen(false); onGoSetup?.(); }} className="px-4 py-3 text-start hover:bg-[#fff8e4]">
                       استيراد من Excel
                     </button>
-                    <button type="button" onClick={() => { setMenuOpen(false); exportKids(); }} disabled={visibleKids.length === 0} className="px-4 py-3 text-start hover:bg-slate-50 disabled:opacity-50">
+                    <button type="button" onClick={() => { setMenuOpen(false); exportKids(); }} disabled={visibleKids.length === 0} className="px-4 py-3 text-start hover:bg-[#fff8e4] disabled:opacity-50">
                       تصدير Excel
                     </button>
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); downloadQrZip(visibleKids, filterClass ? className(Number(filterClass)) : 'كل الفصول'); }}
                       disabled={busy || visibleKids.length === 0}
-                      className="px-4 py-3 text-start hover:bg-slate-50 disabled:opacity-50"
+                      className="px-4 py-3 text-start hover:bg-[#fff8e4] disabled:opacity-50"
                     >
                       تحميل QR (ملف مضغوط)
                     </button>
@@ -782,7 +786,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
             </div>
             <div className="relative">
               <select
-                className={`${INPUT} h-11 appearance-none py-1 ps-9 leading-relaxed`}
+                className={`${INPUT_BEIGE} h-11 appearance-none py-1 ps-9 leading-relaxed`}
                 value={filterClass}
                 onChange={(e) => changeFilter(e.target.value)}
                 aria-label="فلتر الفصل"
@@ -792,12 +796,12 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
-              <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">▼</span>
+              <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-[#806039]">▼</span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#806039]">
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={allSelected} onChange={toggleAll} disabled={visibleKids.length === 0} />
+                <input type="checkbox" className="h-4 w-4 accent-[#684a2c]" checked={allSelected} onChange={toggleAll} disabled={visibleKids.length === 0} />
                 اختار الكل
               </label>
               <span>
@@ -806,20 +810,20 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
             </div>
 
             {selectedKids.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 p-2.5">
-                <select value={moveClassId} onChange={(e) => setMoveClassId(e.target.value)} className={`${INPUT} w-auto`} aria-label="اختار الفصل للنقل">
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#fff8e4] p-2.5">
+                <select value={moveClassId} onChange={(e) => setMoveClassId(e.target.value)} className={`${INPUT_BEIGE} w-auto`} aria-label="اختار الفصل للنقل">
                   <option value="">نقل لفصل...</option>
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <button onClick={moveSelected} disabled={busy || !moveClassId} className={BTN_PRIMARY}>نقل</button>
-                <button onClick={downloadZip} disabled={busy} className={BTN_SECONDARY}>تحميل الكروت</button>
+                <button onClick={moveSelected} disabled={busy || !moveClassId} className={BTN_BEIGE}>نقل</button>
+                <button onClick={downloadZip} disabled={busy} className={BTN_BEIGE_SECONDARY}>تحميل الكروت</button>
                 <button onClick={deactivateSelected} disabled={busy} className={BTN_DANGER}>تعطيل</button>
               </div>
             )}
 
-            <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
+            <ul className="max-h-[60vh] divide-y divide-[#f1e4c8] overflow-y-auto">
               {visibleKids.map((k) => (
                 <li key={k.id} className="py-2">
                   {editingKidId === k.id ? (
@@ -832,8 +836,8 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                         ))}
                       </select>
                       <div className="flex flex-wrap items-center gap-2">
-                        <button disabled={busy} className={BTN_PRIMARY}>حفظ</button>
-                        <button type="button" onClick={() => setEditingKidId(null)} className={BTN_SECONDARY}>إلغاء</button>
+                        <button disabled={busy} className={BTN_BEIGE}>حفظ</button>
+                        <button type="button" onClick={() => setEditingKidId(null)} className={BTN_BEIGE_SECONDARY}>إلغاء</button>
                         {confirmDeleteKidId === k.id ? (
                           <button type="button" onClick={() => deleteKid(k)} disabled={busy} className={BTN_DANGER}>تأكيد المسح</button>
                         ) : (
@@ -845,7 +849,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                     <div className="flex items-center gap-3">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 shrink-0 accent-brand-700"
+                        className="h-4 w-4 shrink-0 accent-[#684a2c]"
                         checked={selected.has(k.id)}
                         onChange={() => toggleKid(k.id)}
                         aria-label={`اختيار ${k.full_name}`}
@@ -853,8 +857,8 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                       <button type="button" onClick={() => setProfileKid(k)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
                         <Avatar src={k.photo_url} name={k.full_name} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-slate-800">{k.full_name}</span>
-                          <span className="block truncate text-xs text-slate-500">{className(k.class_id)}</span>
+                          <span className="block truncate text-sm font-semibold text-[#1d2f52]">{k.full_name}</span>
+                          <span className="block truncate text-xs text-[#806039]">{className(k.class_id)}</span>
                         </span>
                       </button>
                     </div>
@@ -862,7 +866,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 </li>
               ))}
             </ul>
-            {visibleKids.length === 0 && <p className="py-6 text-center text-sm text-slate-500">مفيش مخدومين</p>}
+            {visibleKids.length === 0 && <p className="py-6 text-center text-sm text-[#806039]">مفيش مخدومين</p>}
           </section>
 
         </>
