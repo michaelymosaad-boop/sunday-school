@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase, loadProfile } from './lib/supabase.js';
 import { loadAndApplyTheme } from './lib/theme.js';
 import ChangePassword from './pages/ChangePassword.jsx';
+import { SetNewPassword } from './components/PasswordRecovery.jsx';
 import KidPublic from './pages/KidPublic.jsx';
 import KidEntry from './pages/KidEntry.jsx';
 
@@ -49,10 +50,14 @@ export default function App() {
     }
   }
 
+  const [recovery, setRecovery] = useState(false);
+
   useEffect(() => {
     loadAndApplyTheme();
     refresh();
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // الرابط من إيميل نسيت كلمة السر: نفتح شاشة الباسورد الجديد الأول
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // TOKEN_REFRESHED_FAILED أو SIGNED_OUT وانت offline → نفضل على الـ cache
       if (!session) {
         if (!navigator.onLine) {
@@ -71,6 +76,10 @@ export default function App() {
   // دخول المخدوم: الـ QR بيفتح الموقع بالشكل ده ?k=الكود
   const kidCode = new URLSearchParams(window.location.search).get('k');
   if (kidCode) return <KidPublic code={kidCode} />;
+
+  if (recovery) {
+    return <SetNewPassword onDone={() => { setRecovery(false); refresh(); }} />;
+  }
 
   if (!ready) {
     return <div className="grid min-h-screen place-items-center text-slate-500">جاري التحميل...</div>;

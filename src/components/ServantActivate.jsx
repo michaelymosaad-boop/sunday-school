@@ -3,6 +3,9 @@ import { supabase } from '../lib/supabase.js';
 
 // تفعيل حساب الخادم لأول مرة: الخادم بيكتب الاسم الثلاثي والإيميل وتاريخ الميلاد اللي الأدمن سجّلهم،
 // ولو مطابقين بيختار كلمة سر، وبعدها بيدخل تلقائي.
+// شيل الحروف المخفية من الكيبورد والمسافات الزيادة قبل الإرسال
+const clean = (v) => String(v ?? '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g, '').replace(/\s+/g, ' ').trim();
+
 export default function ServantActivate({ onCancel, onDone }) {
   const [name, setName]       = useState('');
   const [email, setEmail]     = useState('');
@@ -24,7 +27,7 @@ export default function ServantActivate({ onCancel, onDone }) {
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('servant-activate', {
-        body: { email: email.trim(), name, birth_date: birth, password: pass },
+        body: { email: email.trim(), name: clean(name), birth_date: birth, password: pass },
       });
       if (error) {
         // supabase-js بيخبي رسالة السيرفر وبيرجع "non-2xx"، فبنقرا الرد نفسه

@@ -16,8 +16,12 @@ const json = (body: unknown, status = 200) =>
 // توحيد الاسم العربي عشان الفروق في الهمزات والتشكيل والمسافات ماتفرقش
 function normName(s: unknown): string {
   return String(s ?? '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g, '') // حروف مخفية من الكيبورد
     .replace(/[ً-ْـ]/g, '')
-    .replace(/[أإآ]/g, 'ا')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ؤ]/g, 'و')
+    .replace(/[ئ]/g, 'ي')
+    .replace(/ء/g, '')
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/\s+/g, ' ')
@@ -51,10 +55,10 @@ Deno.serve(async (req: Request) => {
       .eq('role', 'servant')
       .maybeSingle();
 
-    const GENERIC = 'البيانات مش مطابقة للي عند الأدمن';
-    if (!p || normName(p.display_name) !== name || String(p.birth_date) !== birth) {
-      return json({ error: GENERIC }, 403);
-    }
+    // لو الإيميل مش موجود أصلاً: رسالة عامة. لو موجود: بنقول أي حقل غلط عشان الخادم يصححه
+    if (!p) return json({ error: 'البيانات مش مطابقة للي عند الأدمن' }, 403);
+    if (normName(p.display_name) !== name) return json({ error: 'اتأكد من كتابة الاسم زي ما الأدمن سجّله' }, 403);
+    if (String(p.birth_date) !== birth) return json({ error: 'اتأكد من تاريخ الميلاد زي ما الأدمن سجّله' }, 403);
     if (!p.must_change_password) return json({ error: 'الحساب ده اتفعّل قبل كده، ادخل بالإيميل وكلمة السر' }, 409);
 
     const { error: pwErr } = await admin.auth.admin.updateUserById(p.id, { password });

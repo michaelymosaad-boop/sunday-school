@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useBranding } from '../components/ChurchBranding.jsx';
 import ServantActivate from '../components/ServantActivate.jsx';
+import { ForgotPassword } from '../components/PasswordRecovery.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -267,6 +268,11 @@ function StaffLogin({ onCancel, onDone }) {
   const [err, setErr]       = useState('');
   const [loading, setLoading] = useState(false);
   const [activating, setActivating] = useState(false);
+  const [forgot, setForgot] = useState(false);
+
+  if (forgot) {
+    return <ForgotPassword onBack={() => setForgot(false)} />;
+  }
 
   if (activating) {
     return <ServantActivate onCancel={() => setActivating(false)} onDone={onDone} />;
@@ -345,6 +351,14 @@ function StaffLogin({ onCancel, onDone }) {
             className="min-h-11 w-full text-sm font-bold text-[#684a2c] underline underline-offset-2"
           >
             أول مرة؟ فعّل حسابك
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setForgot(true)}
+            className="min-h-11 w-full text-sm font-bold text-[#684a2c] underline underline-offset-2"
+          >
+            نسيت كلمة السر؟
           </button>
 
           <button
