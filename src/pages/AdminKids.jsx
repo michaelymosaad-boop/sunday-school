@@ -9,6 +9,8 @@ import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidFullProfile from '../components/KidFullProfile.jsx';
 import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
 
+const EVENT_ACTION_LABEL = { add: 'إضافة فعالية', edit: 'تعديل فعالية', delete: 'حذف فعالية' };
+
 const COL = {
   name: 'الاسم الثلاثي',
   family: 'اسم الأسرة',
@@ -153,7 +155,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       supabase
         .from('requests')
         .select('id,kind,payload,created_at,requested_by')
-        .in('kind', ['add_kid', 'edit_kid', 'adjust_points'])
+        .in('kind', ['add_kid', 'edit_kid', 'adjust_points', 'event_change'])
         .eq('status', 'pending')
         .order('created_at'),
     ]);
@@ -421,8 +423,10 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       if (error) throw error;
       const who = r.kind === 'adjust_points'
         ? `${(r.payload.kid_ids ?? []).length} مخدوم`
-        : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
-      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : 'الإضافة';
+        : r.kind === 'event_change'
+          ? (r.payload.data?.name ?? 'فعالية')
+          : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
+      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : r.kind === 'event_change' ? 'تغيير الفعالية' : 'الإضافة';
       setMsg(approve ? `تمت موافقة ${what} لـ ${who}` : `اترفض ${what} لـ ${who}`);
       await load();
     });
@@ -718,10 +722,12 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div className="min-w-0 text-sm">
                       <div className="font-semibold text-[#1d2f52]">
-                        {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : '➕ إضافة: '}
+                        {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : r.kind === 'event_change' ? `📅 ${EVENT_ACTION_LABEL[r.payload.action] ?? 'فعالية'}: ` : '➕ إضافة: '}
                         {r.kind === 'adjust_points'
                           ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
-                          : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
+                          : r.kind === 'event_change'
+                            ? (r.payload.data?.name ?? 'فعالية')
+                            : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
                       </div>
                       <div className="text-xs text-[#806039]">
                         {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}

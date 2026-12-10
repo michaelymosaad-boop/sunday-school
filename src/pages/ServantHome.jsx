@@ -18,6 +18,10 @@ export default function ServantHome({ profile }) {
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
+  // صلاحية الفعاليات: الإجراءات المسموحة (إضافة / تعديل / حذف)
+  const evManage = ['direct', 'approve'].includes(profile.permissions?.edit_event ?? 'none');
+  const evActions = profile.permissions?.event_actions ?? ['add', 'edit', 'delete'];
+  const eventPerms = { add: evManage && evActions.includes('add'), edit: evManage && evActions.includes('edit'), delete: evManage && evActions.includes('delete') };
   // أدوات المخدومين بتتفتح من علامة + جوه شاشة المخدومين، وكل واحدة تظهر بس لو الأدمن مدّاها صلاحية
   const peopleMenu = [
     canAddKids && { key: 'add', label: 'إضافة مخدومين', node: <ServantAddKids profile={profile} /> },
@@ -54,7 +58,7 @@ export default function ServantHome({ profile }) {
       <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
         {section === 'home' && <ServantSummary onGo={setSection} />}
         {section === 'mydata' && <ServantMyData profile={profile} />}
-        {section === 'events' && <ServantEvents />}
+        {section === 'events' && <ServantEvents eventPerms={eventPerms} />}
         {section === 'people' && (
           <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} menu={peopleMenu} />
         )}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import KidFullProfile from './KidFullProfile.jsx';
 import PasskeySettings from './PasskeySettings.jsx';
+import { EventForm, DEFAULT_TIERS } from './EventForm.jsx';
 
 // ——— الرئيسية: نفس أرقام الأدمن، والضغط على الرقم بيفتح الصفحة ———
 export function ServantSummary({ onGo }) {
@@ -66,35 +67,167 @@ export function ServantMyData({ profile }) {
   );
 }
 
-// ——— الفعاليات: عرض بس، من غير تعديل أو إيقاف أو حذف أو تعيين ———
-export function ServantEvents() {
+// ——— الفعاليات: عرض للكل، والإضافة/التعديل/الحذف حسب صلاحية الخادم (بموافقة الأدمن لو الصلاحية كده) ———
+// eventPerms = { add, edit, delete } (true/false)، ومعاها canAny لو فيه أي إجراء
+export function ServantEvents({ eventPerms = { add: false, edit: false, delete: false } }) {
   const [events, setEvents] = useState(null);
   const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState(null); // null | 'add' | { edit: eventId }
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const canAny = eventPerms.add || eventPerms.edit || eventPerms.delete;
+
+  async function load() {
+    const { data, error } = await supabase
+      .from('events')
+      .select('id,name,is_active,event_versions(*)')
+      .order('name');
+    if (error) return setErr(error.message);
+    setEvents(data ?? []);
+  }
 
   useEffect(() => {
-    supabase.from('events').select('id,name,is_active').order('name').then(({ data, error }) => {
-      if (error) setErr(error.message);
-      else setEvents(data ?? []);
-    });
+    load();
   }, []);
 
-  if (err) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
+  // النسخة السارية دلوقتي
+  function currentVersion(ev) {
+    const sorted = [...(ev.event_versions ?? [])].sort((a, b) => a.effective_from.localeCompare(b.effective_from));
+    const past = sorted.filter((v) => v.effective_from <= today);
+    return past.length ? past[past.length - 1] : sorted[0];
+  }
+
+  // نفس شكل البيانات اللي الأدمن بيبعته (بيتحول في السيرفر لنفس الحقول)
+  function toPayload(f) {
+    return {
+      name: f.name,
+      kind: f.kind,
+      weekdays: f.kind === 'weekly' ? f.weekdays : [],
+      dates: f.kind === 'weekly' ? [] : f.dates,
+      start_time: f.start,
+      end_time: f.end || null,
+      effective_from: f.from,
+      tiers: f.tiers.map((t) => ({
+        position: t.position,
+        up_to_minutes: t.up_to_minutes === null || t.up_to_minutes === '' ? null : Number(t.up_to_minutes),
+        points: Number(t.points),
+      })),
+    };
+  }
+
+  async function send(action, eventId, data, okText) {
+    setBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      const { data: res, error } = await supabase.rpc('staff_event_change', {
+        p_action: action,
+        p_event_id: eventId,
+        p_data: data ?? {},
+      });
+      if (error) throw error;
+      setMsg(res?.type === 'pending' ? 'اتسجل الطلب، وهيتطبق بعد موافقة الأدمن' : okText);
+      setMode(null);
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function removeEvent(ev) {
+    if (!window.confirm(`نحذف فعالية "${ev.name}"؟`)) return;
+    send('delete', ev.id, {}, `اتحذفت "${ev.name}"`);
+  }
+
+  if (err && !events) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
   if (!events) return <p className="text-sm text-slate-500">جاري التحميل...</p>;
-  if (events.length === 0) return <p className="text-sm text-slate-500">مفيش فعاليات لسه.</p>;
+
+  const editingEvent = mode && typeof mode === 'object' ? events.find((e) => e.id === mode.edit) : null;
 
   return (
-    <ul className="divide-y divide-[#f1e4c8] overflow-hidden rounded-2xl border border-[#e9cfa3] bg-white">
-      {events.map((ev) => (
-        <li key={ev.id} className="flex items-center justify-between gap-2 px-4 py-3">
-          <span className="min-w-0 truncate font-bold text-[#1d2f52]">{ev.name}</span>
-          <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${ev.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-            {ev.is_active ? 'متفعلة' : 'موقوفة'}
-          </span>
-        </li>
+    <div className="flex flex-col gap-3">
+      {canAny && !mode && (
+        <div className="flex justify-end">
+          {eventPerms.add && (
+            <button type="button" onClick={() => { setMode('add'); setMsg(''); }} className="rounded-xl bg-[#684a2c] px-4 py-2 font-bold text-white">
+              + فعالية جديدة
+            </button>
+          )}
+        </div>
+      )}
+
+      {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</p>}
+      {err && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+
+      {mode === 'add' && (
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={() => setMode(null)} className="self-start rounded-lg border border-[#e9cfa3] bg-white px-3 py-1.5 text-sm font-bold text-[#684a2c]">رجوع للفعاليات</button>
+          <EventForm
+            title="فعالية جديدة"
+            submitLabel="ضيف الفعالية"
+            busy={busy}
+            initial={{ name: '', kind: 'weekly', weekdays: [], dates: [], start: '', end: '', tiers: DEFAULT_TIERS }}
+            onSubmit={(f) => send('add', null, toPayload(f), `اتضافت "${f.name}"`)}
+          />
+        </div>
+      )}
+
+      {editingEvent && (
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={() => setMode(null)} className="self-start rounded-lg border border-[#e9cfa3] bg-white px-3 py-1.5 text-sm font-bold text-[#684a2c]">رجوع للفعاليات</button>
+          <EventForm
+            title="تعديل الفعالية"
+            submitLabel="حفظ التعديل"
+            busy={busy}
+            editing
+            initial={(() => {
+              const cur = currentVersion(editingEvent);
+              return {
+                name: editingEvent.name,
+                kind: cur?.kind ?? 'weekly',
+                weekdays: cur?.weekdays ?? [],
+                dates: cur?.dates ?? [],
+                start: cur?.start_time?.slice(0, 5) ?? '',
+                end: cur?.end_time?.slice(0, 5) ?? '',
+                tiers: cur?.tiers?.length ? cur.tiers : DEFAULT_TIERS,
+              };
+            })()}
+            onSubmit={(f) => send('edit', editingEvent.id, toPayload(f), `اتعدّلت "${f.name}"`)}
+          />
+        </div>
+      )}
+
+      {!mode && (events.length === 0 ? (
+        <p className="text-sm text-slate-500">مفيش فعاليات لسه.</p>
+      ) : (
+        <ul className="divide-y divide-[#f1e4c8] overflow-hidden rounded-2xl border border-[#e9cfa3] bg-white">
+          {events.map((ev) => (
+            <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate font-bold text-[#1d2f52]">{ev.name}</span>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${ev.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                  {ev.is_active ? 'متفعلة' : 'موقوفة'}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                {eventPerms.edit && (
+                  <button type="button" disabled={busy} onClick={() => { setMode({ edit: ev.id }); setMsg(''); }} className="rounded-lg border border-[#e9cfa3] px-3 py-1 text-sm font-bold text-[#684a2c] disabled:opacity-50">تعديل</button>
+                )}
+                {eventPerms.delete && (
+                  <button type="button" disabled={busy} onClick={() => removeEvent(ev)} className="rounded-lg bg-red-50 px-3 py-1 text-sm font-bold text-red-600 disabled:opacity-50">حذف</button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       ))}
-    </ul>
+    </div>
   );
 }
+
 
 // ——— المخدومين: قايمة بحث، والضغط على الاسم بيفتح ملفه (من غير تعديل هنا) ———
 export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false, menu = [] }) {
