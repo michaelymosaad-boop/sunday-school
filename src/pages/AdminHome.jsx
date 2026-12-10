@@ -75,7 +75,6 @@ export default function AdminHome({ profile }) {
         <nav aria-label="أقسام لوحة الأدمن" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>
         <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين</Tab>
-        <Tab active={tab === 'setup'} onClick={() => setTab('setup')}>الإعداد</Tab>
         <Tab active={tab === 'events'} onClick={() => setTab('events')}>الفعاليات</Tab>
         <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
@@ -101,17 +100,17 @@ export default function AdminHome({ profile }) {
                 {countErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{countErr}</p>}
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   <Stat label="المخدومين" value={counts.kids} onClick={() => setTab('kids')} />
-                  <Stat label="الفصول" value={counts.classes} onClick={() => setTab('setup')} />
+                  <Stat label="الفصول" value={counts.classes} onClick={() => setTab('settings')} />
                   <Stat label="الفعاليات" value={counts.events} onClick={() => setTab('events')} />
                 </div>
               </section>
             </div>
           )}
 
-          {(tab === 'kids' || tab === 'setup') && (
+          {tab === 'kids' && (
             <AdminKids
-              section={tab}
-              onGoSetup={() => setTab('setup')}
+              section="kids"
+              onGoSetup={() => setTab('settings')}
               initialKidId={openKidId}
               onKidOpened={() => setOpenKidId(null)}
             />

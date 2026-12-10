@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
+import AdminKids from './AdminKids.jsx';
 import { uploadBrandLogo } from '../lib/branding.js';
 
 // الخانات اللي الهوية (اسم الكنيسة والخدمة) بتظهر فيها. شاشة الترتيب شيلناها لأنها مش بتتقرأ في أي مكان
@@ -144,6 +145,56 @@ export default function AdminSettings() {
     <div className="mx-auto max-w-2xl space-y-6">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
+      <Group title="المخدومين والنقط">
+        <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+          <h2 className="font-extrabold text-brand-900">الفصول والأسر وكروت QR والاستيراد</h2>
+          <AdminKids section="setup" />
+        </section>
+
+      <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
+        <h2 className="font-extrabold text-brand-900">خصوصية شاشة الترتيب</h2>
+
+        <Field label="عرض اسم المخدوم">
+          <div className="flex gap-3 pt-1">
+            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 cursor-pointer">
+              <input type="radio" name="nameFormat" value="full" checked={nameFormat === 'full'} onChange={() => setNameFormat('full')} />
+              <span>الاسم كامل</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 cursor-pointer">
+              <input type="radio" name="nameFormat" value="short" checked={nameFormat === 'short'} onChange={() => setNameFormat('short')} />
+              <span>أول اسمين فقط</span>
+            </label>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">مثال: "مارك جرجس ميلاد" → "مارك جرجس"</p>
+        </Field>
+
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showGlobalRank}
+            onChange={(e) => setShowGlobalRank(e.target.checked)}
+            className="h-4 w-4 rounded"
+          />
+          <span className="text-sm font-semibold text-slate-700">إظهار الترتيب العام (على مستوى الخدمة كلها)</span>
+        </label>
+        <p className="text-xs text-slate-400 -mt-2">لو أُلغي، الترتيب بيظهر على مستوى الفصل بس.</p>
+      </section>
+
+      <div className="space-y-2">
+        <button
+          onClick={save}
+          disabled={saving}
+          className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-50"
+        >
+          {saving ? '...' : 'حفظ الإعدادات'}
+        </button>
+        {saved && <p className="text-center text-sm font-semibold text-emerald-600">{saved}</p>}
+      </div>
+
+      <AdminPeriods />
+      </Group>
+
+      <Group title="الهوية الكنسية">
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="font-extrabold text-brand-900">الهوية الكنسية</h2>
         <Field label="اسم الكنيسة">
@@ -194,46 +245,9 @@ export default function AdminSettings() {
       </section>
 
 
-      <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">خصوصية شاشة الترتيب</h2>
+      </Group>
 
-        <Field label="عرض اسم المخدوم">
-          <div className="flex gap-3 pt-1">
-            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 cursor-pointer">
-              <input type="radio" name="nameFormat" value="full" checked={nameFormat === 'full'} onChange={() => setNameFormat('full')} />
-              <span>الاسم كامل</span>
-            </label>
-            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 cursor-pointer">
-              <input type="radio" name="nameFormat" value="short" checked={nameFormat === 'short'} onChange={() => setNameFormat('short')} />
-              <span>أول اسمين فقط</span>
-            </label>
-          </div>
-          <p className="mt-1 text-xs text-slate-400">مثال: "مارك جرجس ميلاد" → "مارك جرجس"</p>
-        </Field>
-
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showGlobalRank}
-            onChange={(e) => setShowGlobalRank(e.target.checked)}
-            className="h-4 w-4 rounded"
-          />
-          <span className="text-sm font-semibold text-slate-700">إظهار الترتيب العام (على مستوى الخدمة كلها)</span>
-        </label>
-        <p className="text-xs text-slate-400 -mt-2">لو أُلغي، الترتيب بيظهر على مستوى الفصل بس.</p>
-      </section>
-
-      <div className="space-y-2">
-        <button
-          onClick={save}
-          disabled={saving}
-          className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-50"
-        >
-          {saving ? '...' : 'حفظ الإعدادات'}
-        </button>
-        {saved && <p className="text-center text-sm font-semibold text-emerald-600">{saved}</p>}
-      </div>
-
+      <Group title="المحتوى">
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <h2 className="font-extrabold text-brand-900">الآيات</h2>
         <p className="text-sm text-slate-500">دي الآيات اللي بتتبدّل في شاشة "الترتيب" عند المخدوم والخادم والأدمن.</p>
@@ -285,12 +299,22 @@ export default function AdminSettings() {
         </form>
       </section>
 
-      <AdminPeriods />
+      </Group>
     </div>
   );
 }
 
 // اختيار لوجو من الجهاز ورفعه على الـ bucket العام
+// تجميع الإعدادات حسب الموضوع اللي بتتحكم فيه
+function Group({ title, children }) {
+  return (
+    <div className="space-y-4">
+      <h1 className="border-b border-[#e9cfa3] pb-2 text-lg font-black text-[#1d2f52]">{title}</h1>
+      {children}
+    </div>
+  );
+}
+
 function LogoField({ label, url, onUploaded, onRemove, kind }) {
   const [busy, setBusy] = useState(false);
   const [localErr, setLocalErr] = useState('');
