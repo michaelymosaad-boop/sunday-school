@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
+import PasskeySettings from '../components/PasskeySettings.jsx';
 import { uploadBrandLogo } from '../lib/branding.js';
 
 // الخانات اللي الهوية (اسم الكنيسة والخدمة) بتظهر فيها. شاشة الترتيب شيلناها لأنها مش بتتقرأ في أي مكان
@@ -144,6 +145,10 @@ export default function AdminSettings() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+
+      <Group title="حسابي">
+        <PasskeySettings />
+      </Group>
 
       <Group title="المخدومين والنقط">
         <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
