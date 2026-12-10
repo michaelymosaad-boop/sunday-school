@@ -29,8 +29,9 @@ export default function AdminHome({ profile }) {
     };
   }, []);
 
+  // الأرقام بتتحدث بس في الرئيسية، عشان كل تبويب ما يعملش طلب زيادة
   useEffect(() => {
-    if (!isOnline) return;
+    if (!isOnline || tab !== 'home') return;
     supabase.rpc('admin_counts').then(({ data, error }) => {
       if (error) setCountErr(error.message);
       else setCounts({ kids: data?.kids ?? 0, classes: data?.classes ?? 0, events: data?.events ?? 0 });

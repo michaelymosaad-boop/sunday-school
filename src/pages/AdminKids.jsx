@@ -79,6 +79,7 @@ function Avatar({ src, name }) {
 export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = null, onKidOpened }) {
   const [classes, setClasses] = useState([]);
   const [kids, setKids] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -133,12 +134,20 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   const [qrClassId, setQrClassId] = useState('');
   const [downloadProgress, setDownloadProgress] = useState('');
 
+  // صور المخدومين من دالة الأدمن (العمود نفسه مقفول على الجدول)، بتتحمل في الخلفية
+  async function loadPhotos() {
+    const { data, error } = await supabase.rpc('admin_kid_photos');
+    if (error) return;
+    const photoBy = {};
+    (data ?? []).forEach((p) => { photoBy[p.kid_id] = p.photo_url; });
+    const signed = await signPhotoUrls(Object.values(photoBy).filter(Boolean));
+    setKids((ks) => ks.map((x) => ({ ...x, photo_url: photoBy[x.id] ? (signed[photoBy[x.id]] ?? null) : null })));
+  }
+
   async function load() {
-    const [c, k, ph, bd, pn, rq] = await Promise.all([
+    const [c, k, bd, pn, rq] = await Promise.all([
       supabase.from('classes').select('id,name,family_name').order('name'),
       supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').eq('is_active', true).order('full_name'),
-      // الصور بتيجي من دالة الأدمن بس (العمود نفسه مقفول على الجدول)
-      supabase.rpc('admin_kid_photos'),
       supabase.from('public_leaderboard').select('kid_id,total_points'),
       supabase.from('kid_details').select('kid_id,phone'),
       supabase
@@ -150,15 +159,13 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
-    if (ph.error) throw ph.error;
     if (rq.error) throw rq.error;
 
     setClasses(c.data);
 
-    const photoBy = {};
-    (ph.data ?? []).forEach((p) => { photoBy[p.kid_id] = p.photo_url; });
-    const signed = await signPhotoUrls(Object.values(photoBy).filter(Boolean));
-    setKids((k.data ?? []).map((x) => ({ ...x, photo_url: photoBy[x.id] ? (signed[photoBy[x.id]] ?? null) : null })));
+    // القايمة بتظهر فوراً، والصور بتيجي بعدها من غير ما تأخر الشاشة
+    setKids((prev) => (k.data ?? []).map((x) => ({ ...x, photo_url: prev.find((p) => p.id === x.id)?.photo_url ?? null })));
+    loadPhotos();
 
     const map = {};
     (bd.data ?? []).forEach((r) => { map[r.kid_id] = r.total_points; });
@@ -184,7 +191,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       setErr('أنت offline — البيانات بتظهر لما يرجع الاتصال');
       return;
     }
-    load().catch((e) => setErr(e.message));
+    load().catch((e) => setErr(e.message)).finally(() => setLoaded(true));
   }, []);
 
   // مخدوم جاي من شاشة الترتيب: نفتح ملفه مباشرة لما القايمة تتحمل
@@ -866,7 +873,8 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 </li>
               ))}
             </ul>
-            {visibleKids.length === 0 && <p className="py-6 text-center text-sm text-[#806039]">مفيش مخدومين</p>}
+            {!loaded && <p className="py-6 text-center text-sm text-[#806039]">جاري التحميل...</p>}
+            {loaded && visibleKids.length === 0 && <p className="py-6 text-center text-sm text-[#806039]">مفيش مخدومين</p>}
           </section>
 
         </>
