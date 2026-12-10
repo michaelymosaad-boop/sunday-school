@@ -50,28 +50,27 @@ export default function RankingPage({ onOpenKid }) {
   const dName = (full) => displayName(full, nameFormat);
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      {/* عمود صغير: الخدمة كلها / الفصل + اختيار الفصل */}
-      <aside aria-label="نطاق الترتيب" className="flex shrink-0 flex-col gap-2 sm:w-44">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
-          <ScopeButton active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</ScopeButton>
-          <ScopeButton active={scope === 'class'} onClick={() => setScope('class')}>الفصل</ScopeButton>
-        </div>
-        {scope === 'class' && (
-          <select
-            aria-label="اختيار الفصل"
-            value={activeClass ?? ''}
-            onChange={(e) => setClassFilter(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-brand-900"
-          >
-            {classNames.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        )}
-      </aside>
+    <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* اختيار واحد: الخدمة كلها أو فصل معين */}
+        <select
+          aria-label="نطاق الترتيب"
+          value={scope === 'all' ? 'all' : activeClass ?? ''}
+          onChange={(e) => {
+            if (e.target.value === 'all') setScope('all');
+            else {
+              setScope('class');
+              setClassFilter(e.target.value);
+            }
+          }}
+          className="w-full rounded-xl border border-[#e9cfa3] bg-white px-4 py-2.5 text-sm font-bold text-[#1d2f52] sm:w-60"
+        >
+          <option value="all">الخدمة كلها</option>
+          {classNames.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="relative flex items-end justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-brand-50 to-white p-4 pt-8 shadow">
           <FloatingStars />
           {[1, 0, 2].map((slotIdx, i) => {
@@ -107,18 +106,5 @@ export default function RankingPage({ onOpenKid }) {
         )}
       </div>
     </div>
-  );
-}
-
-function ScopeButton({ active, onClick, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`rounded-xl px-3 py-2 text-sm font-bold ${active ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
-    >
-      {children}
-    </button>
   );
 }
