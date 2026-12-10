@@ -24,6 +24,7 @@ export default function AdminMessages() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [queueOpen, setQueueOpen] = useState(false);
 
   async function load() {
     const [eventResult, messageResult] = await Promise.all([
@@ -120,6 +121,22 @@ export default function AdminMessages() {
         </div>
       </section>
 
+      {status === 'ready' && messages.length > 0 && (
+        <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-extrabold text-brand-900">الإرسال المتتالي</h3>
+            <button
+              type="button"
+              onClick={() => setQueueOpen((o) => !o)}
+              className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white"
+            >
+              {queueOpen ? 'إخفاء' : 'ابدأ الإرسال'}
+            </button>
+          </div>
+          {queueOpen && <QueueSender messages={messages} busy={busy} onSent={markSent} />}
+        </section>
+      )}
+
       <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-extrabold text-brand-900">قائمة الرسائل</h3>
@@ -147,6 +164,36 @@ export default function AdminMessages() {
           })}
         </div>
       </section>
+    </div>
+  );
+}
+
+// رسالة واحدة في كل مرة: تفتح واتساب بالرسالة جاهزة، وبعد الإرسال تدوس "تم" فتظهر اللي بعدها
+function QueueSender({ messages, busy, onSent }) {
+  const [skipped, setSkipped] = useState(0);
+  const pending = messages.slice(skipped);
+  const current = pending[0];
+
+  if (!current) {
+    return <p className="rounded-xl bg-emerald-50 p-3 font-semibold text-emerald-700">خلصت كل الرسائل في القايمة.</p>;
+  }
+
+  const phone = normalizePhone(current.recipient_phone);
+  const link = `https://wa.me/${phone}?text=${encodeURIComponent(current.message)}`;
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+      <p className="text-sm text-slate-500">باقي {pending.length} من {messages.length}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <b className="text-slate-800">{current.recipient_name}</b>
+        <span className="text-sm text-slate-500" dir="ltr">{current.recipient_phone}</span>
+      </div>
+      <p className="whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm leading-7 text-slate-700">{current.message}</p>
+      <div className="flex flex-wrap gap-2">
+        <a href={link} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white">فتح واتساب</a>
+        <button type="button" onClick={() => onSent(current)} disabled={busy} className="rounded-lg bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">تم الإرسال، التالي</button>
+        <button type="button" onClick={() => setSkipped((n) => n + 1)} disabled={busy} className="rounded-lg bg-slate-200 px-4 py-2 font-bold disabled:opacity-50">تخطي</button>
+      </div>
     </div>
   );
 }
