@@ -95,9 +95,10 @@ export function ServantEvents() {
 }
 
 // ——— المخدومين: قايمة بحث، والضغط على الاسم بيفتح ملفه (من غير تعديل هنا) ———
-export function ServantPeople({ initialKidId = null, onKidOpened }) {
+export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false }) {
   const [kids, setKids] = useState(null);
   const [classes, setClasses] = useState({});
+  const [classList, setClassList] = useState([]);
   const [query, setQuery] = useState('');
   const [openKid, setOpenKid] = useState(null);
   const [err, setErr] = useState('');
@@ -112,6 +113,7 @@ export function ServantPeople({ initialKidId = null, onKidOpened }) {
       const map = {};
       (c.data ?? []).forEach((x) => { map[x.id] = x; });
       setClasses(map);
+      setClassList(c.data ?? []);
       setKids(k.data ?? []);
     });
   }, []);
@@ -135,17 +137,32 @@ export function ServantPeople({ initialKidId = null, onKidOpened }) {
   if (openKid) {
     const cls = classes[openKid.class_id];
     return (
-      <KidFullProfile
-        kid={openKid}
-        qr={null}
-        className={cls?.name ?? ''}
-        familyName={cls?.family_name ?? ''}
-        phone=""
-        points={null}
-        serviceRank={null}
-        familyRank={null}
-        onBack={() => setOpenKid(null)}
-      />
+      <div className="flex flex-col gap-4">
+        <KidFullProfile
+          kid={openKid}
+          qr={null}
+          className={cls?.name ?? ''}
+          familyName={cls?.family_name ?? ''}
+          phone=""
+          points={null}
+          serviceRank={null}
+          familyRank={null}
+          onBack={() => setOpenKid(null)}
+        />
+        {canEdit && (
+          <ServantKidEdit
+            key={openKid.id}
+            kid={openKid}
+            classList={classList}
+            onSaved={async () => {
+              const { data } = await supabase.from('kids').select('id,full_name,short_code,class_id').eq('is_active', true).order('full_name');
+              setKids(data ?? []);
+              const fresh = (data ?? []).find((x) => x.id === openKid.id);
+              if (fresh) setOpenKid(fresh);
+            }}
+          />
+        )}
+      </div>
     );
   }
 
@@ -173,6 +190,90 @@ export function ServantPeople({ initialKidId = null, onKidOpened }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+// ——— تعديل بيانات المخدوم من ملفه: الاسم والأسرة والفصل والتليفون والميلاد ———
+// الحذف مش هنا (بيروح للأدمن للموافقة من شاشة المخدومين القديمة لحد ما نوصّله)
+function ServantKidEdit({ kid, classList, onSaved }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(kid.full_name);
+  const [family, setFamily] = useState('');
+  const [classId, setClassId] = useState(String(kid.class_id ?? ''));
+  const [phone, setPhone] = useState('');
+  const [birth, setBirth] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    supabase.from('kids').select('family_name').eq('id', kid.id).maybeSingle().then(({ data }) => setFamily(data?.family_name ?? ''));
+    supabase.from('kid_details').select('phone,birth_date').eq('kid_id', kid.id).maybeSingle().then(({ data }) => {
+      setPhone(data?.phone ?? '');
+      setBirth(data?.birth_date ?? '');
+    });
+  }, [open, kid.id]);
+
+  async function save(e) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.rpc('staff_update_kid', {
+        p_kid_id: kid.id,
+        p_full_name: name.trim(),
+        p_family_name: family.trim() || null,
+        p_class_id: Number(classId),
+        p_phone: phone.trim() || null,
+        p_birth_date: birth || null,
+      });
+      if (error) throw error;
+      setMsg(data?.type === 'pending' ? 'اتبعت للأدمن للموافقة' : 'اتحفظ التعديل');
+      await onSaved();
+    } catch (ex) {
+      setErr(ex.message ?? 'ما قدرناش نحفظ، جرّب تاني');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="self-start rounded-xl bg-[#684a2c] px-5 py-2.5 font-bold text-white">
+        تعديل البيانات
+      </button>
+    );
+  }
+
+  const inputCls = 'w-full rounded-xl border border-[#e9cfa3] bg-white px-4 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]';
+  return (
+    <form onSubmit={save} className="flex flex-col gap-3 rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5">
+      <label className="flex flex-col gap-1 text-sm font-bold text-[#684a2c]">الاسم الثلاثي
+        <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required />
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-bold text-[#684a2c]">الأسرة
+        <input className={inputCls} value={family} onChange={(e) => setFamily(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-bold text-[#684a2c]">الفصل
+        <select className={inputCls} value={classId} onChange={(e) => setClassId(e.target.value)} required>
+          {classList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-bold text-[#684a2c]">رقم ولي الأمر
+        <input dir="ltr" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-bold text-[#684a2c]">تاريخ الميلاد
+        <input type="date" dir="ltr" className={inputCls} value={birth} onChange={(e) => setBirth(e.target.value)} />
+      </label>
+      {err && <p className="text-sm font-semibold text-red-600">{err}</p>}
+      {msg && <p className="text-sm font-semibold text-emerald-700">{msg}</p>}
+      <div className="flex gap-2">
+        <button disabled={busy} className="rounded-xl bg-[#684a2c] px-5 py-2.5 font-bold text-white disabled:opacity-50">{busy ? '...' : 'احفظ'}</button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-[#e9cfa3] px-5 py-2.5 font-bold text-[#684a2c]">إلغاء</button>
+      </div>
+    </form>
   );
 }
 

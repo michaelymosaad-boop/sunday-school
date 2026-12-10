@@ -59,7 +59,7 @@ export default function ServantHome({ profile }) {
         {section === 'mydata' && <ServantMyData profile={profile} />}
         {section === 'events' && <ServantEvents />}
         {section === 'people' && (
-          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} />
+          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} />
         )}
         {section === 'board' && (
           <RankingPage onOpenKid={(id) => { setOpenKidId(id); setSection('people'); }} />
