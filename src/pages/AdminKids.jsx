@@ -6,7 +6,7 @@ import { renderCardBlob, downloadBlob, safeFileName, uniqueNames } from '../lib/
 import { renderQrBlob } from '../lib/qrImages.js';
 import { withRanks } from '../components/KidProfileViews.jsx';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
-import KidProfile from '../components/KidProfile.jsx';
+import KidFullProfile from '../components/KidFullProfile.jsx';
 import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
 
 const COL = {
@@ -72,7 +72,7 @@ function Avatar({ src, name }) {
   );
 }
 
-export default function AdminKids({ section = 'kids', onGoSetup }) {
+export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = null, onKidOpened }) {
   const [classes, setClasses] = useState([]);
   const [kids, setKids] = useState([]);
   const [msg, setMsg] = useState('');
@@ -182,6 +182,14 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
     }
     load().catch((e) => setErr(e.message));
   }, []);
+
+  // مخدوم جاي من شاشة الترتيب: نفتح ملفه مباشرة لما القايمة تتحمل
+  useEffect(() => {
+    if (!initialKidId || kids.length === 0) return;
+    const k = kids.find((x) => x.id === initialKidId);
+    if (k) setProfileKid(k);
+    onKidOpened?.();
+  }, [initialKidId, kids]);
 
   useEffect(() => {
     if (!profileKid) return;
@@ -650,7 +658,22 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
         </>
       )}
 
-      {section === 'kids' && (
+      {section === 'kids' && profileKid && (
+        <KidFullProfile
+          kid={profileKid}
+          qr={profileQr}
+          className={className(profileKid.class_id)}
+          familyName={classFamily(profileKid.class_id)}
+          phone={phoneByKid[profileKid.id] ?? ''}
+          points={points[profileKid.id]}
+          classRank={rankIn(kids.filter((x) => x.class_id === profileKid.class_id), profileKid.id)}
+          serviceRank={rankIn(kids, profileKid.id)}
+          familyRank={classFamily(profileKid.class_id) ? rankIn(kids.filter((x) => classFamily(x.class_id) === classFamily(profileKid.class_id)), profileKid.id) : null}
+          onBack={() => setProfileKid(null)}
+        />
+      )}
+
+      {section === 'kids' && !profileKid && (
         <>
           {showManual && (
             <section className={CARD}>
@@ -842,23 +865,6 @@ export default function AdminKids({ section = 'kids', onGoSetup }) {
             {visibleKids.length === 0 && <p className="py-6 text-center text-sm text-slate-500">مفيش مخدومين</p>}
           </section>
 
-          {profileKid && (
-            <KidProfile
-              kid={profileKid}
-              qr={profileQr}
-              className={className(profileKid.class_id)}
-              familyName={classFamily(profileKid.class_id)}
-              phone={phoneByKid[profileKid.id] ?? ''}
-              points={points[profileKid.id]}
-              serviceRank={rankIn(kids, profileKid.id)}
-              familyRank={classFamily(profileKid.class_id) ? rankIn(kids.filter((x) => classFamily(x.class_id) === classFamily(profileKid.class_id)), profileKid.id) : null}
-              onClose={() => setProfileKid(null)}
-              onPhotoSaved={(id, url) => setKids((ks) => ks.map((k) => (k.id === id ? { ...k, photo_url: url } : k)))}
-              onEdit={(k) => { setProfileKid(null); startEditKid(k); }}
-              onDeactivate={deactivateFromProfile}
-              onDelete={deleteFromProfile}
-            />
-          )}
         </>
       )}
     </div>

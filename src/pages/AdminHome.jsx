@@ -5,14 +5,14 @@ import AdminEvents from './AdminEvents.jsx';
 import AdminServants from './AdminServants.jsx';
 import AdminSettings from './AdminSettings.jsx';
 import { AttendanceConsole } from './ServantHome.jsx';
-import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
 import AdminBadges from '../components/AdminBadges.jsx';
-import KidProfilePage from './KidProfilePage.jsx';
+import RankingPage from '../components/RankingPage.jsx';
 import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
+  const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
   const [countErr, setCountErr] = useState('');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -79,9 +79,8 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'events'} onClick={() => setTab('events')}>الفعاليات</Tab>
         <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
-        <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
+        <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب</Tab>
         <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>الشارات</Tab>
-        <Tab active={tab === 'kid-profile'} onClick={() => setTab('kid-profile')}>ملف المخدوم (جديد)</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
         <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
@@ -109,7 +108,14 @@ export default function AdminHome({ profile }) {
             </div>
           )}
 
-          {(tab === 'kids' || tab === 'setup') && <AdminKids section={tab} onGoSetup={() => setTab('setup')} />}
+          {(tab === 'kids' || tab === 'setup') && (
+            <AdminKids
+              section={tab}
+              onGoSetup={() => setTab('setup')}
+              initialKidId={openKidId}
+              onKidOpened={() => setOpenKidId(null)}
+            />
+          )}
           {tab === 'events' && <AdminEvents />}
           {tab === 'servants' && <AdminServants />}
           {tab === 'attendance' && (
@@ -117,9 +123,15 @@ export default function AdminHome({ profile }) {
               <AttendanceConsole profile={profile} />
             </div>
           )}
-          {tab === 'board' && <StaffBoard />}
+          {tab === 'board' && (
+            <RankingPage
+              onOpenKid={(id) => {
+                setOpenKidId(id);
+                setTab('kids');
+              }}
+            />
+          )}
           {tab === 'badges' && <AdminBadges />}
-          {tab === 'kid-profile' && <KidProfilePage />}
           {tab === 'messages' && <AdminMessages />}
           {tab === 'settings' && <AdminSettings />}
         </main>
