@@ -329,6 +329,31 @@ function StaffLogin({ onCancel, onDone }) {
         <div className="flex w-full flex-col gap-4 rounded-3xl border border-[#e9cfa3] bg-white p-5 text-[#1d2f52] shadow-2xl sm:p-7">
           <h1 className="text-center text-xl font-black">دخول الخدام والأدمن</h1>
 
+          {typeof window !== 'undefined' && window.PublicKeyCredential && (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={passkeyLogin}
+                disabled={loading}
+                aria-label="دخول بالبصمة"
+                className="grid h-20 w-20 place-items-center rounded-full border-2 border-[#cfa878] bg-[#fff8e4] text-[#684a2c] shadow transition hover:bg-[#e9cfa3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806039] disabled:opacity-50"
+              >
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                  <path d="M2 12a10 10 0 0 1 18-6" />
+                  <path d="M2 16h.01" />
+                  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                  <path d="M8.65 4.46A6 6 0 0 1 18 8" />
+                  <path d="M9 12a3 3 0 0 1 6 0c0 .24-.009.476-.026.71" />
+                </svg>
+              </button>
+              <span className="text-sm font-bold text-[#684a2c]">دخول بالبصمة</span>
+            </div>
+          )}
+
           <form onSubmit={submit} className="flex flex-col gap-3">
             <label htmlFor="staff-login" className="sr-only">الاسم أو البريد الإلكتروني</label>
             <input
@@ -363,16 +388,6 @@ function StaffLogin({ onCancel, onDone }) {
             </button>
           </form>
 
-          {typeof window !== 'undefined' && window.PublicKeyCredential && (
-            <button
-              type="button"
-              onClick={passkeyLogin}
-              disabled={loading}
-              className="min-h-11 w-full rounded-xl border border-[#cfa878] bg-white py-3 font-extrabold text-[#684a2c] transition hover:bg-[#fff8e4] disabled:opacity-50"
-            >
-              دخول بالبصمة
-            </button>
-          )}
 
           <button
             type="button"
