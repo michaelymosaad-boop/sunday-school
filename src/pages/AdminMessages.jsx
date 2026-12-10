@@ -121,19 +121,24 @@ export default function AdminMessages() {
         </div>
       </section>
 
-      {status === 'ready' && messages.length > 0 && (
+      {status === 'ready' && (
         <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg font-extrabold text-brand-900">الإرسال المتتالي</h3>
-            <button
-              type="button"
-              onClick={() => setQueueOpen((o) => !o)}
-              className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white"
-            >
-              {queueOpen ? 'إخفاء' : 'ابدأ الإرسال'}
-            </button>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setQueueOpen((o) => !o)}
+                className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white"
+              >
+                {queueOpen ? 'إخفاء' : `ابدأ الإرسال (${messages.length})`}
+              </button>
+            )}
           </div>
-          {queueOpen && <QueueSender messages={messages} busy={busy} onSent={markSent} />}
+          {messages.length === 0 && (
+            <p className="text-sm text-slate-500">مفيش رسائل جاهزة للإرسال. جهّز الرسائل من الأزرار فوق الأول (ترحيب أو حضور أو نتيجة أسبوعية).</p>
+          )}
+          {queueOpen && messages.length > 0 && <QueueSender messages={messages} busy={busy} onSent={markSent} />}
         </section>
       )}
 
