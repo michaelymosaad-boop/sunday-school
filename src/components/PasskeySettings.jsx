@@ -30,8 +30,9 @@ export default function PasskeySettings() {
       await load();
     } catch (e) {
       // لو المستخدم قفل نافذة البصمة بنفسه، مش خطأ
+      console.error('passkey registration failed', e);
       if (e?.name === 'NotAllowedError') setErr('اتلغى تسجيل البصمة');
-      else setErr('ما قدرناش نسجل البصمة، جرّب تاني');
+      else setErr(`ما قدرناش نسجل البصمة: ${e?.name ?? ''} ${e?.message ?? ''}`.trim());
     } finally {
       setBusy(false);
     }
