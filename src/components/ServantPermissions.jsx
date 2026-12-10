@@ -50,6 +50,7 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
   // الخدام المختارين (في وضع "خدام معينين")، مبدئياً اللي عندهم الصلاحية دي متفعلة
   const [picked, setPicked] = useState(() => new Set(servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').map((s) => s.id)));
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false); // قايمة الخدام المعينين مقفولة لحد ما تفتحها
 
   const enabledCount = servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').length;
 
@@ -122,18 +123,30 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
       </div>
 
       {target === 'some' && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {servants.map((s) => (
-            <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-slate-50 p-2.5">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded accent-brand-700"
-                checked={picked.has(s.id)}
-                onChange={() => togglePick(s.id)}
-              />
-              <span className="font-semibold text-slate-700">{s.display_name}</span>
-            </label>
-          ))}
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="self-start rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-700"
+          >
+            {open ? 'قفل القايمة' : `اختار الخدام (${picked.size} متختار)`}
+          </button>
+          {open && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {servants.map((s) => (
+                <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-slate-50 p-2.5">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded accent-brand-700"
+                    checked={picked.has(s.id)}
+                    onChange={() => togglePick(s.id)}
+                  />
+                  <span className="font-semibold text-slate-700">{s.display_name}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

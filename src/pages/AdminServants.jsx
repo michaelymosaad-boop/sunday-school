@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
-import { PERM_LABEL, PERM_LIVE, PERM_VALUES } from '../lib/permissions.js';
 
 // إدارة الخدام: بيانات الخادم (اسم ثلاثي + تليفون + إيميل + تاريخ ميلاد) + الفعاليات + الصلاحيات
 // الخادم بيفعّل حسابه بنفسه من شاشة الدخول (بالاسم وتاريخ الميلاد) ويختار كلمة السر
@@ -273,17 +272,6 @@ export default function AdminServants() {
       }
       setMsg(`تم تحديث فعاليات "${s.display_name}"`);
       setExpandedId(null);
-      await load();
-    });
-  }
-
-  // ——— صلاحيات الخادم (none = ممنوع، direct = مباشر، approve = بموافقتك) ———
-  function setPerm(s, key, value) {
-    run(async () => {
-      const next = { ...(s.permissions ?? {}), [key]: value };
-      const { error } = await supabase.from('profiles').update({ permissions: next }).eq('id', s.id);
-      if (error) throw error;
-      setMsg(`اتحدّثت صلاحية "${PERM_LABEL[key]}" لـ "${s.display_name}"`);
       await load();
     });
   }
@@ -730,28 +718,6 @@ export default function AdminServants() {
                 >
                   إعادة تعيين كلمة السر
                 </button>
-
-                <div className="space-y-2">
-                  <p className="text-sm font-semibold text-slate-600">الصلاحيات الإضافية:</p>
-                  {Object.keys(PERM_LABEL).map((key) => (
-                    <label key={key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
-                      <span className="font-semibold text-slate-700">
-                        {PERM_LABEL[key]}
-                        {!PERM_LIVE[key] && <span className="ms-2 text-xs text-slate-400">(لسه مش متفعلة)</span>}
-                      </span>
-                      <select
-                        className="rounded-xl border border-slate-300 bg-white px-3 py-1.5"
-                        value={s.permissions?.[key] ?? 'none'}
-                        onChange={(e) => setPerm(s, key, e.target.value)}
-                        disabled={busy}
-                      >
-                        {PERM_VALUES.map((v) => (
-                          <option key={v.value} value={v.value}>{v.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                </div>
 
                 <p className="text-sm font-semibold text-slate-600">الفعاليات اللي يقدر يسجّل فيها:</p>
                 <div className="grid gap-2 sm:grid-cols-2">
