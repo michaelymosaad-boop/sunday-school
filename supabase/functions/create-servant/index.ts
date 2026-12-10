@@ -71,6 +71,26 @@ async function sendActivationEmail(to: string, name: string, email: string, birt
 <p style="margin:0 0 16px;background:#fff7e6;padding:10px 12px;border-radius:8px"><b>ملاحظة:</b> اكتب الاسم وتاريخ الميلاد زي ما هما مكتوبين فوق بالظبط، لأن التفعيل بيقارنهم بالبيانات المسجلة في الموقع.</p>
 <p style="margin:0">بعد كده تقدر تدخل بالإيميل وكلمة السر اللي اخترتها.</p>
 </div>
+<hr style="border:none;border-top:1px solid #ddd;margin:20px 0">
+<div dir="ltr" style="max-width:600px;margin:0 auto;background:#ffffff;padding:24px;border-radius:12px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.8;color:#1d2f52;text-align:left">
+<p style="margin:0 0 12px">Hello ${esc(name)},</p>
+<p style="margin:0 0 12px">You have been registered as a servant in the Sunday School Champions app.</p>
+<p style="margin:0 0 4px"><b>To activate your account:</b></p>
+<ol style="margin:0 0 16px;padding-left:22px">
+<li>Open: <a href="${APP_URL}" style="color:#2d3fd6">${esc(host)}</a></li>
+<li>Click "First time? Activate your account"</li>
+<li>Enter: full name, email, and date of birth</li>
+<li>Choose a new password (at least 8 characters)</li>
+</ol>
+<p style="margin:0 0 4px"><b>Your details:</b></p>
+<p style="margin:0 0 16px">
+Full name: ${esc(name)}<br>
+Email: ${esc(email)}<br>
+Date of birth: ${esc(birthDisplay)}
+</p>
+<p style="margin:0 0 16px;background:#fff7e6;padding:10px 12px;border-radius:8px"><b>Note:</b> Type the name and date of birth exactly as written above, because activation matches them with the data in the system.</p>
+<p style="margin:0">After that, you can sign in with your email and the password you chose.</p>
+</div>
 </body>
 </html>`;
 
@@ -93,6 +113,27 @@ async function sendActivationEmail(to: string, name: string, email: string, birt
     'ملاحظة: اكتب الاسم وتاريخ الميلاد زي ما هما مكتوبين فوق بالظبط، لأن التفعيل بيقارنهم بالبيانات المسجلة في الموقع.',
     '',
     'بعد كده تقدر تدخل بالإيميل وكلمة السر اللي اخترتها.',
+    '',
+    '----------------------------------------',
+    '',
+    `Hello ${name},`,
+    '',
+    'You have been registered as a servant in the Sunday School Champions app.',
+    '',
+    'To activate your account:',
+    `1. Open: ${host}`,
+    '2. Click "First time? Activate your account"',
+    '3. Enter: full name, email, and date of birth',
+    '4. Choose a new password (at least 8 characters)',
+    '',
+    'Your details:',
+    `Full name: ${name}`,
+    `Email: ${email}`,
+    `Date of birth: ${birthDisplay}`,
+    '',
+    'Note: Type the name and date of birth exactly as written above, because activation matches them with the data in the system.',
+    '',
+    'After that, you can sign in with your email and the password you chose.',
   ].join('\n');
 
   const client = new SMTPClient({
