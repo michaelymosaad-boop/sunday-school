@@ -26,7 +26,19 @@ export default function ServantActivate({ onCancel, onDone }) {
       const { data, error } = await supabase.functions.invoke('servant-activate', {
         body: { email: email.trim(), name, birth_date: birth, password: pass },
       });
-      if (error) throw error;
+      if (error) {
+        // supabase-js بيخبي رسالة السيرفر وبيرجع "non-2xx"، فبنقرا الرد نفسه
+        let msg = error.message;
+        const status = error.context?.status;
+        try {
+          const body = await error.context.json();
+          if (body?.error) msg = body.error;
+        } catch {
+          // الرد مش JSON
+        }
+        if (status === 404) msg = 'خدمة التفعيل مش متاحة دلوقتي، كلم الأدمن';
+        throw new Error(msg);
+      }
       if (data?.error) throw new Error(data.error);
 
       const { error: signErr } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass });
