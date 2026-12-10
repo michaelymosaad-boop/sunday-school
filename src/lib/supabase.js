@@ -7,7 +7,10 @@ if (!url || !key) {
   throw new Error('ناقص VITE_SUPABASE_URL أو VITE_SUPABASE_ANON_KEY في ملف .env.local');
 }
 
-export const supabase = createClient(url, key);
+// passkey (البصمة) لسه experimental في Supabase، فلازم نفعّلها هنا صراحةً
+export const supabase = createClient(url, key, {
+  auth: { experimental: { passkey: true } },
+});
 
 // تحميل بيانات الحساب الحالي (الدور وحالة الباسورد)
 export async function loadProfile() {
