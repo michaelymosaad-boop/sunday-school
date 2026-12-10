@@ -76,6 +76,10 @@ export default function AdminServants() {
   // تأكيد حذف
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
+  // تحديد خدام لإعادة إرسال إيميل التفعيل دفعة واحدة
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [bulkProgress, setBulkProgress] = useState('');
+
   // توسيع بطاقة الخادم للتعديل
   const [expandedId, setExpandedId] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', phone: '', email: '', birth: '' });
@@ -153,6 +157,43 @@ export default function AdminServants() {
       if (data?.error) throw new Error(data.error);
       setMsg(`اتبعت إيميل التفعيل لـ "${s.display_name}"`);
     });
+  }
+
+  function toggleSelected(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelectedIds((prev) => (prev.size === servants.length ? new Set() : new Set(servants.map((x) => x.id))));
+  }
+
+  async function bulkResend() {
+    const ids = [...selectedIds];
+    let ok = 0;
+    const failed = [];
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        const s = servants.find((x) => x.id === ids[i]);
+        setBulkProgress(`بيبعت ${i + 1} من ${ids.length}: ${s?.display_name ?? ''}...`);
+        const { data, error } = await supabase.functions.invoke('create-servant', {
+          body: { action: 'resend_email', id: ids[i] },
+        });
+        if (error || data?.error) failed.push(s?.display_name ?? ids[i]);
+        else ok++;
+      }
+      setMsg(`اتبعت ${ok} إيميل${failed.length ? `، وفشل ${failed.length}: ${failed.join('، ')}` : ''}`);
+      setSelectedIds(new Set());
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBulkProgress('');
+      setBusy(false);
+    }
   }
 
   // ——— تفعيل / إيقاف خادم ———
@@ -338,7 +379,30 @@ export default function AdminServants() {
       {/* ——— هيدر + زرار إضافة ——— */}
       <section className="rounded-2xl bg-white p-5 shadow space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-brand-900">الخدام ({servants.length})</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-extrabold text-brand-900">الخدام ({servants.length})</h2>
+            {servants.length > 0 && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded accent-brand-700"
+                  checked={servants.length > 0 && selectedIds.size === servants.length}
+                  onChange={toggleSelectAll}
+                />
+                تحديد الكل
+              </label>
+            )}
+            {selectedIds.size > 0 && (
+              <button
+                type="button"
+                onClick={bulkResend}
+                disabled={busy}
+                className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {busy ? (bulkProgress || '...') : `إعادة إرسال إيميل التفعيل (${selectedIds.size})`}
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={downloadTemplate} className="rounded-xl bg-slate-100 px-4 py-2 font-bold text-slate-700">
               تحميل قالب إكسل
@@ -520,6 +584,13 @@ export default function AdminServants() {
           >
             {/* هيدر الخادم */}
             <div className="flex flex-wrap items-start justify-between gap-2">
+              <input
+                type="checkbox"
+                className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded accent-brand-700"
+                checked={selectedIds.has(s.id)}
+                onChange={() => toggleSelected(s.id)}
+                aria-label={`تحديد ${s.display_name}`}
+              />
               <div>
                 <h3 className="font-extrabold text-slate-800">{s.display_name}</h3>
                 <p className="text-sm text-slate-500">
