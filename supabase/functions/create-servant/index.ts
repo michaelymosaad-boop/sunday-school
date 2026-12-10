@@ -28,6 +28,55 @@ function randomPassword(): string {
 const jsonRes = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
+// ——— إرسال إيميل التفعيل من جيميل الكنيسة (SMTP + App Password) ———
+import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
+
+const APP_URL = 'https://asafra-sundayshcoolboys.vercel.app';
+
+function esc(v: string): string {
+  return v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+}
+
+async function sendActivationEmail(to: string, name: string, email: string, birth: string) {
+  const user = Deno.env.get('GMAIL_USER');
+  const pass = Deno.env.get('GMAIL_APP_PASSWORD');
+  if (!user || !pass) throw new Error('إعدادات الإيميل (GMAIL_USER / GMAIL_APP_PASSWORD) مش متظبطة');
+
+  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8">
+<p>أهلاً ${esc(name)}،</p>
+<p>تم تسجيلك كخادم في تطبيق أبطال مدارس الأحد.</p>
+<p><b>لتفعيل حسابك:</b></p>
+<ol>
+<li>افتح الرابط: <a href="${APP_URL}">${APP_URL.replace('https://', '')}</a></li>
+<li>اضغط "أول مرة؟ فعّل حسابك"</li>
+<li>اكتب: الاسم الثلاثي، الإيميل، وتاريخ الميلاد</li>
+<li>اختار كلمة سر جديدة (8 حروف على الأقل)</li>
+</ol>
+<p>الإيميل: ${esc(email)}<br>تاريخ الميلاد: ${esc(birth)}</p>
+<p>بعد كده تقدر تدخل بالإيميل وكلمة السر اللي اخترتها.</p>
+</div>`;
+
+  const client = new SMTPClient({
+    connection: {
+      hostname: 'smtp.gmail.com',
+      port: 465,
+      tls: true,
+      auth: { username: user, password: pass },
+    },
+  });
+  try {
+    await client.send({
+      from: `أبطال مدارس الأحد <${user}>`,
+      to,
+      subject: 'تفعيل حسابك في تطبيق أبطال مدارس الأحد',
+      content: 'auto',
+      html,
+    });
+  } finally {
+    await client.close();
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -133,6 +182,29 @@ Deno.serve(async (req: Request) => {
       return jsonRes({ ok: true });
     }
 
+    // ——— إعادة إرسال إيميل التفعيل لخادم لسه ما فعّلش حسابه ———
+    if (body.action === 'resend_email') {
+      const admin = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+      );
+      const { data: p } = await admin
+        .from('profiles')
+        .select('role, email, display_name, birth_date, must_change_password')
+        .eq('id', body.id)
+        .maybeSingle();
+      if (p?.role !== 'servant') return jsonRes({ error: 'مش خادم' }, 400);
+      if (!p.must_change_password) return jsonRes({ error: 'الحساب ده اتفعّل قبل كده' }, 409);
+      if (!p.email || !p.birth_date) return jsonRes({ error: 'الإيميل أو تاريخ الميلاد ناقص' }, 400);
+      try {
+        await sendActivationEmail(p.email, p.display_name, p.email, String(p.birth_date));
+      } catch (e) {
+        return jsonRes({ error: (e as Error).message }, 502);
+      }
+      return jsonRes({ ok: true });
+    }
+
     // ——— إنشاء خادم بالبيانات الجديدة (اسم + تليفون + إيميل + تاريخ ميلاد) ———
     if (body.email !== undefined) {
       const admin = createClient(
@@ -179,7 +251,15 @@ Deno.serve(async (req: Request) => {
           .insert(ids.map((eid) => ({ staff_id: created.user.id, event_id: eid })));
         if (evtErr) return jsonRes({ error: evtErr.message }, 400);
       }
-      return jsonRes({ ok: true, id: created.user.id });
+      let emailSent = true;
+      let emailError = '';
+      try {
+        await sendActivationEmail(email, name, email, birth);
+      } catch (e) {
+        emailSent = false;
+        emailError = (e as Error).message;
+      }
+      return jsonRes({ ok: true, id: created.user.id, email_sent: emailSent, email_error: emailError });
     }
 
     const { login_name, display_name, password, event_ids } = body;

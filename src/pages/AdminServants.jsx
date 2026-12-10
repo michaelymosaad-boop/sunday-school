@@ -143,6 +143,18 @@ export default function AdminServants() {
     });
   }
 
+  // ——— إعادة إرسال إيميل التفعيل ———
+  function resendEmail(s) {
+    run(async () => {
+      const { data, error } = await supabase.functions.invoke('create-servant', {
+        body: { action: 'resend_email', id: s.id },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setMsg(`اتبعت إيميل التفعيل لـ "${s.display_name}"`);
+    });
+  }
+
   // ——— تفعيل / إيقاف خادم ———
   function toggleActive(s) {
     run(async () => {
@@ -631,6 +643,14 @@ export default function AdminServants() {
                   className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
                 >
                   حفظ البيانات
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resendEmail(s)}
+                  disabled={busy}
+                  className="ms-2 rounded-xl bg-slate-200 px-4 py-2 font-bold text-slate-700 disabled:opacity-50"
+                >
+                  إعادة إرسال إيميل التفعيل
                 </button>
 
                 <div className="space-y-2">
