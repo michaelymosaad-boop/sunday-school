@@ -14,7 +14,8 @@ export default function KidProfilePage() {
   useEffect(() => {
     supabase
       .from('kids')
-      .select('id,full_name,family_name,short_code,photo_url')
+      // photo_url مقفول على الجدول (للأدمن بس عن طريق الدالة)، فمش بنطلبه هنا؛ القايمة بتعرض الحرف الأول
+      .select('id,full_name,family_name,short_code')
       .eq('is_active', true)
       .order('full_name')
       .then(({ data, error: err }) => {
@@ -64,7 +65,7 @@ export default function KidProfilePage() {
               onClick={() => setSelectedId(k.id)}
               className="flex w-full min-w-0 items-center gap-3 px-4 py-3 text-start transition hover:bg-[#fff8e4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d4af37]"
             >
-              <Avatar photoUrl={k.photo_url} name={k.full_name} size={40} />
+              <Avatar name={k.full_name} size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold text-[#1d2f52]">{k.full_name}</span>
                 {k.family_name && <span className="block truncate text-xs text-slate-500">{k.family_name}</span>}
