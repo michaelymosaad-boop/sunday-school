@@ -33,13 +33,6 @@ import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
 const APP_URL = 'https://asafra-sundayshcoolboys.vercel.app';
 
-// ترميز العناوين العربي (RFC 2047) بـ base64 عشان الإيميل يتعرض صح في كل التطبيقات
-function encHeader(str: string): string {
-  const bytes = new TextEncoder().encode(str);
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return `=?UTF-8?B?${btoa(bin)}?=`;
-}
 
 function esc(v: string): string {
   return v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -112,9 +105,9 @@ async function sendActivationEmail(to: string, name: string, email: string, birt
   });
   try {
     await client.send({
-      from: `${encHeader('أبطال مدارس الأحد')} <${user}>`,
+      from: `Sunday School Champions <${user}>`,
       to,
-      subject: encHeader('تفعيل حسابك في تطبيق أبطال مدارس الأحد'),
+      subject: 'Activate your account - Sunday School Champions',
       content: text,
       html,
     });
