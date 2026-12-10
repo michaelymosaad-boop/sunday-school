@@ -262,6 +262,35 @@ Deno.serve(async (req: Request) => {
       return jsonRes({ ok: true });
     }
 
+    // ——— إعادة تعيين كلمة السر: بنبطل الباسورد القديم ونرجّع الخادم للتفعيل ويختار باسورد جديد ———
+    if (body.action === 'reset_activation') {
+      const admin = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+      );
+      const { data: p } = await admin
+        .from('profiles')
+        .select('role, email, display_name, birth_date')
+        .eq('id', body.id)
+        .maybeSingle();
+      if (p?.role !== 'servant') return jsonRes({ error: 'مش خادم' }, 400);
+      if (!p.email || !p.birth_date) return jsonRes({ error: 'الإيميل أو تاريخ الميلاد ناقص' }, 400);
+
+      // الباسورد القديم بيتغير لقيمة عشوائية، فمحدش يقدر يدخل بيه غير لما الخادم يفعّل تاني
+      const { error: authErr } = await admin.auth.admin.updateUserById(body.id, { password: randomPassword() });
+      if (authErr) return jsonRes({ error: authErr.message }, 500);
+      const { error: flagErr } = await admin.from('profiles').update({ must_change_password: true }).eq('id', body.id);
+      if (flagErr) return jsonRes({ error: flagErr.message }, 500);
+
+      try {
+        await sendActivationEmail(p.email, p.display_name, p.email, String(p.birth_date));
+      } catch (e) {
+        return jsonRes({ error: (e as Error).message }, 502);
+      }
+      return jsonRes({ ok: true });
+    }
+
     // ——— إعادة إرسال إيميل التفعيل لخادم لسه ما فعّلش حسابه ———
     if (body.action === 'resend_email') {
       const admin = createClient(

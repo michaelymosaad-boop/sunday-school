@@ -147,6 +147,19 @@ export default function AdminServants() {
     });
   }
 
+  // ——— إعادة تعيين كلمة السر (الخادم يفعّل تاني من الإيميل) ———
+  function resetPassword(s) {
+    if (!window.confirm(`تعيد تعيين كلمة سر "${s.display_name}"؟ الباسورد القديم هيتلغي وهيتبعتله إيميل تفعيل جديد.`)) return;
+    run(async () => {
+      const { data, error } = await supabase.functions.invoke('create-servant', {
+        body: { action: 'reset_activation', id: s.id },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setMsg(`تم إلغاء الباسورد القديم واتبعت إيميل التفعيل لـ "${s.display_name}"`);
+    });
+  }
+
   // ——— إعادة إرسال إيميل التفعيل ———
   function resendEmail(s) {
     run(async () => {
@@ -722,6 +735,14 @@ export default function AdminServants() {
                   className="ms-2 rounded-xl bg-slate-200 px-4 py-2 font-bold text-slate-700 disabled:opacity-50"
                 >
                   إعادة إرسال إيميل التفعيل
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resetPassword(s)}
+                  disabled={busy}
+                  className="ms-2 rounded-xl bg-amber-100 px-4 py-2 font-bold text-amber-800 disabled:opacity-50"
+                >
+                  إعادة تعيين كلمة السر
                 </button>
 
                 <div className="space-y-2">
