@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
-import StaffBoard from '../components/StaffBoard.jsx';
+import RankingPage from '../components/RankingPage.jsx';
+import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ComingSoon } from '../components/ServantPages.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import { friendlyError } from '../lib/errors.js';
@@ -12,7 +13,8 @@ import RoleHeader from '../components/RoleHeader.jsx';
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
-  const [section, setSection] = useState('attendance'); // attendance | board | kids | export | edit
+  const [section, setSection] = useState('home');
+  const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
@@ -31,8 +33,15 @@ export default function ServantHome({ profile }) {
       } />
 
       <nav aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <Tab active={section === 'home'} onClick={() => setSection('home')}>الرئيسية</Tab>
+        <Tab active={section === 'mydata'} onClick={() => setSection('mydata')}>بياناتي</Tab>
+        <Tab active={section === 'events'} onClick={() => setSection('events')}>الفعاليات</Tab>
+        <Tab active={section === 'people'} onClick={() => setSection('people')}>المخدومين</Tab>
+        <Tab active={section === 'board'} onClick={() => setSection('board')}>الترتيب</Tab>
         <Tab active={section === 'attendance'} onClick={() => setSection('attendance')}>تسجيل الحضور</Tab>
-        <Tab active={section === 'board'} onClick={() => setSection('board')}>الترتيب والنقط</Tab>
+        <Tab active={section === 'badges'} onClick={() => setSection('badges')}>الشارات</Tab>
+        <Tab active={section === 'messages'} onClick={() => setSection('messages')}>رسائل واتساب</Tab>
+        <Tab active={section === 'settings'} onClick={() => setSection('settings')}>الإعدادات</Tab>
         {canAddKids && (
           <Tab active={section === 'kids'} onClick={() => setSection('kids')}>إضافة مخدومين</Tab>
         )}
@@ -45,8 +54,19 @@ export default function ServantHome({ profile }) {
       </nav>
 
       <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
+        {section === 'home' && <ServantSummary onGo={setSection} />}
+        {section === 'mydata' && <ServantMyData profile={profile} />}
+        {section === 'events' && <ServantEvents />}
+        {section === 'people' && (
+          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} />
+        )}
+        {section === 'board' && (
+          <RankingPage onOpenKid={(id) => { setOpenKidId(id); setSection('people'); }} />
+        )}
         {section === 'attendance' && <AttendanceConsole profile={profile} />}
-        {section === 'board' && <StaffBoard />}
+        {section === 'badges' && <ComingSoon title="الشارات" />}
+        {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
+        {section === 'settings' && <ComingSoon title="الإعدادات" />}
         {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
         {section === 'edit' && canEdit && <ServantEditKids profile={profile} />}
         {section === 'export' && canExport && <ServantKidsExport />}

@@ -15,7 +15,7 @@ export async function loadProfile() {
   if (!userData?.user) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, role, login_name, display_name, must_change_password, is_active, permissions')
+    .select('id, role, login_name, display_name, email, birth_date, must_change_password, is_active, permissions')
     .eq('id', userData.user.id)
     .maybeSingle();
   if (error) throw error;

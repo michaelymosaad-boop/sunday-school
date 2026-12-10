@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase.js';
+import KidFullProfile from './KidFullProfile.jsx';
+
+// ——— الرئيسية: نفس أرقام الأدمن، والضغط على الرقم بيفتح الصفحة ———
+export function ServantSummary({ onGo }) {
+  const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
+
+  useEffect(() => {
+    const count = (table, filter) => {
+      let q = supabase.from(table).select('id', { count: 'exact', head: true });
+      if (filter) q = filter(q);
+      return q.then(({ count: n }) => n ?? 0);
+    };
+    Promise.all([
+      count('kids', (q) => q.eq('is_active', true)),
+      count('classes'),
+      count('events', (q) => q.eq('is_active', true)),
+    ]).then(([kids, classes, events]) => setCounts({ kids, classes, events }));
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <SummaryButton label="المخدومين" value={counts.kids} onClick={() => onGo('people')} />
+        <SummaryButton label="الفصول" value={counts.classes} onClick={() => onGo('people')} />
+        <SummaryButton label="الفعاليات" value={counts.events} onClick={() => onGo('events')} />
+      </div>
+    </div>
+  );
+}
+
+function SummaryButton({ label, value, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label}: ${value ?? ''}، افتح الصفحة`}
+      className="flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center transition hover:border-[#d4af37] hover:bg-[#fff1d1] sm:p-5"
+    >
+      <span className="text-2xl font-black text-[#1d2f52] sm:text-3xl">{value ?? '…'}</span>
+      <span className="text-sm font-semibold text-[#684a2c]">{label}</span>
+    </button>
+  );
+}
+
+// ——— بياناتي: الاسم والإيميل والنقط (جاري التفعيل) ———
+export function ServantMyData({ profile }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5">
+        <h3 className="text-xl font-black text-[#1d2f52]">{profile.display_name}</h3>
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
+          <dt className="text-[#806039]">الإيميل</dt><dd dir="ltr" className="text-start font-semibold">{profile.email || '—'}</dd>
+          <dt className="text-[#806039]">تاريخ الميلاد</dt><dd dir="ltr" className="text-start font-semibold">{profile.birth_date || '—'}</dd>
+        </dl>
+      </div>
+      <div className="rounded-[1.5rem] border border-[#e9cfa3] bg-[#fff8e4] p-5 text-center">
+        <p className="text-sm font-bold text-[#684a2c]">نقطك</p>
+        <p className="text-lg font-black text-[#1d2f52]">جاري التفعيل</p>
+      </div>
+    </div>
+  );
+}
+
+// ——— الفعاليات: عرض بس، من غير تعديل أو إيقاف أو حذف أو تعيين ———
+export function ServantEvents() {
+  const [events, setEvents] = useState(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    supabase.from('events').select('id,name,is_active').order('name').then(({ data, error }) => {
+      if (error) setErr(error.message);
+      else setEvents(data ?? []);
+    });
+  }, []);
+
+  if (err) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
+  if (!events) return <p className="text-sm text-slate-500">جاري التحميل...</p>;
+  if (events.length === 0) return <p className="text-sm text-slate-500">مفيش فعاليات لسه.</p>;
+
+  return (
+    <ul className="divide-y divide-[#f1e4c8] overflow-hidden rounded-2xl border border-[#e9cfa3] bg-white">
+      {events.map((ev) => (
+        <li key={ev.id} className="flex items-center justify-between gap-2 px-4 py-3">
+          <span className="min-w-0 truncate font-bold text-[#1d2f52]">{ev.name}</span>
+          <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${ev.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+            {ev.is_active ? 'متفعلة' : 'موقوفة'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ——— المخدومين: قايمة بحث، والضغط على الاسم بيفتح ملفه (من غير تعديل هنا) ———
+export function ServantPeople({ initialKidId = null, onKidOpened }) {
+  const [kids, setKids] = useState(null);
+  const [classes, setClasses] = useState({});
+  const [query, setQuery] = useState('');
+  const [openKid, setOpenKid] = useState(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('kids').select('id,full_name,short_code,class_id').eq('is_active', true).order('full_name'),
+      supabase.from('classes').select('id,name,family_name'),
+    ]).then(([k, c]) => {
+      if (k.error) return setErr(k.error.message);
+      if (c.error) return setErr(c.error.message);
+      const map = {};
+      (c.data ?? []).forEach((x) => { map[x.id] = x; });
+      setClasses(map);
+      setKids(k.data ?? []);
+    });
+  }, []);
+
+  // جاية من الترتيب: نفتح ملف المخدوم على طول
+  useEffect(() => {
+    if (!initialKidId || !kids) return;
+    const k = kids.find((x) => x.id === initialKidId);
+    if (k) setOpenKid(k);
+    onKidOpened?.();
+  }, [initialKidId, kids]);
+
+  const shown = useMemo(() => {
+    if (!kids) return [];
+    const q = query.trim();
+    return q ? kids.filter((k) => k.full_name.includes(q) || (k.short_code ?? '').includes(q)) : kids;
+  }, [kids, query]);
+
+  if (err) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
+
+  if (openKid) {
+    const cls = classes[openKid.class_id];
+    return (
+      <KidFullProfile
+        kid={openKid}
+        qr={null}
+        className={cls?.name ?? ''}
+        familyName={cls?.family_name ?? ''}
+        phone=""
+        points={null}
+        serviceRank={null}
+        familyRank={null}
+        onBack={() => setOpenKid(null)}
+      />
+    );
+  }
+
+  if (!kids) return <p className="text-sm text-slate-500">جاري التحميل...</p>;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="ابحث بالاسم أو كود الدخول"
+        aria-label="بحث عن مخدوم"
+        className="w-full min-w-0 rounded-xl border border-[#e9cfa3] bg-white px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
+      />
+      {shown.length === 0 && <p className="text-sm text-slate-500">مفيش مخدومين.</p>}
+      <ul className="divide-y divide-[#f1e4c8] overflow-hidden rounded-2xl border border-[#e9cfa3] bg-white">
+        {shown.map((k) => (
+          <li key={k.id}>
+            <button type="button" onClick={() => setOpenKid(k)} className="flex w-full min-w-0 items-center justify-between gap-2 px-4 py-3 text-start hover:bg-[#fff8e4]">
+              <span className="min-w-0 truncate font-bold text-[#1d2f52]">{k.full_name}</span>
+              <span className="shrink-0 truncate text-xs text-[#806039]">{classes[k.class_id]?.name ?? ''}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ——— صفحات جاية قريب ———
+export function ComingSoon({ title }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-[#e9cfa3] bg-[#fff8e4] p-8 text-center">
+      <p className="text-lg font-black text-[#1d2f52]">{title}</p>
+      <p className="mt-2 text-sm font-semibold text-[#684a2c]">جاري الإضافة</p>
+    </div>
+  );
+}
