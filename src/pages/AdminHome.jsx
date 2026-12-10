@@ -8,6 +8,7 @@ import { AttendanceConsole } from './ServantHome.jsx';
 import StaffBoard from '../components/StaffBoard.jsx';
 import AdminMessages from './AdminMessages.jsx';
 import AdminBadges from '../components/AdminBadges.jsx';
+import KidProfilePage from './KidProfilePage.jsx';
 import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
@@ -80,6 +81,7 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
         <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب والنقط</Tab>
         <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>الشارات</Tab>
+        <Tab active={tab === 'kid-profile'} onClick={() => setTab('kid-profile')}>ملف المخدوم (جديد)</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
         <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
@@ -117,6 +119,7 @@ export default function AdminHome({ profile }) {
           )}
           {tab === 'board' && <StaffBoard />}
           {tab === 'badges' && <AdminBadges />}
+          {tab === 'kid-profile' && <KidProfilePage />}
           {tab === 'messages' && <AdminMessages />}
           {tab === 'settings' && <AdminSettings />}
         </main>
