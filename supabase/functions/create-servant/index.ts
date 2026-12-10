@@ -50,19 +50,57 @@ async function sendActivationEmail(to: string, name: string, email: string, birt
   const pass = Deno.env.get('GMAIL_APP_PASSWORD');
   if (!user || !pass) throw new Error('إعدادات الإيميل (GMAIL_USER / GMAIL_APP_PASSWORD) مش متظبطة');
 
-  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8">
-<p>أهلاً ${esc(name)}،</p>
-<p>تم تسجيلك كخادم في تطبيق أبطال مدارس الأحد.</p>
-<p><b>لتفعيل حسابك:</b></p>
-<ol>
-<li>افتح الرابط: <a href="${APP_URL}">${APP_URL.replace('https://', '')}</a></li>
+  // تاريخ الميلاد بالشكل اللي الخادم يعرفه: يوم-شهر-سنة
+  const m = birth.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const birthDisplay = m ? `${m[3]}-${m[2]}-${m[1]}` : birth;
+  const host = APP_URL.replace('https://', '');
+
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body dir="rtl" style="margin:0;padding:16px;background:#f5f5f5">
+<div dir="rtl" style="max-width:600px;margin:0 auto;background:#ffffff;padding:24px;border-radius:12px;font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#1d2f52;text-align:right">
+<p style="margin:0 0 12px">أهلاً ${esc(name)}،</p>
+<p style="margin:0 0 12px">تم تسجيلك كخادم في تطبيق أبطال مدارس الأحد.</p>
+<p style="margin:0 0 4px"><b>لتفعيل حسابك:</b></p>
+<ol dir="rtl" style="margin:0 0 16px;padding-right:22px">
+<li>افتح الرابط: <a href="${APP_URL}" dir="ltr" style="color:#2d3fd6">${esc(host)}</a></li>
 <li>اضغط "أول مرة؟ فعّل حسابك"</li>
 <li>اكتب: الاسم الثلاثي، الإيميل، وتاريخ الميلاد</li>
 <li>اختار كلمة سر جديدة (8 حروف على الأقل)</li>
 </ol>
-<p>الإيميل: ${esc(email)}<br>تاريخ الميلاد: ${esc(birth)}</p>
-<p>بعد كده تقدر تدخل بالإيميل وكلمة السر اللي اخترتها.</p>
-</div>`;
+<p style="margin:0 0 4px"><b>بياناتك:</b></p>
+<p style="margin:0 0 16px">
+الاسم الثلاثي: ${esc(name)}<br>
+الإيميل: <span dir="ltr">${esc(email)}</span><br>
+تاريخ الميلاد: <span dir="ltr">${esc(birthDisplay)}</span>
+</p>
+<p style="margin:0 0 16px;background:#fff7e6;padding:10px 12px;border-radius:8px"><b>ملاحظة:</b> اكتب الاسم وتاريخ الميلاد زي ما هما مكتوبين فوق بالظبط، لأن التفعيل بيقارنهم بالبيانات المسجلة في الموقع.</p>
+<p style="margin:0">بعد كده تقدر تدخل بالإيميل وكلمة السر اللي اخترتها.</p>
+</div>
+</body>
+</html>`;
+
+  const text = [
+    `أهلاً ${name}،`,
+    '',
+    'تم تسجيلك كخادم في تطبيق أبطال مدارس الأحد.',
+    '',
+    'لتفعيل حسابك:',
+    `1. افتح الرابط: ${host}`,
+    '2. اضغط "أول مرة؟ فعّل حسابك"',
+    '3. اكتب: الاسم الثلاثي، الإيميل، وتاريخ الميلاد',
+    '4. اختار كلمة سر جديدة (8 حروف على الأقل)',
+    '',
+    'بياناتك:',
+    `الاسم الثلاثي: ${name}`,
+    `الإيميل: ${email}`,
+    `تاريخ الميلاد: ${birthDisplay}`,
+    '',
+    'ملاحظة: اكتب الاسم وتاريخ الميلاد زي ما هما مكتوبين فوق بالظبط، لأن التفعيل بيقارنهم بالبيانات المسجلة في الموقع.',
+    '',
+    'بعد كده تقدر تدخل بالإيميل وكلمة السر اللي اخترتها.',
+  ].join('\n');
 
   const client = new SMTPClient({
     connection: {
@@ -77,7 +115,7 @@ async function sendActivationEmail(to: string, name: string, email: string, birt
       from: `${encHeader('أبطال مدارس الأحد')} <${user}>`,
       to,
       subject: encHeader('تفعيل حسابك في تطبيق أبطال مدارس الأحد'),
-      content: 'auto',
+      content: text,
       html,
     });
   } finally {
