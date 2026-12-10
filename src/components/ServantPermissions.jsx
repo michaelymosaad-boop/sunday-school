@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { PERM_LABEL, PERM_LIVE, PERM_VALUES } from '../lib/permissions.js';
+import { PERM_LABEL, PERM_LIVE, PERM_VALUES, EVENT_ACTIONS } from '../lib/permissions.js';
 
 // شاشة الصلاحيات في الإعدادات: كل صلاحية تتطبق على كل الخدام، أو على خدام معينين بس
 export default function ServantPermissions() {
@@ -51,6 +51,16 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
   const [picked, setPicked] = useState(() => new Set(servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').map((s) => s.id)));
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false); // قايمة الخدام المعينين مقفولة لحد ما تفتحها
+  // إجراءات الفعاليات: مبدئياً الكل (زي الأدمن)
+  const [actions, setActions] = useState(() => new Set(EVENT_ACTIONS.map((a) => a.value)));
+
+  function toggleAction(v) {
+    setActions((prev) => {
+      const next = new Set(prev);
+      next.has(v) ? next.delete(v) : next.add(v);
+      return next;
+    });
+  }
 
   const enabledCount = servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').length;
 
@@ -67,10 +77,12 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
     try {
       // نحدد الخدام اللي هيتغيروا بس عشان الكتابة تبقى أقل
       const updates = servants.flatMap((s) => {
-        const current = s.permissions?.[permKey] ?? 'none';
         const wanted = target === 'all' || picked.has(s.id) ? value : 'none';
-        if (current === wanted) return [];
-        return [{ id: s.id, permissions: { ...(s.permissions ?? {}), [permKey]: wanted } }];
+        const next = { ...(s.permissions ?? {}), [permKey]: wanted };
+        // تعديل الفعاليات: نوع الإجراءات (إضافة / تعديل / حذف)، بتتحفظ مع الصلاحية
+        if (permKey === 'edit_event' && wanted !== 'none') next.event_actions = EVENT_ACTIONS.filter((a) => actions.has(a.value)).map((a) => a.value);
+        if (JSON.stringify(next) === JSON.stringify(s.permissions ?? {})) return [];
+        return [{ id: s.id, permissions: next }];
       });
       if (updates.length === 0) {
         onSaved(`مفيش تغيير في صلاحية "${PERM_LABEL[permKey]}"`);
@@ -98,6 +110,25 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
         </h3>
         <span className="text-xs text-slate-500">متفعلة عند {enabledCount} من {servants.length}</span>
       </div>
+
+      {permKey === 'edit_event' && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-slate-600">الإجراءات المسموحة:</p>
+          <div className="flex flex-wrap gap-2">
+            {EVENT_ACTIONS.map((a) => (
+              <label key={a.value} className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded accent-brand-700"
+                  checked={actions.has(a.value)}
+                  onChange={() => toggleAction(a.value)}
+                />
+                {a.label}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <select

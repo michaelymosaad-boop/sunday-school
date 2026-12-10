@@ -10,6 +10,13 @@ export const PERM_LABEL = {
 // `live` = متفعلة على السيرفر دلوقتي
 export const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true };
 
+// إجراءات الفعاليات اللي الصلاحية بتغطيها (تعديل الفعاليات = واحدة أو أكتر منهم)
+export const EVENT_ACTIONS = [
+  { value: 'add', label: 'إضافة فعالية' },
+  { value: 'edit', label: 'تعديل فعالية' },
+  { value: 'delete', label: 'حذف فعالية' },
+];
+
 export const PERM_VALUES = [
   { value: 'none', label: 'ممنوع' },
   { value: 'direct', label: 'مباشرة' },
