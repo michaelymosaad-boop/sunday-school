@@ -278,6 +278,24 @@ function StaffLogin({ onCancel, onDone }) {
     return <ServantActivate onCancel={() => setActivating(false)} onDone={onDone} />;
   }
 
+  // دخول بالبصمة (اختياري): لو الخادم سجّل بصمة من حسابه قبل كده
+  async function passkeyLogin() {
+    setErr('');
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPasskey();
+      if (error) throw error;
+      if (!data?.session) throw new Error('no session');
+      if (onDone) onDone();
+    } catch (e) {
+      console.error('passkey sign-in failed', e);
+      if (e?.name === 'NotAllowedError') setErr('اتلغى الدخول بالبصمة');
+      else setErr(`ما قدرناش ندخلك بالبصمة: ${e?.name ?? ''} ${e?.message ?? ''}`.trim());
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function submit(e) {
     e.preventDefault();
     setErr('');
@@ -344,6 +362,17 @@ function StaffLogin({ onCancel, onDone }) {
               {loading ? '...' : 'دخول'}
             </button>
           </form>
+
+          {typeof window !== 'undefined' && window.PublicKeyCredential && (
+            <button
+              type="button"
+              onClick={passkeyLogin}
+              disabled={loading}
+              className="min-h-11 w-full rounded-xl border border-[#cfa878] bg-white py-3 font-extrabold text-[#684a2c] transition hover:bg-[#fff8e4] disabled:opacity-50"
+            >
+              دخول بالبصمة
+            </button>
+          )}
 
           <button
             type="button"
