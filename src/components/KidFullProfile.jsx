@@ -3,8 +3,8 @@ import { supabase } from '../lib/supabase.js';
 import { PointsTab, DEFAULT_STAR_LEVELS } from './KidProfileViews.jsx';
 
 // ملف المخدوم الكامل (يظهر بدل قايمة المخدومين، وفيه زرار رجوع):
-// 1) البيانات: الصورة والاسم والـ QR والنقط وملخص الترتيب (الفصل / الخدمة / الأسرة)
-// 2) الحضور: جدول النقط الشهري (نفس نقاطه في الترتيب) وتحته سجل الحضور
+// 1) البيانات: الصورة والاسم والفصل والأسرة والرقم، والـ QR، والنقط، وترتيبه في الأسرة والخدمة
+// 2) سجل الحضور: جدول النقط الشهري (نفس نقاطه في الترتيب)
 export default function KidFullProfile({
   kid,
   qr,
@@ -12,7 +12,6 @@ export default function KidFullProfile({
   familyName,
   phone,
   points,
-  classRank,
   serviceRank,
   familyRank,
   onBack,
@@ -46,77 +45,59 @@ export default function KidFullProfile({
     });
   }, []);
 
-  const scans = profile?.scans ?? [];
-  const attended = scans.filter((s) => s.position != null).length;
-
   return (
-    <section aria-label="ملف المخدوم" className="flex flex-col gap-4">
+    <section aria-label="ملف المخدوم" className="flex flex-col gap-4 text-[#1d2f52]">
       <button
         type="button"
         onClick={onBack}
-        className="self-start rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold text-slate-600"
+        className="self-start rounded-lg border border-[#e9cfa3] bg-white px-3 py-1.5 text-sm font-bold text-[#684a2c]"
       >
         → رجوع للقايمة
       </button>
 
-      <article className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <article className="flex flex-col gap-4 rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5 shadow-sm">
         <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1 text-end">
+            <h3 className="truncate text-xl font-black text-[#1d2f52]">{kid.full_name}</h3>
+            <dl className="mt-1 space-y-0.5 text-sm">
+              <div className="flex justify-end gap-2"><dt className="text-[#806039]">الفصل</dt><dd className="truncate font-semibold">{className || '—'}</dd></div>
+              <div className="flex justify-end gap-2"><dt className="text-[#806039]">الأسرة</dt><dd className="truncate font-semibold">{familyName || '—'}</dd></div>
+              <div className="flex justify-end gap-2"><dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="font-semibold">{phone || '—'}</dd></div>
+            </dl>
+          </div>
           {kid.photo_url ? (
             <img src={kid.photo_url} alt={kid.full_name} className="h-20 w-20 shrink-0 rounded-full object-cover" />
           ) : (
-            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-brand-100 text-2xl font-bold text-brand-700" aria-hidden="true">
+            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]" aria-hidden="true">
               {kid.full_name.charAt(0)}
             </div>
           )}
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-lg font-black text-slate-800">{kid.full_name}</h3>
-            <dl className="mt-1 space-y-0.5 text-sm text-slate-600">
-              <div className="flex gap-2"><dt className="text-slate-400">الفصل</dt><dd className="truncate font-semibold">{className || '—'}</dd></div>
-              <div className="flex gap-2"><dt className="text-slate-400">الأسرة</dt><dd className="truncate font-semibold">{familyName || '—'}</dd></div>
-              <div className="flex gap-2"><dt className="text-slate-400">الرقم</dt><dd dir="ltr" className="font-semibold">{phone || '—'}</dd></div>
-            </dl>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col items-center rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-5 py-3 text-center">
+            <span className="text-xs font-bold text-[#684a2c]">إجمالي النقط</span>
+            <span className="text-3xl font-black text-[#1d2f52]">{points ?? 0}</span>
           </div>
-          <div className="flex shrink-0 flex-col items-center rounded-2xl bg-amber-50 px-4 py-3 text-center">
-            <span className="text-xs font-bold text-amber-800">إجمالي النقط</span>
-            <span className="text-3xl font-black text-slate-800">{points ?? 0}</span>
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#e9cfa3] bg-white p-2">
+            {qr ? <img src={qr} alt="" className="h-20 w-20 shrink-0" /> : <div className="h-20 w-20 shrink-0" />}
+            <div className="min-w-0 text-center">
+              <div className="text-xs text-[#806039]">كود الدخول</div>
+              <div dir="ltr" className="font-mono text-lg font-bold tracking-widest">{kid.short_code}</div>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 p-3">
-          {qr ? <img src={qr} alt="" className="h-20 w-20 shrink-0" /> : <div className="h-20 w-20 shrink-0" />}
-          <div className="min-w-0">
-            <div className="text-xs text-slate-500">كود الدخول</div>
-            <div className="font-mono text-lg font-bold tracking-widest text-slate-800">{kid.short_code}</div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          <Rank label="ترتيبه في الفصل" value={classRank} />
-          <Rank label="ترتيبه في الخدمة" value={serviceRank} />
-          <Rank label="ترتيبه في الأسرة" value={familyName ? familyRank : null} />
+        <div className="grid grid-cols-2 gap-2 sm:gap-4">
+          <Rank label="الترتيب في الخدمة" value={serviceRank} />
+          <Rank label="الترتيب في الأسرة" value={familyName ? familyRank : null} />
         </div>
       </article>
 
-      <section aria-label="الحضور" className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h4 className="font-black text-slate-800">الحضور ({attended})</h4>
-        {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+      <section aria-label="سجل الحضور" className="rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5 shadow-sm">
+        {err && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
         {!profile && !err && <p className="text-sm text-slate-400">جاري التحميل...</p>}
         {profile && <PointsTab data={profile} starLevels={starLevels} allEvents={allEvents} />}
-
-        {profile && (
-          <div className="space-y-2">
-            <h5 className="text-sm font-bold text-slate-600">سجل الحضور</h5>
-            {scans.length === 0 && <p className="text-sm text-slate-500">لسه مفيش حضور مسجل.</p>}
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-              {scans.map((s, i) => (
-                <li key={i} className="flex min-w-0 items-center justify-between gap-2 px-3 py-2 text-sm">
-                  <span className="min-w-0 truncate">{formatDate(s.date)} · {s.event}</span>
-                  <span className="shrink-0 font-bold text-brand-700">{s.points ?? 0}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
     </section>
   );
@@ -124,15 +105,10 @@ export default function KidFullProfile({
 
 function Rank({ label, value }) {
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-slate-50 px-2 py-2.5 text-center">
-      <span className="truncate text-base font-black text-slate-800">{value ? `${value.rank} / ${value.total}` : '—'}</span>
-      <span className="text-[11px] font-semibold text-slate-500">{label}</span>
+    <div className="flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center">
+      {/* dir=ltr عشان الأرقام تتقرا "ترتيبه / الإجمالي" مش معكوسة في RTL */}
+      <span dir="ltr" className="text-lg font-black text-[#1d2f52] sm:text-2xl">{value ? `${value.rank} / ${value.total}` : '—'}</span>
+      <span className="text-xs font-semibold text-[#684a2c]">{label}</span>
     </div>
   );
-}
-
-function formatDate(value) {
-  if (!value) return '';
-  const [y, m, d] = String(value).slice(0, 10).split('-').map(Number);
-  return y ? new Date(y, m - 1, d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
 }

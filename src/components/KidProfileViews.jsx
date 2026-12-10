@@ -451,7 +451,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">كل حضورك</h2>
+        <h2 className="font-extrabold text-brand-900">سجل الحضور</h2>
         {data.scans.length === 0 && <p className="text-slate-500">لسه مفيش حضور مسجل.</p>}
         <ul className="divide-y">
           {data.scans.map((s, i) => (
