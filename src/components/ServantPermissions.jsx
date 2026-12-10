@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase.js';
+import { PERM_LABEL, PERM_LIVE, PERM_VALUES } from '../lib/permissions.js';
+
+// شاشة الصلاحيات في الإعدادات: كل صلاحية تتطبق على كل الخدام، أو على خدام معينين بس
+export default function ServantPermissions() {
+  const [servants, setServants] = useState(null);
+  const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+
+  async function load() {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, display_name, permissions')
+      .eq('role', 'servant')
+      .order('display_name');
+    if (error) return setErr(error.message);
+    setServants(data ?? []);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  if (err) return <p role="alert" className="text-sm font-semibold text-red-600">{err}</p>;
+  if (!servants) return <p className="text-sm text-slate-500">جاري التحميل...</p>;
+  if (servants.length === 0) return <p className="text-sm text-slate-500">مفيش خدام مسجلين لسه.</p>;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</p>}
+      {Object.keys(PERM_LABEL).map((key) => (
+        <PermissionCard
+          key={key}
+          permKey={key}
+          servants={servants}
+          onSaved={(text) => { setMsg(text); load(); }}
+          onError={(text) => setErr(text)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PermissionCard({ permKey, servants, onSaved, onError }) {
+  // القيمة اللي هتتطبق (ممنوع / مباشرة / بموافقة الأدمن)
+  const [value, setValue] = useState('direct');
+  // الهدف: كل الخدام، ولا خدام معينين
+  const [target, setTarget] = useState('all');
+  // الخدام المختارين (في وضع "خدام معينين")، مبدئياً اللي عندهم الصلاحية دي متفعلة
+  const [picked, setPicked] = useState(() => new Set(servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').map((s) => s.id)));
+  const [busy, setBusy] = useState(false);
+
+  const enabledCount = servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').length;
+
+  function togglePick(id) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      // نحدد الخدام اللي هيتغيروا بس عشان الكتابة تبقى أقل
+      const updates = servants.flatMap((s) => {
+        const current = s.permissions?.[permKey] ?? 'none';
+        const wanted = target === 'all' || picked.has(s.id) ? value : 'none';
+        if (current === wanted) return [];
+        return [{ id: s.id, permissions: { ...(s.permissions ?? {}), [permKey]: wanted } }];
+      });
+      if (updates.length === 0) {
+        onSaved(`مفيش تغيير في صلاحية "${PERM_LABEL[permKey]}"`);
+        return;
+      }
+      const results = await Promise.all(
+        updates.map((u) => supabase.from('profiles').update({ permissions: u.permissions }).eq('id', u.id)),
+      );
+      const failed = results.find((r) => r.error);
+      if (failed) throw failed.error;
+      onSaved(`اتحفظت صلاحية "${PERM_LABEL[permKey]}" (${updates.length} خادم)`);
+    } catch (e) {
+      onError(`ما قدرناش نحفظ "${PERM_LABEL[permKey]}": ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-extrabold text-brand-900">
+          {PERM_LABEL[permKey]}
+          {!PERM_LIVE[permKey] && <span className="ms-2 text-xs font-normal text-slate-400">(لسه مش متفعلة)</span>}
+        </h3>
+        <span className="text-xs text-slate-500">متفعلة عند {enabledCount} من {servants.length}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={busy}
+          aria-label="نوع الصلاحية"
+        >
+          {PERM_VALUES.filter((v) => v.value !== 'none').map((v) => (
+            <option key={v.value} value={v.value}>{v.label}</option>
+          ))}
+        </select>
+
+        <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+          <input type="radio" name={`target-${permKey}`} checked={target === 'all'} onChange={() => setTarget('all')} className="accent-brand-700" />
+          للكل
+        </label>
+        <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+          <input type="radio" name={`target-${permKey}`} checked={target === 'some'} onChange={() => setTarget('some')} className="accent-brand-700" />
+          خدام معينين
+        </label>
+      </div>
+
+      {target === 'some' && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {servants.map((s) => (
+            <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-slate-50 p-2.5">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded accent-brand-700"
+                checked={picked.has(s.id)}
+                onChange={() => togglePick(s.id)}
+              />
+              <span className="font-semibold text-slate-700">{s.display_name}</span>
+            </label>
+          ))}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={save}
+        disabled={busy}
+        className="self-start rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+      >
+        {busy ? '...' : 'احفظ'}
+      </button>
+    </section>
+  );
+}

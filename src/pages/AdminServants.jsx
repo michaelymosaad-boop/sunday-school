@@ -1,30 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
+import { PERM_LABEL, PERM_LIVE, PERM_VALUES } from '../lib/permissions.js';
 
 // إدارة الخدام: بيانات الخادم (اسم ثلاثي + تليفون + إيميل + تاريخ ميلاد) + الفعاليات + الصلاحيات
 // الخادم بيفعّل حسابه بنفسه من شاشة الدخول (بالاسم وتاريخ الميلاد) ويختار كلمة السر
-const PERM_LABEL = {
-  add_kid: 'إضافة مخدومين',
-  adjust: 'تعديل النقط',
-  edit_event: 'تعديل الفعاليات',
-  reports: 'سحب بيانات المخدومين',
-  edit_data: 'تعديل بيانات المخدومين والأرقام',
-};
-// `live` = متفعلة على السيرفر دلوقتي
-const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true };
 
 // أسماء الأعمدة في إكسيل الخدام
 const COL_NAME = 'الاسم الثلاثي';
 const COL_PHONE = 'التليفون';
 const COL_EMAIL = 'الإيميل';
 const COL_BIRTH = 'تاريخ الميلاد';
-
-const PERM_VALUES = [
-  { value: 'none', label: 'ممنوع' },
-  { value: 'direct', label: 'مباشرة' },
-  { value: 'approve', label: 'بموافقة الأدمن' },
-];
 
 function normName(s) {
   return String(s ?? '').trim().replace(/\s+/g, ' ');

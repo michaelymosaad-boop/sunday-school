@@ -1,0 +1,17 @@
+// صلاحيات الخدام الإضافية (مشتركة بين شاشة الخدام وشاشة الصلاحيات في الإعدادات)
+export const PERM_LABEL = {
+  add_kid: 'إضافة مخدومين',
+  adjust: 'تعديل النقط',
+  edit_event: 'تعديل الفعاليات',
+  reports: 'سحب بيانات المخدومين',
+  edit_data: 'تعديل بيانات المخدومين والأرقام',
+};
+
+// `live` = متفعلة على السيرفر دلوقتي
+export const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true };
+
+export const PERM_VALUES = [
+  { value: 'none', label: 'ممنوع' },
+  { value: 'direct', label: 'مباشرة' },
+  { value: 'approve', label: 'بموافقة الأدمن' },
+];

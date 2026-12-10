@@ -4,6 +4,7 @@ import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
 import PasskeySettings from '../components/PasskeySettings.jsx';
+import ServantPermissions from '../components/ServantPermissions.jsx';
 import { uploadBrandLogo } from '../lib/branding.js';
 
 // الخانات اللي الهوية (اسم الكنيسة والخدمة) بتظهر فيها. شاشة الترتيب شيلناها لأنها مش بتتقرأ في أي مكان
@@ -148,6 +149,10 @@ export default function AdminSettings() {
 
       <Group title="حسابي">
         <PasskeySettings />
+      </Group>
+
+      <Group title="صلاحيات الخدام">
+        <ServantPermissions />
       </Group>
 
       <Group title="المخدومين والنقط">
