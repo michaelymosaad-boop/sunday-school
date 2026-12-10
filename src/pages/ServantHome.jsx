@@ -18,6 +18,12 @@ export default function ServantHome({ profile }) {
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
+  // أدوات المخدومين بتتفتح من علامة + جوه شاشة المخدومين، وكل واحدة تظهر بس لو الأدمن مدّاها صلاحية
+  const peopleMenu = [
+    canAddKids && { key: 'add', label: 'إضافة مخدومين', node: <ServantAddKids profile={profile} /> },
+    canEdit && { key: 'edit', label: 'تعديل البيانات', node: <ServantEditKids profile={profile} /> },
+    canExport && { key: 'export', label: 'سحب البيانات', node: <ServantKidsExport /> },
+  ].filter(Boolean);
 
   return (
     <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
@@ -43,15 +49,6 @@ export default function ServantHome({ profile }) {
         <Tab active={section === 'messages'} onClick={() => setSection('messages')}>رسائل واتساب</Tab>
         <Tab active={section === 'settings'} onClick={() => setSection('settings')}>الإعدادات</Tab>
         <Tab active={section === 'suggest'} onClick={() => setSection('suggest')}>اقتراحات</Tab>
-        {canAddKids && (
-          <Tab active={section === 'kids'} onClick={() => setSection('kids')}>إضافة مخدومين</Tab>
-        )}
-        {canEdit && (
-          <Tab active={section === 'edit'} onClick={() => setSection('edit')}>تعديل البيانات</Tab>
-        )}
-        {canExport && (
-          <Tab active={section === 'export'} onClick={() => setSection('export')}>سحب البيانات</Tab>
-        )}
       </nav>
 
       <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
@@ -59,7 +56,7 @@ export default function ServantHome({ profile }) {
         {section === 'mydata' && <ServantMyData profile={profile} />}
         {section === 'events' && <ServantEvents />}
         {section === 'people' && (
-          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} />
+          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} menu={peopleMenu} />
         )}
         {section === 'board' && (
           <RankingPage onOpenKid={(id) => { setOpenKidId(id); setSection('people'); }} />
@@ -69,9 +66,6 @@ export default function ServantHome({ profile }) {
         {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
         {section === 'settings' && <ComingSoon title="الإعدادات" />}
         {section === 'suggest' && <ServantSuggest />}
-        {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
-        {section === 'edit' && canEdit && <ServantEditKids profile={profile} />}
-        {section === 'export' && canExport && <ServantKidsExport />}
       </main>
       <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
       </div>

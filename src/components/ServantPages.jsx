@@ -95,8 +95,10 @@ export function ServantEvents() {
 }
 
 // ——— المخدومين: قايمة بحث، والضغط على الاسم بيفتح ملفه (من غير تعديل هنا) ———
-export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false }) {
+export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false, menu = [] }) {
   const [kids, setKids] = useState(null);
+  const [panel, setPanel] = useState(null); // أداة من علامة + مفتوحة (إضافة / تعديل / سحب)
+  const [menuOpen, setMenuOpen] = useState(false);
   const [classes, setClasses] = useState({});
   const [classList, setClassList] = useState([]);
   const [query, setQuery] = useState('');
@@ -131,6 +133,22 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
     const q = query.trim();
     return q ? kids.filter((k) => k.full_name.includes(q) || (k.short_code ?? '').includes(q)) : kids;
   }, [kids, query]);
+
+  if (panel) {
+    const item = menu.find((m) => m.key === panel);
+    return (
+      <div className="flex flex-col gap-4">
+        <button
+          type="button"
+          onClick={() => setPanel(null)}
+          className="self-start rounded-lg border border-[#e9cfa3] bg-white px-3 py-1.5 text-sm font-bold text-[#684a2c]"
+        >
+          رجوع للمخدومين
+        </button>
+        {item?.node}
+      </div>
+    );
+  }
 
   if (err) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
 
@@ -170,6 +188,34 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
 
   return (
     <div className="flex flex-col gap-3">
+      {menu.length > 0 && (
+        <div className="relative self-start">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-label="خيارات المخدومين"
+            className="grid h-11 w-11 place-items-center rounded-xl border border-[#e9cfa3] bg-white text-2xl font-black text-[#684a2c] hover:bg-[#fff8e4]"
+          >
+            +
+          </button>
+          {menuOpen && (
+            <ul className="absolute start-0 z-10 mt-1 min-w-52 overflow-hidden rounded-xl border border-[#e9cfa3] bg-white shadow-lg">
+              {menu.map((m) => (
+                <li key={m.key}>
+                  <button
+                    type="button"
+                    onClick={() => { setMenuOpen(false); setPanel(m.key); }}
+                    className="w-full px-4 py-3 text-start font-semibold text-[#1d2f52] hover:bg-[#fff8e4]"
+                  >
+                    {m.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <input
         type="search"
         value={query}
