@@ -21,6 +21,10 @@ export default function KidFullProfile({
   const [allEvents, setAllEvents] = useState([]);
   const [err, setErr] = useState('');
 
+  // لو الصفحة جاية من الخادم (من غير نقط/ترتيب في الـ props) نأخذهم من الـ RPC
+  const pts = points ?? profile?.points ?? null;
+  const svcRank = serviceRank ?? (profile?.rank ? { rank: profile.rank, total: profile.total } : null);
+
   useEffect(() => {
     let alive = true;
     setProfile(null);
@@ -75,7 +79,7 @@ export default function KidFullProfile({
           </div>
           <div className="flex shrink-0 flex-col items-center rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-5 py-3 text-center">
             <span className="text-xs font-bold text-[#684a2c]">إجمالي النقط</span>
-            <span className="text-3xl font-black text-[#1d2f52]">{points ?? 0}</span>
+            <span className="text-3xl font-black text-[#1d2f52]">{pts ?? 0}</span>
           </div>
         </div>
 
@@ -88,7 +92,7 @@ export default function KidFullProfile({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:gap-4">
-          <Rank label="الترتيب في الخدمة" value={serviceRank} />
+          <Rank label="الترتيب في الخدمة" value={svcRank} />
           <Rank label="الترتيب في الأسرة" value={familyName ? familyRank : null} />
         </div>
       </article>
