@@ -52,17 +52,17 @@ export default function KidFullProfile({
         onClick={onBack}
         className="self-start rounded-lg border border-[#e9cfa3] bg-white px-3 py-1.5 text-sm font-bold text-[#684a2c]"
       >
-        → رجوع للقايمة
+        رجوع للقائمة
       </button>
 
       <article className="flex flex-col gap-4 rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="min-w-0 flex-1 text-end">
+          <div className="min-w-0 flex-1 text-start">
             <h3 className="truncate text-xl font-black text-[#1d2f52]">{kid.full_name}</h3>
-            <dl className="mt-1 space-y-0.5 text-sm">
-              <div className="flex justify-end gap-2"><dt className="text-[#806039]">الفصل</dt><dd className="truncate font-semibold">{className || '—'}</dd></div>
-              <div className="flex justify-end gap-2"><dt className="text-[#806039]">الأسرة</dt><dd className="truncate font-semibold">{familyName || '—'}</dd></div>
-              <div className="flex justify-end gap-2"><dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="font-semibold">{phone || '—'}</dd></div>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-sm">
+              <dt className="text-[#806039]">الفصل</dt><dd className="min-w-0 truncate font-semibold">{className || '—'}</dd>
+              <dt className="text-[#806039]">الأسرة</dt><dd className="min-w-0 truncate font-semibold">{familyName || '—'}</dd>
+              <dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="text-start font-semibold">{phone || '—'}</dd>
             </dl>
           </div>
           {kid.photo_url ? (
