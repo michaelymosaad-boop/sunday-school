@@ -56,7 +56,15 @@ export default function KidFullProfile({
       </button>
 
       <article className="flex flex-col gap-4 rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5 shadow-sm">
+        {/* من اليمين: الصورة ثم البيانات، والنقط في آخر الصف على الشمال */}
         <div className="flex items-center gap-4">
+          {kid.photo_url ? (
+            <img src={kid.photo_url} alt={kid.full_name} className="h-20 w-20 shrink-0 rounded-full object-cover" />
+          ) : (
+            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]" aria-hidden="true">
+              {kid.full_name.charAt(0)}
+            </div>
+          )}
           <div className="min-w-0 flex-1 text-start">
             <h3 className="truncate text-xl font-black text-[#1d2f52]">{kid.full_name}</h3>
             <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-sm">
@@ -65,26 +73,17 @@ export default function KidFullProfile({
               <dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="text-start font-semibold">{phone || '—'}</dd>
             </dl>
           </div>
-          {kid.photo_url ? (
-            <img src={kid.photo_url} alt={kid.full_name} className="h-20 w-20 shrink-0 rounded-full object-cover" />
-          ) : (
-            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]" aria-hidden="true">
-              {kid.full_name.charAt(0)}
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col items-center rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-5 py-3 text-center">
+          <div className="flex shrink-0 flex-col items-center rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-5 py-3 text-center">
             <span className="text-xs font-bold text-[#684a2c]">إجمالي النقط</span>
             <span className="text-3xl font-black text-[#1d2f52]">{points ?? 0}</span>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#e9cfa3] bg-white p-2">
-            {qr ? <img src={qr} alt="" className="h-20 w-20 shrink-0" /> : <div className="h-20 w-20 shrink-0" />}
-            <div className="min-w-0 text-center">
-              <div className="text-xs text-[#806039]">كود الدخول</div>
-              <div dir="ltr" className="font-mono text-lg font-bold tracking-widest">{kid.short_code}</div>
-            </div>
+        </div>
+
+        <div className="flex min-w-0 items-center gap-3 self-start rounded-2xl border border-[#e9cfa3] bg-white p-2">
+          {qr ? <img src={qr} alt="" className="h-20 w-20 shrink-0" /> : <div className="h-20 w-20 shrink-0" />}
+          <div className="min-w-0 text-center">
+            <div className="text-xs text-[#806039]">كود الدخول</div>
+            <div dir="ltr" className="font-mono text-lg font-bold tracking-widest">{kid.short_code}</div>
           </div>
         </div>
 
