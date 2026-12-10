@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import EventServants from '../components/EventServants.jsx';
 
 // الفعالية = اسم + جدول (أسبوعي / مرة واحدة / تواريخ محددة) + وقت + مراحل نقط.
 // الإعدادات بتتخزن في "نسخ" كل نسخة سارية من تاريخ معين،
@@ -52,6 +53,7 @@ export default function AdminEvents() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [servantsOpenId, setServantsOpenId] = useState(null);
 
   async function load() {
     const { data, error } = await supabase
@@ -225,6 +227,13 @@ export default function AdminEvents() {
 
               <div className="flex flex-wrap gap-2">
                 <button
+                  onClick={() => setServantsOpenId(servantsOpenId === ev.id ? null : ev.id)}
+                  aria-expanded={servantsOpenId === ev.id}
+                  className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700"
+                >
+                  {servantsOpenId === ev.id ? 'إخفاء الخدام' : 'الخدام'}
+                </button>
+                <button
                   onClick={() => { setEditingId(editingId === ev.id ? null : ev.id); setShowForm(false); }}
                   className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700"
                 >
@@ -269,6 +278,8 @@ export default function AdminEvents() {
                 ))}
               </div>
             )}
+
+            {servantsOpenId === ev.id && <EventServants eventId={ev.id} eventName={ev.name} />}
 
             {editingId === ev.id && current && (
               <EventForm
