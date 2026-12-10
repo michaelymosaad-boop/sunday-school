@@ -31,7 +31,7 @@ const jsonRes = (body: unknown, status = 200) =>
 // ——— إرسال إيميل التفعيل من جيميل الكنيسة (SMTP + App Password) ———
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
-const APP_URL = 'https://asafra-sundayshcoolboys.vercel.app';
+const APP_URL = 'https://stmary-asafra-sundayshcoolboys.vercel.app';
 
 
 function esc(v: string): string {
