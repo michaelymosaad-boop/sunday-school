@@ -185,3 +185,95 @@ export function ComingSoon({ title }) {
     </div>
   );
 }
+
+// ——— اقتراحات: الخادم بيبعت للأدمن ———
+export function ServantSuggest() {
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  async function send(e) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    const text = body.trim();
+    if (text.length < 2) return setErr('اكتب الاقتراح الأول');
+    setBusy(true);
+    try {
+      const { error } = await supabase.from('suggestions').insert({ body: text });
+      if (error) throw error;
+      setBody('');
+      setMsg('اتبعت الاقتراح للأدمن ✓');
+    } catch (e2) {
+      setErr(e2.message ?? 'ما قدرناش نبعت الاقتراح، جرّب تاني');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={send} className="flex flex-col gap-3">
+      <h3 className="text-lg font-black text-[#1d2f52]">اقتراح للأدمن</h3>
+      <textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        maxLength={2000}
+        rows={5}
+        placeholder="اكتب اقتراحك هنا"
+        className="w-full rounded-xl border border-[#e9cfa3] bg-white px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
+      />
+      {err && <p className="text-sm font-semibold text-red-600">{err}</p>}
+      {msg && <p className="text-sm font-semibold text-emerald-700">{msg}</p>}
+      <button disabled={busy} className="self-start rounded-xl bg-[#684a2c] px-5 py-2.5 font-bold text-white disabled:opacity-50">
+        {busy ? '...' : 'ابعت للأدمن'}
+      </button>
+    </form>
+  );
+}
+
+// ——— الأدمن: قراية الاقتراحات ———
+export function AdminSuggestions() {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+
+  async function load() {
+    const { data, error } = await supabase
+      .from('suggestions')
+      .select('id, body, created_at, read_at, profiles:by_profile(display_name)')
+      .order('created_at', { ascending: false });
+    if (error) setErr(error.message);
+    else setRows(data ?? []);
+  }
+
+  useEffect(() => { load(); }, []);
+
+  async function markRead(id) {
+    const { error } = await supabase.from('suggestions').update({ read_at: new Date().toISOString() }).eq('id', id);
+    if (error) setErr(error.message);
+    else load();
+  }
+
+  if (err) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>;
+  if (!rows) return <p className="text-sm text-slate-500">جاري التحميل...</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-500">مفيش اقتراحات لسه.</p>;
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {rows.map((r) => (
+        <li key={r.id} className={`rounded-2xl border p-4 ${r.read_at ? 'border-slate-200 bg-white' : 'border-[#d4af37] bg-[#fff8e4]'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <b className="text-[#1d2f52]">{r.profiles?.display_name ?? 'خادم'}</b>
+            <span className="text-xs text-slate-500" dir="ltr">{new Date(r.created_at).toLocaleString('ar-EG')}</span>
+          </div>
+          <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{r.body}</p>
+          {!r.read_at && (
+            <button type="button" onClick={() => markRead(r.id)} className="mt-2 text-sm font-bold text-[#684a2c] underline">
+              تعليم كمقروء
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

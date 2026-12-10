@@ -8,6 +8,7 @@ import { AttendanceConsole } from './ServantHome.jsx';
 import AdminMessages from './AdminMessages.jsx';
 import AdminBadges from '../components/AdminBadges.jsx';
 import RankingPage from '../components/RankingPage.jsx';
+import { AdminSuggestions } from '../components/ServantPages.jsx';
 import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
@@ -82,6 +83,7 @@ export default function AdminHome({ profile }) {
         <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب</Tab>
         <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>الشارات</Tab>
         <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
+        <Tab active={tab === 'suggestions'} onClick={() => setTab('suggestions')}>الاقتراحات</Tab>
         <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
       </nav>
 
@@ -133,6 +135,7 @@ export default function AdminHome({ profile }) {
           )}
           {tab === 'badges' && <AdminBadges />}
           {tab === 'messages' && <AdminMessages />}
+          {tab === 'suggestions' && <AdminSuggestions />}
           {tab === 'settings' && <AdminSettings />}
         </main>
         <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 import RankingPage from '../components/RankingPage.jsx';
-import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ComingSoon } from '../components/ServantPages.jsx';
+import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSuggest, ComingSoon } from '../components/ServantPages.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import { friendlyError } from '../lib/errors.js';
@@ -42,6 +42,7 @@ export default function ServantHome({ profile }) {
         <Tab active={section === 'badges'} onClick={() => setSection('badges')}>الشارات</Tab>
         <Tab active={section === 'messages'} onClick={() => setSection('messages')}>رسائل واتساب</Tab>
         <Tab active={section === 'settings'} onClick={() => setSection('settings')}>الإعدادات</Tab>
+        <Tab active={section === 'suggest'} onClick={() => setSection('suggest')}>اقتراحات</Tab>
         {canAddKids && (
           <Tab active={section === 'kids'} onClick={() => setSection('kids')}>إضافة مخدومين</Tab>
         )}
@@ -67,6 +68,7 @@ export default function ServantHome({ profile }) {
         {section === 'badges' && <ComingSoon title="الشارات" />}
         {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
         {section === 'settings' && <ComingSoon title="الإعدادات" />}
+        {section === 'suggest' && <ServantSuggest />}
         {section === 'kids' && canAddKids && <ServantAddKids profile={profile} />}
         {section === 'edit' && canEdit && <ServantEditKids profile={profile} />}
         {section === 'export' && canExport && <ServantKidsExport />}
