@@ -2,7 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 import RankingPage from '../components/RankingPage.jsx';
-import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSuggest, ComingSoon } from '../components/ServantPages.jsx';
+import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
+import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
+import { SERVANT_TABS } from '../lib/tabs.js';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import { friendlyError } from '../lib/errors.js';
@@ -14,6 +16,7 @@ const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
   const [section, setSection] = useState('home');
+  const [tabOrder] = useTabOrder('tabOrder.servant', SERVANT_TABS);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
@@ -43,16 +46,9 @@ export default function ServantHome({ profile }) {
       } />
 
       <nav aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
-        <Tab active={section === 'home'} onClick={() => setSection('home')}>الرئيسية</Tab>
-        <Tab active={section === 'mydata'} onClick={() => setSection('mydata')}>بياناتي</Tab>
-        <Tab active={section === 'events'} onClick={() => setSection('events')}>الفعاليات</Tab>
-        <Tab active={section === 'people'} onClick={() => setSection('people')}>المخدومين</Tab>
-        <Tab active={section === 'board'} onClick={() => setSection('board')}>الترتيب</Tab>
-        <Tab active={section === 'attendance'} onClick={() => setSection('attendance')}>تسجيل الحضور</Tab>
-        <Tab active={section === 'badges'} onClick={() => setSection('badges')}>الشارات</Tab>
-        <Tab active={section === 'messages'} onClick={() => setSection('messages')}>رسائل واتساب</Tab>
-        <Tab active={section === 'settings'} onClick={() => setSection('settings')}>الإعدادات</Tab>
-        <Tab active={section === 'suggest'} onClick={() => setSection('suggest')}>اقتراحات</Tab>
+        {orderTabs(SERVANT_TABS, tabOrder).map((t) => (
+          <Tab key={t.key} active={section === t.key} onClick={() => setSection(t.key)}>{t.label}</Tab>
+        ))}
       </nav>
 
       <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
@@ -68,7 +64,7 @@ export default function ServantHome({ profile }) {
         {section === 'attendance' && <AttendanceConsole profile={profile} />}
         {section === 'badges' && <ComingSoon title="الشارات" />}
         {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
-        {section === 'settings' && <ComingSoon title="الإعدادات" />}
+        {section === 'settings' && <ServantSettings />}
         {section === 'suggest' && <ServantSuggest />}
       </main>
       <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>

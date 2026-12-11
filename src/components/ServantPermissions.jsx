@@ -164,7 +164,7 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
             {open ? 'قفل القايمة' : `اختار الخدام (${picked.size} متختار)`}
           </button>
           {open && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid max-h-72 gap-2 overflow-y-auto pe-1 sm:grid-cols-2">
               {servants.map((s) => (
                 <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-slate-50 p-2.5">
                   <input

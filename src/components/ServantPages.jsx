@@ -3,6 +3,9 @@ import { supabase } from '../lib/supabase.js';
 import KidFullProfile from './KidFullProfile.jsx';
 import PasskeySettings from './PasskeySettings.jsx';
 import { EventForm, DEFAULT_TIERS } from './EventForm.jsx';
+import SettingsGroup from './SettingsGroup.jsx';
+import { TabOrderSettings } from './TabOrder.jsx';
+import { SERVANT_TABS } from '../lib/tabs.js';
 
 // ——— الرئيسية: نفس أرقام الأدمن، والضغط على الرقم بيفتح الصفحة ———
 export function ServantSummary({ onGo }) {
@@ -228,6 +231,17 @@ export function ServantEvents({ eventPerms = { add: false, edit: false, delete: 
   );
 }
 
+
+// ——— الإعدادات: ترتيب التابات (على الجهاز ده) ———
+export function ServantSettings() {
+  return (
+    <div className="flex flex-col gap-4">
+      <SettingsGroup title="ترتيب التابات" defaultOpen>
+        <TabOrderSettings storageKey="tabOrder.servant" tabs={SERVANT_TABS} />
+      </SettingsGroup>
+    </div>
+  );
+}
 
 // ——— المخدومين: قايمة بحث، والضغط على الاسم بيفتح ملفه (من غير تعديل هنا) ———
 export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false, menu = [] }) {

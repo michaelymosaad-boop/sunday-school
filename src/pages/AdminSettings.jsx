@@ -5,6 +5,9 @@ import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
 import PasskeySettings from '../components/PasskeySettings.jsx';
 import ServantPermissions from '../components/ServantPermissions.jsx';
+import SettingsGroup from '../components/SettingsGroup.jsx';
+import { TabOrderSettings } from '../components/TabOrder.jsx';
+import { ADMIN_TABS } from '../lib/tabs.js';
 import { uploadBrandLogo } from '../lib/branding.js';
 
 // الخانات اللي الهوية (اسم الكنيسة والخدمة) بتظهر فيها. شاشة الترتيب شيلناها لأنها مش بتتقرأ في أي مكان
@@ -146,6 +149,10 @@ export default function AdminSettings() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
+
+      <Group title="ترتيب التابات">
+        <TabOrderSettings storageKey="tabOrder.admin" tabs={ADMIN_TABS} />
+      </Group>
 
       <Group title="حسابي">
         <PasskeySettings />
@@ -317,12 +324,7 @@ export default function AdminSettings() {
 // اختيار لوجو من الجهاز ورفعه على الـ bucket العام
 // تجميع الإعدادات حسب الموضوع اللي بتتحكم فيه
 function Group({ title, children }) {
-  return (
-    <div className="space-y-4">
-      <h1 className="border-b border-[#e9cfa3] pb-2 text-lg font-black text-[#1d2f52]">{title}</h1>
-      {children}
-    </div>
-  );
+  return <SettingsGroup title={title}>{children}</SettingsGroup>;
 }
 
 function LogoField({ label, url, onUploaded, onRemove, kind }) {

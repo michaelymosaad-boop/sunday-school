@@ -10,10 +10,13 @@ import AdminBadges from '../components/AdminBadges.jsx';
 import RankingPage from '../components/RankingPage.jsx';
 import { AdminSuggestions } from '../components/ServantPages.jsx';
 import PendingRequests from '../components/PendingRequests.jsx';
+import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
+import { ADMIN_TABS } from '../lib/tabs.js';
 import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
+  const [tabOrder] = useTabOrder('tabOrder.admin', ADMIN_TABS);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
   const [countErr, setCountErr] = useState('');
@@ -76,16 +79,9 @@ export default function AdminHome({ profile }) {
         )}
 
         <nav aria-label="أقسام لوحة الأدمن" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
-        <Tab active={tab === 'home'} onClick={() => setTab('home')}>الرئيسية</Tab>
-        <Tab active={tab === 'kids'} onClick={() => setTab('kids')}>المخدومين</Tab>
-        <Tab active={tab === 'events'} onClick={() => setTab('events')}>الفعاليات</Tab>
-        <Tab active={tab === 'servants'} onClick={() => setTab('servants')}>الخدام</Tab>
-        <Tab active={tab === 'attendance'} onClick={() => setTab('attendance')}>تسجيل الحضور</Tab>
-        <Tab active={tab === 'board'} onClick={() => setTab('board')}>الترتيب</Tab>
-        <Tab active={tab === 'badges'} onClick={() => setTab('badges')}>الشارات</Tab>
-        <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>رسائل واتساب</Tab>
-        <Tab active={tab === 'suggestions'} onClick={() => setTab('suggestions')}>الاقتراحات</Tab>
-        <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>الإعدادات</Tab>
+        {orderTabs(ADMIN_TABS, tabOrder).map((t) => (
+          <Tab key={t.key} active={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</Tab>
+        ))}
       </nav>
 
         <main className="rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
