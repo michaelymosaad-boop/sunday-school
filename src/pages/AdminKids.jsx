@@ -108,7 +108,6 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   const [addPhotoKey, setAddPhotoKey] = useState(0);
 
   // طلبات من الخدام (إضافة أو تعديل) بتستنى موافقة
-  const [pendingRequests, setPendingRequests] = useState([]);
 
   // حذف الفصل بالقائمة
   // تأكيد حذف مخدوم (id لما بيدوس مسح، بيظهر زرار تأكيد)
@@ -147,21 +146,14 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   }
 
   async function load() {
-    const [c, k, bd, pn, rq] = await Promise.all([
+    const [c, k, bd, pn] = await Promise.all([
       supabase.from('classes').select('id,name,family_name').order('name'),
       supabase.from('kids').select('id,full_name,family_name,card_code,short_code,class_id').eq('is_active', true).order('full_name'),
       supabase.from('public_leaderboard').select('kid_id,total_points'),
       supabase.from('kid_details').select('kid_id,phone'),
-      supabase
-        .from('requests')
-        .select('id,kind,payload,created_at,requested_by')
-        .in('kind', ['add_kid', 'edit_kid', 'adjust_points', 'event_change'])
-        .eq('status', 'pending')
-        .order('created_at'),
     ]);
     if (c.error) throw c.error;
     if (k.error) throw k.error;
-    if (rq.error) throw rq.error;
 
     setClasses(c.data);
 
@@ -177,15 +169,6 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
     (pn.data ?? []).forEach((p) => { if (p.phone) pmap[p.kid_id] = p.phone; });
     setPhoneByKid(pmap);
 
-    // الطلبات المعلقة + اسم اللي طلبها
-    const reqs = rq.data ?? [];
-    const ids = [...new Set(reqs.map((r) => r.requested_by))];
-    const names = {};
-    if (ids.length) {
-      const { data: profs } = await supabase.from('profiles').select('id,display_name').in('id', ids);
-      (profs ?? []).forEach((p) => { names[p.id] = p.display_name; });
-    }
-    setPendingRequests(reqs.map((r) => ({ ...r, by: names[r.requested_by] ?? 'خادم' })));
   }
 
   useEffect(() => {
@@ -412,22 +395,6 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       setAddPhoto(null);
       setAddPhotoKey((k) => k + 1);
       setMsg(`تم إضافة ${n}`);
-      await load();
-    });
-  }
-
-  // الموافقة أو الرفض على طلب إضافة من خادم
-  function decideRequest(r, approve) {
-    run(async () => {
-      const { error } = await supabase.rpc('decide_request', { p_id: r.id, p_approve: approve });
-      if (error) throw error;
-      const who = r.kind === 'adjust_points'
-        ? `${(r.payload.kid_ids ?? []).length} مخدوم`
-        : r.kind === 'event_change'
-          ? (r.payload.data?.name ?? 'فعالية')
-          : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
-      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : r.kind === 'event_change' ? 'تغيير الفعالية' : 'الإضافة';
-      setMsg(approve ? `تمت موافقة ${what} لـ ${who}` : `اترفض ${what} لـ ${who}`);
       await load();
     });
   }
@@ -711,35 +678,6 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 </label>
                 <button disabled={busy} className={`${BTN_PRIMARY} sm:col-span-2`}>إضافة</button>
               </form>
-            </section>
-          )}
-
-          {pendingRequests.length > 0 && (
-            <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4">
-              <h2 className={H2}>طلبات من الخدام ({pendingRequests.length})</h2>
-              <ul className="divide-y divide-amber-200">
-                {pendingRequests.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <div className="min-w-0 text-sm">
-                      <div className="font-semibold text-[#1d2f52]">
-                        {r.kind === 'adjust_points' ? '🎁 فروق نقط: ' : r.kind === 'edit_kid' ? '✏️ تعديل: ' : r.kind === 'event_change' ? `📅 ${EVENT_ACTION_LABEL[r.payload.action] ?? 'فعالية'}: ` : '➕ إضافة: '}
-                        {r.kind === 'adjust_points'
-                          ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
-                          : r.kind === 'event_change'
-                            ? (r.payload.data?.name ?? 'فعالية')
-                            : r.payload.full_name ?? kids.find((k) => k.id === r.payload.kid_id)?.full_name ?? 'مخدوم'}
-                      </div>
-                      <div className="text-xs text-[#806039]">
-                        {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button onClick={() => decideRequest(r, true)} disabled={busy} className={BTN_BEIGE}>موافقة</button>
-                      <button onClick={() => decideRequest(r, false)} disabled={busy} className={BTN_BEIGE_SECONDARY}>رفض</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
             </section>
           )}
 

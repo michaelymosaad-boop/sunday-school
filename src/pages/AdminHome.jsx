@@ -9,6 +9,7 @@ import AdminMessages from './AdminMessages.jsx';
 import AdminBadges from '../components/AdminBadges.jsx';
 import RankingPage from '../components/RankingPage.jsx';
 import { AdminSuggestions } from '../components/ServantPages.jsx';
+import PendingRequests from '../components/PendingRequests.jsx';
 import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
@@ -90,6 +91,7 @@ export default function AdminHome({ profile }) {
         <main className="rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
           {tab === 'home' && (
             <div className="flex flex-col gap-6">
+              <PendingRequests />
               <div className="flex items-center justify-between gap-4 border-b border-[#e9cfa3] pb-5">
                 <div className="flex flex-col gap-1">
                   <p className="text-sm font-bold text-[#806039]">أهلاً بيك في خدمة مدارس الأحد</p>
