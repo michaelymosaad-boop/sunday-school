@@ -18,7 +18,7 @@ export default function PendingRequests() {
       supabase
         .from('requests')
         .select('id,kind,payload,created_at,requested_by')
-        .in('kind', ['add_kid', 'edit_kid', 'adjust_points', 'event_change'])
+        .in('kind', ['add_kid', 'edit_kid', 'adjust_points', 'event_change', 'past_scan'])
         .eq('status', 'pending')
         .order('created_at'),
       supabase.from('classes').select('id,name'),
@@ -50,8 +50,10 @@ export default function PendingRequests() {
         ? `${(r.payload.kid_ids ?? []).length} مخدوم`
         : r.kind === 'event_change'
           ? (r.payload.data?.name ?? 'فعالية')
-          : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
-      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : r.kind === 'event_change' ? 'تغيير الفعالية' : 'الإضافة';
+          : r.kind === 'past_scan'
+            ? (r.payload.kid_name ?? 'مخدوم')
+            : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
+      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : r.kind === 'event_change' ? 'تغيير الفعالية' : r.kind === 'past_scan' ? 'الحضور المتأخر' : 'الإضافة';
       setMsg(approve ? `تمت موافقة ${what} لـ ${who}` : `اترفض ${what} لـ ${who}`);
       await load();
     } catch (e) {
@@ -77,12 +79,15 @@ export default function PendingRequests() {
                 {r.kind === 'adjust_points' ? '🎁 فروق نقط: '
                   : r.kind === 'edit_kid' ? '✏️ تعديل: '
                   : r.kind === 'event_change' ? `📅 ${EVENT_ACTION_LABEL[r.payload.action] ?? 'فعالية'}: `
+                  : r.kind === 'past_scan' ? '🕓 حضور متأخر: '
                   : '➕ إضافة: '}
                 {r.kind === 'adjust_points'
                   ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
                   : r.kind === 'event_change'
                     ? (r.payload.data?.name ?? 'فعالية')
-                    : r.payload.full_name ?? 'مخدوم'}
+                    : r.kind === 'past_scan'
+                      ? `${r.payload.kid_name ?? 'مخدوم'} · ${r.payload.event_name ?? 'فعالية'} · ${r.payload.service_date}`
+                      : r.payload.full_name ?? 'مخدوم'}
               </div>
               <div className="text-xs text-[#806039]">
                 {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}

@@ -5,10 +5,11 @@ export const PERM_LABEL = {
   edit_event: 'تعديل الفعاليات',
   reports: 'سحب بيانات المخدومين',
   edit_data: 'تعديل بيانات المخدومين والأرقام',
+  past_scan: 'تسجيل حضور بعد انتهاء الفعالية',
 };
 
 // `live` = متفعلة على السيرفر دلوقتي
-export const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true };
+export const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true, past_scan: true };
 
 // إجراءات الفعاليات اللي الصلاحية بتغطيها (تعديل الفعاليات = واحدة أو أكتر منهم)
 export const EVENT_ACTIONS = [

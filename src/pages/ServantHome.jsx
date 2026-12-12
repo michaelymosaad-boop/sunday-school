@@ -587,10 +587,14 @@ export function AttendanceConsole({ profile }) {
   const event = events?.find((e) => String(e.id) === selEvent);
   const isPast = selDate < today;
   const ended = isPast ? false : isEnded(event);
+  // بعد انتهاء الفعالية: الأدمن، أو الخادم بصلاحية past_scan
+  const canLate = isAdmin || ['direct', 'approve'].includes(profile.permissions?.past_scan ?? 'none');
+  // التسجيل المتأخر: ليوم فات، أو لفعالية النهارده اللي خلصت (لو مسموح)
+  const lateMode = isPast || (ended && canLate);
 
-  // تسجيل ليوم فات: الأدمن بس، بالترتيب اللي اختاره
+  // تسجيل متأخر: الأدمن بيسجل مباشرة، والخادم بيمر على الصلاحية (مباشرة أو موافقة)
   const recordPast = useCallback(async ({ card_code, event_id }) => {
-    const { data, error } = await supabase.rpc('record_scan_past', {
+    const { data, error } = await supabase.rpc(isAdmin ? 'record_scan_past' : 'staff_record_past', {
       p_card_code: card_code,
       p_event_id: Number(event_id),
       p_date: selDate,
@@ -598,7 +602,7 @@ export function AttendanceConsole({ profile }) {
     });
     if (error) throw error;
     return data;
-  }, [selDate, pastPosition]);
+  }, [isAdmin, selDate, pastPosition]);
 
   // المواعيد السابقة مقسمة بالشهر والأسبوع
   const pastGroups = useMemo(() => {
@@ -686,9 +690,11 @@ export function AttendanceConsole({ profile }) {
             </label>
           )}
 
-          {isAdmin && isPast && (
+          {lateMode && (
             <div className="space-y-2 rounded-2xl bg-amber-50 p-3">
-              <p className="text-sm font-semibold text-amber-800">تسجيل ليوم فات — اختار الترتيب اللي هيتحسب بيه النقط:</p>
+              <p className="text-sm font-semibold text-amber-800">
+                {isPast ? 'تسجيل ليوم فات' : 'الفعالية خلصت — تسجيل متأخر'} — اختار الترتيب اللي هيتحسب بيه النقط:
+              </p>
               <div className="flex gap-2">
                 {[[1, 'في الموعد'], [2, 'متأخر شوية'], [3, 'متأخر']].map(([p, label]) => (
                   <button
@@ -710,14 +716,14 @@ export function AttendanceConsole({ profile }) {
             <Tab className="min-w-0 truncate px-2" active={tab === 'summary'} onClick={() => setTab('summary')}>ملخص</Tab>
           </nav>
 
-          {ended && tab !== 'summary' && (
+          {ended && !canLate && tab !== 'summary' && (
             <p className="rounded-2xl bg-red-50 p-4 text-center font-bold text-red-600">
               الفعالية خلصت الساعة {event.end_time.slice(0, 5)} — مينفعش تسجيل حضور دلوقتي.
             </p>
           )}
 
-          {tab === 'camera' && !ended && <CameraTab eventId={selEvent} recordScan={isPast ? recordPast : offlineSync.recordScan} />}
-          {tab === 'list' && !ended && <ListTab eventId={selEvent} recordScan={isPast ? recordPast : offlineSync.recordScan} />}
+          {tab === 'camera' && (!ended || canLate) && <CameraTab eventId={selEvent} recordScan={lateMode ? recordPast : offlineSync.recordScan} />}
+          {tab === 'list' && (!ended || canLate) && <ListTab eventId={selEvent} recordScan={lateMode ? recordPast : offlineSync.recordScan} />}
           {tab === 'summary' && <SummaryTab event={event} profile={profile} ended={ended} date={selDate} />}
         </>
       )}
@@ -736,6 +742,7 @@ function describe(data, fallbackName) {
   if (data?.type === 'closed') return { ok: false, text: 'الفعالية خلصت — مينفعش تسجيل' };
   if (data?.type === 'duplicate') return { ok: false, text: `"${name}" اتسجل حضوره قبل كده` };
   if (data?.type === 'unknown') return { ok: false, text: 'الكارت ده مش معروف' };
+  if (data?.type === 'pending') return { ok: true, text: `📨 ${name} — اتبعت للأدمن للموافقة` };
   return { ok: true, text: `✅ ${name} — ${data?.points ?? 0} نقطة` };
 }
 
@@ -870,7 +877,7 @@ function ListTab({ eventId, recordScan }) {
         setSearch('');
       } else {
         setMsg(describe(data, selKid.full_name));
-        if (data?.type === 'ok') {
+        if (data?.type === 'ok' || data?.type === 'pending') {
           setSelKid(null);
           setSearch('');
         }
