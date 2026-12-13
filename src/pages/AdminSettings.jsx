@@ -166,13 +166,12 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
       </Group>
 
       <Group title="المخدومين والنقط">
-        <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-          <h2 className="font-extrabold text-brand-900">الفصول والأسر وكروت QR والاستيراد</h2>
+        <SettingsGroup title="الفصول والأسر وكروت QR والاستيراد">
           <AdminKids section="setup" />
-        </section>
+        </SettingsGroup>
 
-      <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">خصوصية شاشة الترتيب</h2>
+      <SettingsGroup title="خصوصية شاشة الترتيب">
+      <div className="space-y-4">
 
         <Field label="عرض اسم المخدوم">
           <div className="flex gap-3 pt-1">
@@ -198,7 +197,8 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
           <span className="text-sm font-semibold text-slate-700">إظهار الترتيب العام (على مستوى الخدمة كلها)</span>
         </label>
         <p className="text-xs text-slate-400 -mt-2">لو أُلغي، الترتيب بيظهر على مستوى الفصل بس.</p>
-      </section>
+      </div>
+      </SettingsGroup>
 
       <div className="space-y-2">
         <button
@@ -215,8 +215,8 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
       </Group>
 
       <Group title="الهوية الكنسية">
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">الهوية الكنسية</h2>
+      <SettingsGroup title="بيانات الكنيسة والخدمة">
+      <div className="space-y-3">
         <Field label="اسم الكنيسة">
           <input
             className="w-full rounded-xl border border-slate-300 px-3 py-2"
@@ -249,10 +249,11 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
           onRemove={() => setServiceLogoUrl('')}
           kind="service"
         />
-      </section>
+      </div>
+      </SettingsGroup>
 
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">فين تظهر الهوية؟</h2>
+      <SettingsGroup title="فين تظهر الهوية؟">
+      <div className="space-y-3">
         <p className="text-sm text-slate-500">لو اسم الكنيسة والشعار فاضيين، مفيش حاجة هتتعرض برضه حتى لو فعّلت الخانة. الشعارات مش بتظهر في شاشة الدخول لأنها جوه الصورة نفسها.</p>
         <div className="flex flex-wrap gap-3">
           {SLOTS.map((s) => (
@@ -262,14 +263,15 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
             </label>
           ))}
         </div>
-      </section>
+      </div>
+      </SettingsGroup>
 
 
       </Group>
 
       <Group title="المحتوى">
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h2 className="font-extrabold text-brand-900">الآيات</h2>
+      <SettingsGroup title="الآيات">
+      <div className="space-y-3">
         <p className="text-sm text-slate-500">دي الآيات اللي بتتبدّل في شاشة "الترتيب" عند المخدوم والخادم والأدمن.</p>
         <ul className="divide-y divide-slate-100">
           {verses.map((v) => (
@@ -322,7 +324,8 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
             {savingVerse ? '...' : '+ إضافة آية'}
           </button>
         </form>
-      </section>
+      </div>
+      </SettingsGroup>
 
       </Group>
     </div>
@@ -333,7 +336,12 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
 // اختيار لوجو من الجهاز ورفعه على الـ bucket العام
 // تجميع الإعدادات حسب الموضوع اللي بتتحكم فيه
 function Group({ title, children }) {
-  return <SettingsGroup title={title}>{children}</SettingsGroup>;
+  // الأقسام اللي جوه المجموعة بتتفتح واحد في المرة
+  return (
+    <SettingsGroup title={title}>
+      <SettingsAccordion>{children}</SettingsAccordion>
+    </SettingsGroup>
+  );
 }
 
 function LogoField({ label, url, onUploaded, onRemove, kind }) {

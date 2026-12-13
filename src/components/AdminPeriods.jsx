@@ -1,3 +1,4 @@
+import SettingsGroup from './SettingsGroup.jsx';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 
@@ -151,8 +152,8 @@ export default function AdminPeriods() {
   const fmtDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'مفتوحة');
 
   return (
-    <section className="space-y-5 rounded-2xl bg-white p-5 shadow">
-      <h2 className="font-extrabold text-brand-900">📅 فترات النقط</h2>
+    <SettingsGroup title="📅 فترات النقط">
+      <div className="space-y-5">
       <p className="text-sm text-slate-500">
         النقط في الترتيب بتتحسب للفترة المفتوحة بس. الحضور والشارات والتاريخ مش بيتمسحوا.
       </p>
@@ -259,6 +260,7 @@ export default function AdminPeriods() {
           {periods.length === 0 && <li className="p-3 text-center text-sm text-slate-400">لسه مفيش فترات</li>}
         </ul>
       </div>
-    </section>
+      </div>
+    </SettingsGroup>
   );
 }
