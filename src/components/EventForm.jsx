@@ -1,5 +1,55 @@
 import { useState } from 'react';
 
+export const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const daysInMonth = (y, m) => new Date(y, m, 0).getDate();
+
+// تاريخ بثلاث اختيارات (يوم / شهر / سنة) بدل خانة التاريخ الإنجليزي. القيمة YYYY-MM-DD أو ''
+export function DateSelect({ value, onChange, id }) {
+  const current = value ? value.split('-').map(Number) : [];
+  const [parts, setParts] = useState({ y: current[0] ?? '', m: current[1] ?? '', d: current[2] ?? '' });
+  const thisYear = Number(todayCairoStr().slice(0, 4));
+  const years = [];
+  for (let y = thisYear - 1; y <= thisYear + 2; y++) years.push(y);
+  if (parts.y && !years.includes(parts.y)) years.push(parts.y);
+  years.sort((a, b) => a - b);
+  const maxDay = parts.y && parts.m ? daysInMonth(parts.y, parts.m) : 31;
+
+  function update(next) {
+    setParts(next);
+    const { y, m, d } = next;
+    if (y && m && d && d <= daysInMonth(y, m)) {
+      onChange(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+    } else {
+      onChange('');
+    }
+  }
+
+  const sel = 'rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm';
+  return (
+    <div id={id} className="grid grid-cols-[1fr_1.6fr_1.1fr] gap-2">
+      <select aria-label="اليوم" className={sel} value={parts.d} onChange={(e) => update({ ...parts, d: Number(e.target.value) || '' })}>
+        <option value="">اليوم</option>
+        {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
+          <option key={d} value={d}>{d}</option>
+        ))}
+      </select>
+      <select aria-label="الشهر" className={sel} value={parts.m} onChange={(e) => update({ ...parts, m: Number(e.target.value) || '' })}>
+        <option value="">الشهر</option>
+        {ARABIC_MONTHS.map((name, i) => (
+          <option key={name} value={i + 1}>{name}</option>
+        ))}
+      </select>
+      <select aria-label="السنة" className={sel} value={parts.y} onChange={(e) => update({ ...parts, y: Number(e.target.value) || '' })}>
+        <option value="">السنة</option>
+        {years.map((y) => (
+          <option key={y} value={y}>{y}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+const todayCairoStr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
 // فورم الفعالية (إضافة / تعديل) + الثوابت المشتركة: الأدمن والخادم بيستخدموه نفس الشكل
 export const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 export const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5]; // الأسبوع عندنا بيبدأ بالسبت
@@ -35,6 +85,7 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
   const [weekdays, setWeekdays] = useState(initial.weekdays);
   const [dates, setDates] = useState(initial.dates);
   const [dateInput, setDateInput] = useState('');
+  const [dateKey, setDateKey] = useState(0);
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
   const initOffset = initial.endOffset ?? 0;
@@ -59,6 +110,7 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
     if (!dateInput) return;
     setDates((prev) => (prev.includes(dateInput) ? prev : [...prev, dateInput].sort()));
     setDateInput('');
+    setDateKey((k) => k + 1); // بيفضّي خانات التاريخ
   }
 
   // بنحسب كام يوم بعد البداية الفعالية بتخلص. بيرجع رسالة خطأ كنص لو الاختيار غلط
@@ -88,6 +140,7 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
     if (offset === 0 && end && end <= start) {
       return setLocalErr('وقت النهاية لازم يكون بعد وقت البداية، أو اختار اليوم اللي بتخلص فيه');
     }
+    if (editing && !from) return setLocalErr('اختار تاريخ التطبيق');
     if (tiers.some((t) => Number(t.points) < 0)) return setLocalErr('النقط لازم تكون صفر أو أكتر');
     setLocalErr('');
     onSubmit({ name: n, kind, weekdays, dates, start, end, endOffset: offset, tiers, from });
@@ -122,9 +175,9 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
         </div>
 
         {kind === 'weekly' && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {WEEK_ORDER.map((d) => (
-              <button key={d} type="button" className={chip(weekdays.includes(d))} onClick={() => toggleDay(d)}>
+              <button key={d} type="button" className={`${chip(weekdays.includes(d))} w-full text-center`} onClick={() => toggleDay(d)}>
                 {DAY_NAMES[d]}
               </button>
             ))}
@@ -132,23 +185,15 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
         )}
 
         {kind === 'once' && (
-          <input
-            type="date"
-            className="rounded-xl border border-slate-300 px-3 py-2"
-            value={dates[0] ?? ''}
-            onChange={(e) => setDates(e.target.value ? [e.target.value] : [])}
-          />
+          <DateSelect value={dates[0] ?? ''} onChange={(v) => setDates(v ? [v] : [])} />
         )}
 
         {kind === 'dates' && (
           <div className="space-y-2">
             <div className="flex gap-2">
-              <input
-                type="date"
-                className="rounded-xl border border-slate-300 px-3 py-2"
-                value={dateInput}
-                onChange={(e) => setDateInput(e.target.value)}
-              />
+              <div className="min-w-0 flex-1">
+                <DateSelect key={dateKey} value={dateInput} onChange={setDateInput} />
+              </div>
               <button type="button" onClick={addDate} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white">
                 إضافة
               </button>
@@ -181,38 +226,37 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
 
       {/* الفعالية اللي بتخلص يوم تاني */}
       {end && kind === 'weekly' && (
-        <label className="block space-y-1">
-          <span className="text-sm font-semibold text-slate-600">بتخلص يوم كام؟</span>
-          <select
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 sm:w-1/2"
-            value={endDay}
-            onChange={(e) => setEndDay(e.target.value)}
-          >
-            <option value="">نفس اليوم</option>
+        <div className="space-y-2">
+          <span className="block text-sm font-semibold text-slate-600">بتخلص يوم كام؟</span>
+          <div className="grid grid-cols-4 gap-2">
+            <button type="button" className={`${chip(endDay === '')} w-full text-center`} onClick={() => setEndDay('')}>
+              نفس اليوم
+            </button>
             {WEEK_ORDER.map((d) => (
-              <option key={d} value={String(d)}>{DAY_NAMES[d]}</option>
+              <button
+                key={d}
+                type="button"
+                className={`${chip(endDay === String(d))} w-full text-center`}
+                onClick={() => setEndDay(String(d))}
+              >
+                {DAY_NAMES[d]}
+              </button>
             ))}
-          </select>
+          </div>
           <span className="block text-xs text-slate-400">
             لو بتخلص يوم تاني (مثلاً من ٩ مساءً السبت لـ ٥ الصبح الأحد) اختار اليوم اللي بتخلص فيه.
           </span>
-        </label>
+        </div>
       )}
 
       {end && (kind === 'once' || kind === 'dates') && (
-        <label className="block space-y-1">
-          <span className="text-sm font-semibold text-slate-600">تاريخ النهاية (لو بتخلص يوم تاني)</span>
-          <input
-            type="date"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2"
-            value={endDate}
-            min={firstDate || undefined}
-            onChange={(e) => setEndDate(e.target.value)}
-          />
+        <div className="space-y-2">
+          <span className="block text-sm font-semibold text-slate-600">تاريخ النهاية (لو بتخلص يوم تاني)</span>
+          <DateSelect value={endDate} onChange={setEndDate} />
           <span className="block text-xs text-slate-400">
             سيبه فاضي لو بتخلص في نفس اليوم. {kind === 'dates' ? 'بيتحسب من أول تاريخ في القايمة.' : ''}
           </span>
-        </label>
+        </div>
       )}
 
       {/* مراحل النقط */}
@@ -223,20 +267,24 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
             <span className="min-w-0 font-semibold text-slate-700">{TIER_LABELS[i] ?? `مرحلة ${i + 1}`}</span>
             <label className="flex flex-wrap items-center gap-1 text-sm text-slate-600">
               حتى
-              <input
-                type="number"
-                min="0"
-                className="w-16 min-w-0 rounded-lg border border-slate-300 px-2 py-1 text-center disabled:bg-slate-100"
-                value={tier.up_to_minutes ?? ''}
-                disabled={tier.up_to_minutes === null}
-                placeholder="∞"
-                onChange={(e) => {
-                  const next = [...tiers];
-                  next[i] = { ...next[i], up_to_minutes: e.target.value === '' ? null : Number(e.target.value) };
-                  setTiers(next);
-                }}
-              />
-              دقيقة
+              {tier.up_to_minutes === null ? (
+                <span className="font-semibold text-slate-500">نهاية الفعالية</span>
+              ) : (
+                <>
+                  <input
+                    type="number"
+                    min="0"
+                    className="w-16 min-w-0 rounded-lg border border-slate-300 px-2 py-1 text-center"
+                    value={tier.up_to_minutes ?? ''}
+                    onChange={(e) => {
+                      const next = [...tiers];
+                      next[i] = { ...next[i], up_to_minutes: e.target.value === '' ? 0 : Number(e.target.value) };
+                      setTiers(next);
+                    }}
+                  />
+                  دقيقة
+                </>
+              )}
             </label>
             <label className="flex flex-wrap items-center gap-1 text-sm text-slate-600">
               <input
@@ -260,13 +308,7 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
       {editing && (
         <label className="block space-y-1 rounded-xl bg-amber-50 p-3">
           <span className="text-sm font-bold text-amber-800">طبّق التعديل من تاريخ</span>
-          <input
-            type="date"
-            className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            required
-          />
+          <DateSelect value={from} onChange={setFrom} />
           <span className="block text-xs text-amber-700">
             التعديل بيأثر من التاريخ ده وبعده بس. اللي اتسجل قبله ونقطه مبيتغيّروش.
           </span>
