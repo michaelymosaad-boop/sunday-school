@@ -62,6 +62,14 @@ export default function KidFullProfile({
       <article className="flex flex-col gap-4 rounded-[1.5rem] border border-[#e9cfa3] bg-white p-5 shadow-sm">
         {/* الصورة والاسم والبيانات: الاسم بياخد عرض الكارت كله */}
         <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1 text-start">
+            <h3 className="break-words text-xl font-black leading-snug text-[#1d2f52]">{kid.full_name}</h3>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-sm">
+              <dt className="text-[#806039]">الفصل</dt><dd className="min-w-0 break-words font-semibold">{className || '—'}</dd>
+              <dt className="text-[#806039]">الأسرة</dt><dd className="min-w-0 break-words font-semibold leading-snug">{familyName || '—'}</dd>
+              <dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="text-start font-semibold">{phone || '—'}</dd>
+            </dl>
+          </div>
           {kid.photo_url ? (
             <img src={kid.photo_url} alt={kid.full_name} className="h-20 w-20 shrink-0 rounded-full object-cover" />
           ) : (
@@ -69,14 +77,6 @@ export default function KidFullProfile({
               {kid.full_name.charAt(0)}
             </div>
           )}
-          <div className="min-w-0 flex-1 text-start">
-            <h3 className="break-words text-xl font-black leading-snug text-[#1d2f52]">{kid.full_name}</h3>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-sm">
-              <dt className="text-[#806039]">الفصل</dt><dd className="min-w-0 truncate font-semibold">{className || '—'}</dd>
-              <dt className="text-[#806039]">الأسرة</dt><dd className="min-w-0 truncate font-semibold">{familyName || '—'}</dd>
-              <dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="text-start font-semibold">{phone || '—'}</dd>
-            </dl>
-          </div>
         </div>
 
         {/* كود الدخول والنقط جنب بعض */}
