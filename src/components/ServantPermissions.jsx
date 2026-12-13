@@ -28,7 +28,7 @@ export default function ServantPermissions() {
   if (servants.length === 0) return <p className="text-sm text-slate-500">مفيش خدام مسجلين لسه.</p>;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</p>}
       {Object.keys(PERM_LABEL).map((key) => (
         <PermissionCard
@@ -39,6 +39,31 @@ export default function ServantPermissions() {
           onError={(text) => setErr(text)}
         />
       ))}
+    </div>
+  );
+}
+
+// مجموعة أزرار واحدة مختارة (زي التبويب)
+function Segment({ options, value, onChange, disabled = false }) {
+  return (
+    <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            disabled={disabled}
+            aria-pressed={active}
+            onClick={() => onChange(o.value)}
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition disabled:opacity-50 ${
+              active ? 'bg-white text-brand-900 shadow-sm' : 'text-slate-500'
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -55,6 +80,13 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
   // إجراءات الفعاليات: مبدئياً الكل (زي الأدمن)
   const [actions, setActions] = useState(() => new Set(EVENT_ACTIONS.map((a) => a.value)));
 
+  const enabledCount = servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').length;
+  const valueOptions = PERM_VALUES.filter((v) => v.value !== 'none');
+  const scopeOptions = [
+    { value: 'all', label: 'للكل' },
+    { value: 'some', label: 'خدام معينين' },
+  ];
+
   function toggleAction(v) {
     setActions((prev) => {
       const next = new Set(prev);
@@ -62,8 +94,6 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
       return next;
     });
   }
-
-  const enabledCount = servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').length;
 
   async function save() {
     setBusy(true);
@@ -95,55 +125,23 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-extrabold text-brand-900">
+    <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="flex flex-wrap items-center gap-2 text-base font-bold text-brand-900">
           {PERM_LABEL[permKey]}
-          {!PERM_LIVE[permKey] && <span className="ms-2 text-xs font-normal text-slate-400">(لسه مش متفعلة)</span>}
+          {!PERM_LIVE[permKey] && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">قريباً</span>}
         </h3>
-        <span className="text-xs text-slate-500">متفعلة عند {enabledCount} من {servants.length}</span>
+        <span className="shrink-0 text-xs text-slate-400">{enabledCount} من {servants.length}</span>
       </div>
 
-      {permKey === 'edit_event' && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-slate-600">الإجراءات المسموحة:</p>
-          <div className="flex flex-wrap gap-2">
-            {EVENT_ACTIONS.map((a) => (
-              <label key={a.value} className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-700">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded accent-brand-700"
-                  checked={actions.has(a.value)}
-                  onChange={() => toggleAction(a.value)}
-                />
-                {a.label}
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-semibold text-slate-500">الصلاحية</span>
+        <Segment options={valueOptions} value={value} onChange={setValue} disabled={busy} />
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <select
-          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          disabled={busy}
-          aria-label="نوع الصلاحية"
-        >
-          {PERM_VALUES.filter((v) => v.value !== 'none').map((v) => (
-            <option key={v.value} value={v.value}>{v.label}</option>
-          ))}
-        </select>
-
-        <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-          <input type="radio" name={`target-${permKey}`} checked={target === 'all'} onChange={() => setTarget('all')} className="accent-brand-700" />
-          للكل
-        </label>
-        <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-          <input type="radio" name={`target-${permKey}`} checked={target === 'some'} onChange={() => setTarget('some')} className="accent-brand-700" />
-          خدام معينين
-        </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-semibold text-slate-500">تنطبق على</span>
+        <Segment options={scopeOptions} value={target} onChange={setTarget} disabled={busy} />
       </div>
 
       {target === 'some' && (
@@ -152,9 +150,9 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="self-start rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-700"
+            className="self-start text-sm font-semibold text-brand-700 hover:underline"
           >
-            {open ? 'قفل القايمة' : `اختار الخدام (${picked.size} متختار)`}
+            {open ? 'إخفاء القايمة' : `اختار الخدام (${picked.size})`}
           </button>
           {open && (
             <CheckList
@@ -167,14 +165,40 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={busy}
-        className="self-start rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50"
-      >
-        {busy ? '...' : 'احفظ'}
-      </button>
+      {permKey === 'edit_event' && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-semibold text-slate-500">الإجراءات المسموحة</span>
+          <div className="flex flex-wrap gap-1.5">
+            {EVENT_ACTIONS.map((a) => {
+              const on = actions.has(a.value);
+              return (
+                <button
+                  key={a.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleAction(a.value)}
+                  className={`rounded-full border px-3 py-1 text-sm font-semibold transition ${
+                    on ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-500'
+                  }`}
+                >
+                  {a.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="rounded-xl bg-brand-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+        >
+          {busy ? '...' : 'حفظ'}
+        </button>
+      </div>
     </section>
   );
 }
