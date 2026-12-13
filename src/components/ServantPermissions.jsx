@@ -7,7 +7,6 @@ import CheckList from './CheckList.jsx';
 export default function ServantPermissions() {
   const [servants, setServants] = useState(null);
   const [err, setErr] = useState('');
-  const [msg, setMsg] = useState('');
 
   async function load() {
     const { data, error } = await supabase
@@ -29,14 +28,12 @@ export default function ServantPermissions() {
 
   return (
     <div className="flex flex-col gap-3">
-      {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</p>}
       {Object.keys(PERM_LABEL).map((key) => (
         <PermissionCard
           key={key}
           permKey={key}
           servants={servants}
-          onSaved={(text) => { setMsg(text); load(); }}
-          onError={(text) => setErr(text)}
+          onReload={load}
         />
       ))}
     </div>
@@ -68,7 +65,9 @@ function Segment({ options, value, onChange, disabled = false }) {
   );
 }
 
-function PermissionCard({ permKey, servants, onSaved, onError }) {
+function PermissionCard({ permKey, servants, onReload }) {
+  // رسالة الحفظ بتظهر جوه الكارت، تحت زرار حفظ
+  const [note, setNote] = useState(null); // { ok, text }
   // القيمة اللي هتتطبق (ممنوع / مباشرة / بموافقة الأدمن)
   const [value, setValue] = useState('direct');
   // الهدف: كل الخدام، ولا خدام معينين
@@ -108,7 +107,7 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
         return [{ id: s.id, permissions: next }];
       });
       if (updates.length === 0) {
-        onSaved(`مفيش تغيير في صلاحية "${PERM_LABEL[permKey]}"`);
+        setNote({ ok: true, text: 'مفيش تغيير عن اللي متحفظ' });
         return;
       }
       const results = await Promise.all(
@@ -116,9 +115,10 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
       );
       const failed = results.find((r) => r.error);
       if (failed) throw failed.error;
-      onSaved(`اتحفظت صلاحية "${PERM_LABEL[permKey]}" (${updates.length} خادم)`);
+      setNote({ ok: true, text: `اتحفظ ✓ (${updates.length} خادم)` });
+      onReload();
     } catch (e) {
-      onError(`ما قدرناش نحفظ "${PERM_LABEL[permKey]}": ${e.message}`);
+      setNote({ ok: false, text: `ما قدرناش نحفظ: ${e.message}` });
     } finally {
       setBusy(false);
     }
@@ -189,15 +189,20 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
         </div>
       )}
 
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-2">
         <button
           type="button"
           onClick={save}
           disabled={busy}
           className="rounded-xl bg-brand-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
         >
-          {busy ? '...' : 'حفظ'}
+          {busy ? 'جاري الحفظ...' : 'حفظ'}
         </button>
+        {note && (
+          <p role="status" className={`text-sm font-semibold ${note.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+            {note.text}
+          </p>
+        )}
       </div>
     </section>
   );
