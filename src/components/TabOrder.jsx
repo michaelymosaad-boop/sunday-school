@@ -85,8 +85,8 @@ export function TabOrderSettings({ tabs, order, setOrder }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600">اسحب الشرطتين اللي على اليمين عشان تغيّر الترتيب. الترتيب بيتحفظ على حسابك، ويفضل معاك على أي جهاز.</p>
-      <ol className="flex flex-col gap-2">
+      <p className="text-xs leading-relaxed text-slate-600">اسحب الشرطتين اللي على اليمين عشان تغيّر الترتيب. الترتيب بيتحفظ على حسابك، ويفضل معاك على أي جهاز.</p>
+      <ol className="flex flex-col gap-1.5">
         {list.map((t, i) => {
           const dragging = view?.from === i;
           return (
@@ -99,7 +99,7 @@ export function TabOrderSettings({ tabs, order, setOrder }) {
                 position: 'relative',
                 zIndex: dragging ? 10 : 0,
               }}
-              className={`flex items-center gap-3 rounded-xl border border-[#e9cfa3] bg-white px-3 py-2 ${dragging ? 'shadow-lg ring-2 ring-[#cfa878]' : ''}`}
+              className={`flex items-center gap-2.5 rounded-xl border border-[#e9cfa3] bg-white px-2.5 py-1.5 ${dragging ? 'shadow-lg ring-2 ring-[#cfa878]' : ''}`}
             >
               <button
                 type="button"
@@ -109,14 +109,14 @@ export function TabOrderSettings({ tabs, order, setOrder }) {
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
                 style={{ touchAction: 'none' }}
-                className="grid h-10 w-10 shrink-0 cursor-grab select-none place-items-center rounded-lg border border-[#e9cfa3] bg-white text-[#684a2c] active:cursor-grabbing"
+                className="grid h-8 w-8 shrink-0 cursor-grab select-none place-items-center rounded-lg border border-[#e9cfa3] bg-white text-[#684a2c] active:cursor-grabbing"
               >
                 <span className="flex flex-col gap-1.5" aria-hidden="true">
-                  <span className="block h-0.5 w-5 rounded bg-current" />
-                  <span className="block h-0.5 w-5 rounded bg-current" />
+                  <span className="block h-0.5 w-4 rounded bg-current" />
+                  <span className="block h-0.5 w-4 rounded bg-current" />
                 </span>
               </button>
-              <span className="min-w-0 flex-1 font-semibold text-[#1d2f52]">{i + 1}. {t.label}</span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-[#1d2f52]">{i + 1}. {t.label}</span>
             </li>
           );
         })}
