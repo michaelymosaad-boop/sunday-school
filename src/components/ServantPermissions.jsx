@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { PERM_LABEL, PERM_LIVE, PERM_VALUES, EVENT_ACTIONS } from '../lib/permissions.js';
 import CheckList from './CheckList.jsx';
+import SettingsGroup, { SettingsAccordion } from './SettingsGroup.jsx';
 
 // شاشة الصلاحيات في الإعدادات: كل صلاحية تتطبق على كل الخدام، أو على خدام معينين بس
 export default function ServantPermissions() {
@@ -27,16 +28,19 @@ export default function ServantPermissions() {
   if (servants.length === 0) return <p className="text-sm text-slate-500">مفيش خدام مسجلين لسه.</p>;
 
   return (
-    <div className="flex flex-col gap-3">
-      {Object.keys(PERM_LABEL).map((key) => (
-        <PermissionCard
-          key={key}
-          permKey={key}
-          servants={servants}
-          onReload={load}
-        />
-      ))}
-    </div>
+    // كل صلاحية قسم قابل للفتح والقفل، وفتح واحدة بيقفل اللي قبلها
+    <SettingsAccordion level="sub">
+      <div className="flex flex-col gap-2">
+        {Object.keys(PERM_LABEL).map((key) => (
+          <PermissionCard
+            key={key}
+            permKey={key}
+            servants={servants}
+            onReload={load}
+          />
+        ))}
+      </div>
+    </SettingsAccordion>
   );
 }
 
@@ -125,15 +129,18 @@ function PermissionCard({ permKey, servants, onReload }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="flex flex-wrap items-center gap-2 text-base font-bold text-brand-900">
-          {PERM_LABEL[permKey]}
-          {!PERM_LIVE[permKey] && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">قريباً</span>}
-        </h3>
-        <span className="shrink-0 text-xs text-slate-400">{enabledCount} من {servants.length}</span>
-      </div>
-
+    <SettingsGroup
+      id={permKey}
+      title={
+        <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            {PERM_LABEL[permKey]}
+            {!PERM_LIVE[permKey] && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">قريباً</span>}
+          </span>
+          <span className="shrink-0 text-xs font-normal text-slate-400">{enabledCount} من {servants.length}</span>
+        </span>
+      }
+    >
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-semibold text-slate-500">الصلاحية</span>
         <Segment options={valueOptions} value={value} onChange={setValue} disabled={busy} />
@@ -204,6 +211,6 @@ function PermissionCard({ permKey, servants, onReload }) {
           </p>
         )}
       </div>
-    </section>
+    </SettingsGroup>
   );
 }
