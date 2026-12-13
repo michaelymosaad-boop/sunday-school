@@ -16,8 +16,19 @@ export const dowOf = (dateStr) => new Date(`${dateStr}T12:00:00`).getDay();
 export const fmtDate = (d) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' });
 
+// عدد الأيام بين تاريخين، وإضافة أيام لتاريخ
+const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
+export const addDays = (d, n) => {
+  const x = new Date(`${d}T12:00:00`);
+  x.setDate(x.getDate() + n);
+  return x.toLocaleDateString('en-CA');
+};
+// أول يوم أسبوعي من الأيام المختارة (حسب ترتيب الأسبوع عندنا)
+const firstWeekday = (days) => WEEK_ORDER.find((d) => days.includes(d));
 
-/* ——— فورم الإضافة / التعديل ——— */
+
+/* ——— فورم الإضافة / التعديل ———
+   endOffset = عدد الأيام اللي بعد يوم البداية اللي الفعالية بتخلص فيه (0 = نفس اليوم) */
 export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
   const [name, setName] = useState(initial.name);
   const [kind, setKind] = useState(initial.kind);
@@ -26,6 +37,14 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
   const [dateInput, setDateInput] = useState('');
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
+  const initOffset = initial.endOffset ?? 0;
+  const initFirstWd = firstWeekday(initial.weekdays ?? []);
+  const [endDay, setEndDay] = useState(
+    initOffset > 0 && initFirstWd !== undefined ? String((initFirstWd + initOffset) % 7) : ''
+  );
+  const [endDate, setEndDate] = useState(
+    initOffset > 0 && initial.dates?.[0] ? addDays(initial.dates[0], initOffset) : ''
+  );
   const [tiers, setTiers] = useState(
     [...initial.tiers].sort((a, b) => a.position - b.position).map((t) => ({ ...t }))
   );
@@ -42,6 +61,21 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
     setDateInput('');
   }
 
+  // بنحسب كام يوم بعد البداية الفعالية بتخلص. بيرجع رسالة خطأ كنص لو الاختيار غلط
+  function calcOffset() {
+    if (!end) return 0;
+    if (kind === 'weekly') {
+      const sd = firstWeekday(weekdays);
+      if (endDay === '' || sd === undefined) return 0;
+      return (Number(endDay) - sd + 7) % 7;
+    }
+    const first = kind === 'once' ? dates[0] : [...dates].sort()[0];
+    if (!endDate || !first) return 0;
+    const diff = daysBetween(first, endDate);
+    if (diff < 0 || diff > 6) return 'تاريخ النهاية لازم يكون في خلال أسبوع من يوم البداية';
+    return diff;
+  }
+
   function submit(e) {
     e.preventDefault();
     const n = name.trim();
@@ -49,14 +83,19 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
     if (kind === 'weekly' && weekdays.length === 0) return setLocalErr('اختار يوم واحد على الأقل');
     if (kind === 'once' && dates.length !== 1) return setLocalErr('اختار تاريخ الفعالية');
     if (kind === 'dates' && dates.length === 0) return setLocalErr('أضف تاريخ واحد على الأقل');
-    if (end && end <= start) return setLocalErr('وقت النهاية لازم يكون بعد وقت البداية');
+    const offset = calcOffset();
+    if (typeof offset === 'string') return setLocalErr(offset);
+    if (offset === 0 && end && end <= start) {
+      return setLocalErr('وقت النهاية لازم يكون بعد وقت البداية، أو اختار اليوم اللي بتخلص فيه');
+    }
     if (tiers.some((t) => Number(t.points) < 0)) return setLocalErr('النقط لازم تكون صفر أو أكتر');
     setLocalErr('');
-    onSubmit({ name: n, kind, weekdays, dates, start, end, tiers, from });
+    onSubmit({ name: n, kind, weekdays, dates, start, end, endOffset: offset, tiers, from });
   }
 
   const chip = (on) =>
     `rounded-xl px-3 py-1.5 text-sm font-bold ${on ? 'bg-brand-700 text-white' : 'bg-white text-slate-600 shadow-sm'}`;
+  const firstDate = kind === 'once' ? dates[0] : [...dates].sort()[0];
 
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-brand-100 bg-brand-50 p-4">
@@ -139,6 +178,42 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
           <input type="time" className="w-full rounded-xl border border-slate-300 px-3 py-2" value={end} onChange={(e) => setEnd(e.target.value)} />
         </label>
       </div>
+
+      {/* الفعالية اللي بتخلص يوم تاني */}
+      {end && kind === 'weekly' && (
+        <label className="block space-y-1">
+          <span className="text-sm font-semibold text-slate-600">بتخلص يوم كام؟</span>
+          <select
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 sm:w-1/2"
+            value={endDay}
+            onChange={(e) => setEndDay(e.target.value)}
+          >
+            <option value="">نفس اليوم</option>
+            {WEEK_ORDER.map((d) => (
+              <option key={d} value={String(d)}>{DAY_NAMES[d]}</option>
+            ))}
+          </select>
+          <span className="block text-xs text-slate-400">
+            لو بتخلص يوم تاني (مثلاً من ٩ مساءً السبت لـ ٥ الصبح الأحد) اختار اليوم اللي بتخلص فيه.
+          </span>
+        </label>
+      )}
+
+      {end && (kind === 'once' || kind === 'dates') && (
+        <label className="block space-y-1">
+          <span className="text-sm font-semibold text-slate-600">تاريخ النهاية (لو بتخلص يوم تاني)</span>
+          <input
+            type="date"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2"
+            value={endDate}
+            min={firstDate || undefined}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+          <span className="block text-xs text-slate-400">
+            سيبه فاضي لو بتخلص في نفس اليوم. {kind === 'dates' ? 'بيتحسب من أول تاريخ في القايمة.' : ''}
+          </span>
+        </label>
+      )}
 
       {/* مراحل النقط */}
       <div className="space-y-2">

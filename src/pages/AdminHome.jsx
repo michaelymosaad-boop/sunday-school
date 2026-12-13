@@ -16,7 +16,7 @@ import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
-  const [tabOrder] = useTabOrder('tabOrder.admin', ADMIN_TABS);
+  const [tabOrder, setTabOrder] = useTabOrder('admin', ADMIN_TABS, profile.tab_order?.admin);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
   const [countErr, setCountErr] = useState('');
@@ -134,7 +134,7 @@ export default function AdminHome({ profile }) {
           {tab === 'badges' && <AdminBadges />}
           {tab === 'messages' && <AdminMessages />}
           {tab === 'suggestions' && <AdminSuggestions />}
-          {tab === 'settings' && <AdminSettings />}
+          {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} />}
         </main>
         <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
       </div>

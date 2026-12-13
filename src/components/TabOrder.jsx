@@ -1,28 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase.js';
 
-// ترتيب التابات بيتخزن على الجهاز (localStorage). التابات الجديدة بتتضاف في الآخر.
-function readOrder(storageKey, defaults) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (!Array.isArray(saved)) return defaults;
-    const valid = saved.filter((k) => defaults.includes(k));
-    return [...valid, ...defaults.filter((k) => !valid.includes(k))];
-  } catch {
-    return defaults;
-  }
+// ترتيب التابات بيتحفظ على الحساب (profiles.tab_order) عشان يبقى هو نفسه على أي جهاز.
+// الحفظ بيتم بالـ RPC set_my_tab_order، والتابات الجديدة بتتضاف في الآخر.
+function normalize(saved, defaults) {
+  if (!Array.isArray(saved)) return defaults;
+  const valid = saved.filter((k) => defaults.includes(k));
+  return [...valid, ...defaults.filter((k) => !valid.includes(k))];
 }
 
-export function useTabOrder(storageKey, tabs) {
+export function useTabOrder(area, tabs, saved) {
   const defaults = tabs.map((t) => t.key);
-  const [order, setOrderState] = useState(() => readOrder(storageKey, defaults));
+  const savedKey = JSON.stringify(saved ?? null);
+  const [order, setOrderState] = useState(() => normalize(saved, defaults));
+
+  // لو البروفايل اتحدّث (مثلاً بعد التحميل)، نطابق الترتيب
+  useEffect(() => {
+    setOrderState(normalize(JSON.parse(savedKey), defaults));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey]);
+
   function setOrder(next) {
     setOrderState(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // التخزين مش متاح في المتصفح ده، الترتيب هيفضل لحد ما تقفل الصفحة
-    }
+    supabase.rpc('set_my_tab_order', { p_area: area, p_order: next }).then(({ error }) => {
+      if (error) console.warn('ترتيب التابات ما اتحفظش:', error.message);
+    });
   }
+
   return [order, setOrder];
 }
 
@@ -31,9 +35,8 @@ export function orderTabs(tabs, order) {
   return order.map((k) => tabs.find((t) => t.key === k)).filter(Boolean);
 }
 
-// واجهة الإعدادات: أسهم لفوق وتحت لكل تاب
-export function TabOrderSettings({ storageKey, tabs }) {
-  const [order, setOrder] = useTabOrder(storageKey, tabs);
+// واجهة الإعدادات: أسهم لفوق وتحت لكل تاب (الترتيب بيجي من الصفحة الأم)
+export function TabOrderSettings({ tabs, order, setOrder }) {
   const list = orderTabs(tabs, order);
 
   function move(i, dir) {
@@ -48,7 +51,7 @@ export function TabOrderSettings({ storageKey, tabs }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600">رتّب التابات زي ما تحب. الترتيب بيتحفظ على الجهاز ده.</p>
+      <p className="text-sm text-slate-600">رتّب التابات زي ما تحب. الترتيب بيتحفظ على حسابك، ويفضل معاك على أي جهاز.</p>
       <ol className="flex flex-col gap-2">
         {list.map((t, i) => (
           <li key={t.key} className="flex items-center justify-between gap-2 rounded-xl border border-[#e9cfa3] bg-white px-3 py-2">

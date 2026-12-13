@@ -69,6 +69,7 @@ export default function AdminEvents() {
       dates: f.kind === 'weekly' ? [] : f.dates,
       start_time: f.start,
       end_time: f.end || null,
+      end_offset: f.endOffset ?? 0,
       tiers: f.tiers.map((t) => ({
         position: t.position,
         up_to_minutes: t.up_to_minutes === null || t.up_to_minutes === '' ? null : Number(t.up_to_minutes),
@@ -196,7 +197,9 @@ export default function AdminEvents() {
                   {' · '}
                   <span className="font-mono">
                     {current?.start_time?.slice(0, 5)}
-                    {current?.end_time ? ` → ${current.end_time.slice(0, 5)}` : ' (من غير نهاية)'}
+                    {current?.end_time
+                      ? ` → ${current.end_time.slice(0, 5)}${current.end_offset > 0 ? ` (بعد ${current.end_offset} يوم)` : ''}`
+                      : ' (من غير نهاية)'}
                   </span>
                   {' · '}
                   <span className={ev.is_active ? 'font-semibold text-emerald-600' : 'text-slate-400'}>
@@ -281,6 +284,7 @@ export default function AdminEvents() {
                   dates: current.dates,
                   start: current.start_time.slice(0, 5),
                   end: current.end_time?.slice(0, 5) ?? '',
+                  endOffset: current.end_offset ?? 0,
                   tiers: current.tiers.length ? current.tiers : DEFAULT_TIERS,
                 }}
               />

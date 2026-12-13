@@ -16,7 +16,7 @@ const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
   const [section, setSection] = useState('home');
-  const [tabOrder] = useTabOrder('tabOrder.servant', SERVANT_TABS);
+  const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
@@ -64,7 +64,7 @@ export default function ServantHome({ profile }) {
         {section === 'attendance' && <AttendanceConsole profile={profile} />}
         {section === 'badges' && <ComingSoon title="الشارات" />}
         {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
-        {section === 'settings' && <ServantSettings />}
+        {section === 'settings' && <ServantSettings order={tabOrder} setOrder={setTabOrder} />}
         {section === 'suggest' && <ServantSuggest />}
       </main>
       <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
@@ -556,7 +556,8 @@ export function AttendanceConsole({ profile }) {
       const { data, error } = await supabase.rpc('my_events_today');
       if (error) setLoadErr(error.message);
       const todays = error ? [] : data ?? [];
-      let list = todays;
+      // فعالية overnight ممكن تظهر مرتين (نافذة امبارح المفتوحة + نهارده): بنعرضها مرة واحدة، والسيرفر بيختار النافذة الصح
+      let list = todays.filter((ev, i, arr) => arr.findIndex((x) => x.id === ev.id) === i);
       if (isAdmin) {
         const { data: all, error: allErr } = await supabase
           .from('events').select('id,name').eq('is_active', true).order('name');
@@ -567,6 +568,8 @@ export function AttendanceConsole({ profile }) {
           name: ev.name,
           start_time: todayTimes[ev.id]?.start_time ?? null,
           end_time: todayTimes[ev.id]?.end_time ?? null,
+          end_offset: todayTimes[ev.id]?.end_offset ?? 0,
+          service_date: todayTimes[ev.id]?.service_date ?? null,
         }));
       }
       setEvents(list);
@@ -733,7 +736,11 @@ export function AttendanceConsole({ profile }) {
 
 const cairoDate = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const cairoTime = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour12: false }).slice(0, 5);
-const isEnded = (ev) => !!ev?.end_time && cairoTime() > ev.end_time.slice(0, 5);
+// الفعالية اللي بتخلص يوم تاني: لو اتسجلت النهارده (يوم البداية)، نهايتها بكرة فمش خلصانة
+const isEnded = (ev) =>
+  !!ev?.end_time &&
+  !(ev.end_offset > 0 && ev.service_date === cairoDate()) &&
+  cairoTime() > ev.end_time.slice(0, 5);
 
 // بيحوّل نتيجة الـ record_scan لرسالة للخادم
 function describe(data, fallbackName) {

@@ -110,6 +110,7 @@ export function ServantEvents({ eventPerms = { add: false, edit: false, delete: 
       dates: f.kind === 'weekly' ? [] : f.dates,
       start_time: f.start,
       end_time: f.end || null,
+      end_offset: f.endOffset ?? 0,
       effective_from: f.from,
       tiers: f.tiers.map((t) => ({
         position: t.position,
@@ -195,6 +196,7 @@ export function ServantEvents({ eventPerms = { add: false, edit: false, delete: 
                 dates: cur?.dates ?? [],
                 start: cur?.start_time?.slice(0, 5) ?? '',
                 end: cur?.end_time?.slice(0, 5) ?? '',
+                endOffset: cur?.end_offset ?? 0,
                 tiers: cur?.tiers?.length ? cur.tiers : DEFAULT_TIERS,
               };
             })()}
@@ -233,11 +235,11 @@ export function ServantEvents({ eventPerms = { add: false, edit: false, delete: 
 
 
 // ——— الإعدادات: ترتيب التابات (على الجهاز ده) ———
-export function ServantSettings() {
+export function ServantSettings({ order, setOrder }) {
   return (
     <div className="flex flex-col gap-4">
       <SettingsGroup title="ترتيب التابات" defaultOpen>
-        <TabOrderSettings storageKey="tabOrder.servant" tabs={SERVANT_TABS} />
+        <TabOrderSettings tabs={SERVANT_TABS} order={order} setOrder={setOrder} />
       </SettingsGroup>
     </div>
   );

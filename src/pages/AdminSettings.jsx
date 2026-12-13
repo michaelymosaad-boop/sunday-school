@@ -15,7 +15,7 @@ const SLOTS = [
   { id: 'login', label: 'شاشة الدخول والصفحة الرئيسية للأدمن' },
 ];
 
-export default function AdminSettings() {
+export default function AdminSettings({ tabOrder, setTabOrder }) {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState('');
@@ -151,7 +151,7 @@ export default function AdminSettings() {
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
       <Group title="ترتيب التابات">
-        <TabOrderSettings storageKey="tabOrder.admin" tabs={ADMIN_TABS} />
+        <TabOrderSettings tabs={ADMIN_TABS} order={tabOrder} setOrder={setTabOrder} />
       </Group>
 
       <Group title="حسابي">
