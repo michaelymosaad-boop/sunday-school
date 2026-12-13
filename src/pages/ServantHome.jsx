@@ -568,9 +568,16 @@ export function AttendanceConsole({ profile }) {
       if (isAdmin) {
         const { data: all, error: allErr } = await supabase
           .from('events').select('id,name').eq('is_active', true).order('name');
-        if (allErr) setLoadErr(allErr.message);
+        // مفيش نت: الأدمن بياخد قايمة الفعاليات الكاملة من آخر نسخة اتحفظت، ولو مفيش نسخة نعرض فعاليات النهارده
+        let source = all;
+        if (allErr) {
+          source = cacheGet('events.all', 30 * HOUR) ?? todays.map((t) => ({ id: t.id, name: t.name }));
+          if (!source.length) setLoadErr(allErr.message);
+        } else {
+          cacheSet('events.all', all ?? []);
+        }
         const todayTimes = Object.fromEntries(todays.map((t) => [t.id, t]));
-        list = (all ?? []).map((ev) => ({
+        list = (source ?? []).map((ev) => ({
           id: ev.id,
           name: ev.name,
           start_time: todayTimes[ev.id]?.start_time ?? null,
