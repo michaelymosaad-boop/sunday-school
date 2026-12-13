@@ -37,7 +37,6 @@ export default function KidFullProfile({
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoErr, setPhotoErr] = useState('');
-  const [confirmClear, setConfirmClear] = useState(false);
 
   // لو الصفحة جاية من الخادم (من غير نقط/ترتيب في الـ props) نأخذهم من الـ RPC
   const pts = points ?? profile?.points ?? null;
@@ -77,11 +76,31 @@ export default function KidFullProfile({
       const url = await changeKidPhoto(kid.id, file);
       setRawPhoto(url);
       setPhoto(await signPhotoUrl(url));
-      setPhotoOpen(false);
     } catch (e) {
       setPhotoErr(friendlyError(e));
     } finally {
       setPhotoBusy(false);
+    }
+  }
+
+  // مسح فوري: بيشيل الصورة بس
+  // تحميل الصورة لجهاز المستخدم بمجرد الضغط
+  async function downloadPhoto() {
+    if (!photo) return;
+    try {
+      const res = await fetch(photo);
+      const blob = await res.blob();
+      const ext = (blob.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '');
+      const safeName = kid.full_name.replace(/[\\/:*?"<>|]/g, '').trim() || 'photo';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${safeName}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch {
+      window.open(photo, '_blank', 'noopener');
     }
   }
 
@@ -92,12 +111,31 @@ export default function KidFullProfile({
       await clearKidPhoto(kid.id, rawPhoto);
       setRawPhoto(null);
       setPhoto(null);
-      setConfirmClear(false);
-      setPhotoOpen(false);
     } catch (e) {
       setPhotoErr(friendlyError(e));
     } finally {
       setPhotoBusy(false);
+    }
+  }
+
+  // تحميل الصورة على الجهاز
+  async function handleDownload() {
+    if (!photo) return;
+    setPhotoErr('');
+    try {
+      const res = await fetch(photo);
+      const blob = await res.blob();
+      const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${kid.full_name}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setPhotoErr(friendlyError(e));
     }
   }
 
@@ -227,7 +265,7 @@ export default function KidFullProfile({
           </div>
           <button
             type="button"
-            onClick={() => { setPhotoOpen(true); setConfirmClear(false); setPhotoErr(''); }}
+            onClick={() => { setPhotoOpen(true); setPhotoErr(''); }}
             aria-label="الصورة"
             className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
           >
@@ -271,22 +309,40 @@ export default function KidFullProfile({
       </section>
 
       {photoOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => !photoBusy && setPhotoOpen(false)}>
-          <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 text-[#1d2f52] shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <p className="text-center font-black">{kid.full_name}</p>
-            {photo ? (
-              <img src={photo} alt={kid.full_name} className="mx-auto max-h-[55vh] w-full rounded-xl object-contain" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6" onClick={() => setPhotoOpen(false)}>
+          <div className="w-full max-w-[17rem] space-y-3 rounded-2xl bg-white p-4 text-[#1d2f52] shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <p className="truncate text-center text-sm font-black">{kid.full_name}</p>
+            <div className="mx-auto grid aspect-square w-full max-w-[13rem] place-items-center overflow-hidden rounded-xl bg-[#fff8e4]">
+              {photo ? (
+                <img src={photo} alt={kid.full_name} className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-sm text-slate-400">مفيش صورة</span>
+              )}
+            </div>
+            {photoErr && <p className="rounded-xl bg-red-50 p-2 text-center text-xs font-semibold text-red-600">{photoErr}</p>}
+
+            {confirmClear ? (
+              <div className="space-y-2">
+                <p className="text-center text-sm font-semibold text-red-700">متأكد إنك عايز تمسح الصورة؟</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setConfirmClear(false)} className="h-10 flex-1 rounded-xl bg-slate-100 text-sm font-bold text-slate-600">
+                    إلغاء
+                  </button>
+                  <button type="button" onClick={handleClear} disabled={photoBusy} className="h-10 flex-1 rounded-xl bg-red-600 text-sm font-bold text-white disabled:opacity-50">
+                    تأكيد المسح
+                  </button>
+                </div>
+              </div>
             ) : (
-              <p className="py-10 text-center text-sm text-slate-400">مفيش صورة</p>
-            )}
-            {photoErr && <p className="rounded-xl bg-red-50 p-2 text-sm font-semibold text-red-600">{photoErr}</p>}
-            {canEditPhoto && (
-              <>
-                <div className="grid grid-cols-2 gap-2">
-                  <label
-                    className={`flex h-11 cursor-pointer items-center justify-center rounded-xl bg-[#684a2c] text-sm font-bold text-white ${photoBusy ? 'pointer-events-none opacity-50' : ''}`}
-                  >
-                    {photoBusy ? 'بيترفع...' : photo ? 'تغيير' : 'إضافة صورة'}
+              <div className="flex gap-2">
+                {photo && (
+                  <button type="button" onClick={downloadPhoto} className="h-10 flex-1 rounded-xl bg-[#fff8e4] text-sm font-bold text-[#684a2c] ring-1 ring-[#e9cfa3]">
+                    تحميل
+                  </button>
+                )}
+                {canEditPhoto && (
+                  <label className={`flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl bg-[#684a2c] text-sm font-bold text-white ${photoBusy ? 'pointer-events-none opacity-50' : ''}`}>
+                    {photoBusy ? 'بيتحفظ...' : 'تغيير'}
                     <input
                       type="file"
                       accept="image/*"
@@ -299,22 +355,14 @@ export default function KidFullProfile({
                       }}
                     />
                   </label>
-                  {photo && (confirmClear ? (
-                    <button type="button" onClick={handleClear} disabled={photoBusy} className="h-11 rounded-xl bg-red-600 text-sm font-bold text-white disabled:opacity-50">
-                      تأكيد المسح
-                    </button>
-                  ) : (
-                    <button type="button" onClick={() => setConfirmClear(true)} disabled={photoBusy} className="h-11 rounded-xl bg-red-50 text-sm font-bold text-red-600 disabled:opacity-50">
-                      مسح
-                    </button>
-                  ))}
-                </div>
-                <p className="text-center text-xs text-slate-400">المسح بيشيل الصورة بس، والمخدوم وبياناته يفضلوا زي ما هم.</p>
-              </>
+                )}
+                {canEditPhoto && photo && (
+                  <button type="button" onClick={() => setConfirmClear(true)} disabled={photoBusy} className="h-10 flex-1 rounded-xl bg-red-50 text-sm font-bold text-red-600 disabled:opacity-50">
+                    مسح
+                  </button>
+                )}
+              </div>
             )}
-            <button type="button" onClick={() => setPhotoOpen(false)} disabled={photoBusy} className="w-full text-sm font-semibold text-[#806039]">
-              إغلاق
-            </button>
           </div>
         </div>
       )}
