@@ -358,6 +358,15 @@ export function BadgesSection({ deviceId }) {
   );
 }
 
+const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+// سنين للاختيار: من ٣ سنين لحد السنة الجاية، ولو الشهر المختار خارجهم نضيفه
+function yearOptions(selected) {
+  const now = new Date().getFullYear();
+  const set = new Set([now - 3, now - 2, now - 1, now, now + 1, Number(selected)]);
+  return [...set].sort((a, b) => a - b);
+}
+
 export function PointsTab({ data, starLevels, allEvents }) {
   const [month, setMonth] = useState(monthKey());
   const [year, m] = month.split('-').map(Number);
@@ -386,13 +395,28 @@ export function PointsTab({ data, starLevels, allEvents }) {
           <button type="button" aria-label="الشهر السابق" onClick={() => shiftMonth(-1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
             ‹
           </button>
-          <input
-            type="month"
-            aria-label="شهر النقاط"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-center font-bold text-brand-900"
-          />
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="الشهر"
+              value={m}
+              onChange={(e) => setMonth(`${year}-${String(e.target.value).padStart(2, '0')}`)}
+              className="rounded-xl border border-slate-300 bg-white px-2 py-1.5 font-bold text-brand-900"
+            >
+              {ARABIC_MONTHS.map((name, i) => (
+                <option key={name} value={i + 1}>{name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="السنة"
+              value={year}
+              onChange={(e) => setMonth(`${e.target.value}-${String(m).padStart(2, '0')}`)}
+              className="rounded-xl border border-slate-300 bg-white px-2 py-1.5 font-bold text-brand-900"
+            >
+              {yearOptions(year).map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
           <button type="button" aria-label="الشهر التالي" onClick={() => shiftMonth(1)} className="rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
             ›
           </button>
@@ -402,7 +426,7 @@ export function PointsTab({ data, starLevels, allEvents }) {
           <p className="text-center text-slate-500">لسه مفيش حضور مسجل.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] border-collapse text-center text-sm">
+            <table className="w-full border-collapse text-center text-sm">
               <thead>
                 <tr>
                   <th className="p-1 text-start text-xs font-semibold text-slate-500">الفعالية</th>
