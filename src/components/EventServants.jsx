@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import CheckList from './CheckList.jsx';
 
 // اختيار الخدام اللي متعينين على فعالية واحدة: تحدد من قايمة واحدة وتحفظ مرة واحدة
 export default function EventServants({ eventId, eventName }) {
   const [servants, setServants] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
   const [initial, setInitial] = useState(() => new Set());
-  const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -30,32 +30,8 @@ export default function EventServants({ eventId, eventName }) {
       });
   }, [eventId]);
 
-  const shown = useMemo(() => {
-    if (!servants) return [];
-    const q = query.trim();
-    return q ? servants.filter((s) => (s.display_name ?? '').includes(q)) : servants;
-  }, [servants, query]);
-
-  const allShownSelected = shown.length > 0 && shown.every((s) => selected.has(s.id));
+  const items = (servants ?? []).map((s) => ({ id: s.id, label: s.display_name, sub: s.is_active ? '' : '(موقوف)' }));
   const dirty = selected.size !== initial.size || [...selected].some((id) => !initial.has(id));
-
-  function toggle(id) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleShown() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allShownSelected) shown.forEach((s) => next.delete(s.id));
-      else shown.forEach((s) => next.add(s.id));
-      return next;
-    });
-  }
 
   async function save() {
     setBusy(true);
@@ -108,31 +84,13 @@ export default function EventServants({ eventId, eventName }) {
         </button>
       </div>
 
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
+      <CheckList
+        items={items}
+        selected={selected}
+        onChange={setSelected}
         placeholder="ابحث باسم الخادم"
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500"
+        emptyText="مفيش خدام بالاسم ده"
       />
-
-      <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-        <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={allShownSelected} onChange={toggleShown} disabled={shown.length === 0} />
-        {query ? 'اختار كل النتايج' : 'اختار الكل'}
-      </label>
-
-      <ul className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
-        {shown.map((s) => (
-          <li key={s.id}>
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white p-3">
-              <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
-              <span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{s.display_name}</span>
-              {!s.is_active && <span className="text-xs text-slate-400">(موقوف)</span>}
-            </label>
-          </li>
-        ))}
-      </ul>
-      {shown.length === 0 && <p className="py-4 text-center text-sm text-slate-500">مفيش خدام بالاسم ده</p>}
 
       {msg && <p className="text-sm font-semibold text-emerald-700">{msg}</p>}
       {err && <p className="text-sm font-semibold text-red-600">{err}</p>}

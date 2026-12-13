@@ -1,3 +1,4 @@
+import CheckList from './CheckList.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { BADGE_META, SOURCE_LABEL } from '../lib/badges.js';
@@ -19,7 +20,6 @@ export default function AdminBadges() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [awardDefId, setAwardDefId] = useState('');
   const [awardPicked, setAwardPicked] = useState(new Set());
-  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
 
   const [busy, setBusy] = useState(false);
@@ -99,14 +99,6 @@ export default function AdminBadges() {
     });
   }
 
-  function togglePick(id) {
-    setAwardPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
   function giveBadge() {
     if (!awardDefId) return setErr('اختار الشارة');
     if (awardPicked.size === 0) return setErr('اختار مخدوم واحد على الأقل');
@@ -135,7 +127,6 @@ export default function AdminBadges() {
       (filter === 'all' || a.badge_type === filter) && (!q || a.full_name.includes(q))
     );
   }, [awards, filter, search]);
-  const shownKids = kids.filter((k) => !search.trim() || k.full_name.includes(search.trim()));
 
   const counts = {
     gold: (awards ?? []).filter((a) => a.badge_type === 'gold').length,
@@ -237,18 +228,12 @@ export default function AdminBadges() {
           <option value="">اختار الشارة</option>
           {manualDefs.map((d) => <option key={d.id} value={d.id}>{BADGE_META[d.badge_type].emoji} {d.name}{d.month_label ? ` — ${d.month_label}` : ''}</option>)}
         </select>
-        <input className="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="ابحث بالاسم" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <ul className="max-h-72 divide-y overflow-y-auto rounded-xl border border-slate-200">
-          {shownKids.map((k) => (
-            <li key={k.id}>
-              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-slate-50">
-                <input type="checkbox" checked={awardPicked.has(k.id)} onChange={() => togglePick(k.id)} />
-                <span className="flex-1 text-slate-800">{k.full_name}</span>
-                <span className="text-xs text-slate-400">{classNameOf(k.class_id)}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <CheckList
+          items={kids.map((k) => ({ id: k.id, label: k.full_name, sub: classNameOf(k.class_id) }))}
+          selected={awardPicked}
+          onChange={setAwardPicked}
+          emptyText="مفيش مخدومين"
+        />
         <button type="button" onClick={giveBadge} disabled={busy || !awardDefId || awardPicked.size === 0} className="w-full rounded-xl bg-brand-700 py-2 font-bold text-white disabled:opacity-50">
           إعطاء الشارة لـ {awardPicked.size} مخدوم
         </button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { PERM_LABEL, PERM_LIVE, PERM_VALUES, EVENT_ACTIONS } from '../lib/permissions.js';
+import CheckList from './CheckList.jsx';
 
 // شاشة الصلاحيات في الإعدادات: كل صلاحية تتطبق على كل الخدام، أو على خدام معينين بس
 export default function ServantPermissions() {
@@ -63,14 +64,6 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
   }
 
   const enabledCount = servants.filter((s) => (s.permissions?.[permKey] ?? 'none') !== 'none').length;
-
-  function togglePick(id) {
-    setPicked((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  }
 
   async function save() {
     setBusy(true);
@@ -164,19 +157,12 @@ function PermissionCard({ permKey, servants, onSaved, onError }) {
             {open ? 'قفل القايمة' : `اختار الخدام (${picked.size} متختار)`}
           </button>
           {open && (
-            <div className="grid max-h-72 gap-2 overflow-y-auto pe-1 sm:grid-cols-2">
-              {servants.map((s) => (
-                <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-xl bg-slate-50 p-2.5">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded accent-brand-700"
-                    checked={picked.has(s.id)}
-                    onChange={() => togglePick(s.id)}
-                  />
-                  <span className="font-semibold text-slate-700">{s.display_name}</span>
-                </label>
-              ))}
-            </div>
+            <CheckList
+              items={servants.map((s) => ({ id: s.id, label: s.display_name }))}
+              selected={picked}
+              onChange={setPicked}
+              emptyText="مفيش خدام بالاسم ده"
+            />
           )}
         </div>
       )}
