@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 
 // ترتيب التابات بيتحفظ على الحساب (profiles.tab_order) عشان يبقى هو نفسه على أي جهاز.
@@ -35,33 +35,91 @@ export function orderTabs(tabs, order) {
   return order.map((k) => tabs.find((t) => t.key === k)).filter(Boolean);
 }
 
-// واجهة الإعدادات: أسهم لفوق وتحت لكل تاب (الترتيب بيجي من الصفحة الأم)
+// واجهة الإعدادات: بنسحب الصف من مقبض الشرطتين اللي على اليمين (شغال باللمس والماوس)
 export function TabOrderSettings({ tabs, order, setOrder }) {
   const list = orderTabs(tabs, order);
+  const rowRefs = useRef([]);
+  const drag = useRef(null); // { from, over, rects, startY, step }
+  const [view, setView] = useState(null); // اللي بيتعرض وقت السحب: { from, over, dy, step }
 
-  function move(i, dir) {
-    const j = i + dir;
-    if (j < 0 || j >= order.length) return;
+  function onPointerDown(e, i) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rects = rowRefs.current.map((el) => el.getBoundingClientRect());
+    const step = rects[i].height + 8; // ارتفاع الصف + المسافة بين الصفوف
+    drag.current = { from: i, over: i, rects, startY: e.clientY, step };
+    setView({ from: i, over: i, dy: 0, step });
+  }
+
+  function onPointerMove(e) {
+    const d = drag.current;
+    if (!d) return;
+    const y = e.clientY;
+    // أول صف نص مركزه تحت الكرسور هو مكان الإسقاط
+    let over = d.rects.findIndex((r) => y < r.top + r.height / 2);
+    if (over === -1) over = d.rects.length - 1;
+    d.over = over;
+    setView({ from: d.from, over, dy: y - d.startY, step: d.step });
+  }
+
+  function onPointerUp() {
+    const d = drag.current;
+    drag.current = null;
+    setView(null);
+    if (!d || d.over === d.from) return;
     const next = [...order];
-    [next[i], next[j]] = [next[j], next[i]];
+    const [item] = next.splice(d.from, 1);
+    next.splice(d.over, 0, item);
     setOrder(next);
   }
 
-  const arrowBtn = 'grid h-9 w-9 place-items-center rounded-lg border border-[#e9cfa3] bg-white text-[#684a2c] disabled:opacity-30';
+  // الصفوف التانية بتتحرك عشان تفسح مكان للصف اللي بيتسحب
+  function shiftFor(i) {
+    if (!view) return 0;
+    const { from, over, dy, step } = view;
+    if (i === from) return dy;
+    if (from < over && i > from && i <= over) return -step;
+    if (from > over && i < from && i >= over) return step;
+    return 0;
+  }
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600">رتّب التابات زي ما تحب. الترتيب بيتحفظ على حسابك، ويفضل معاك على أي جهاز.</p>
+      <p className="text-sm text-slate-600">اسحب الشرطتين اللي على اليمين عشان تغيّر الترتيب. الترتيب بيتحفظ على حسابك، ويفضل معاك على أي جهاز.</p>
       <ol className="flex flex-col gap-2">
-        {list.map((t, i) => (
-          <li key={t.key} className="flex items-center justify-between gap-2 rounded-xl border border-[#e9cfa3] bg-white px-3 py-2">
-            <span className="font-semibold text-[#1d2f52]">{i + 1}. {t.label}</span>
-            <span className="flex gap-1">
-              <button type="button" aria-label="طلّع لفوق" className={arrowBtn} disabled={i === 0} onClick={() => move(i, -1)}>▲</button>
-              <button type="button" aria-label="نزّل لتحت" className={arrowBtn} disabled={i === list.length - 1} onClick={() => move(i, 1)}>▼</button>
-            </span>
-          </li>
-        ))}
+        {list.map((t, i) => {
+          const dragging = view?.from === i;
+          return (
+            <li
+              key={t.key}
+              ref={(el) => { rowRefs.current[i] = el; }}
+              style={{
+                transform: `translateY(${shiftFor(i)}px)`,
+                transition: dragging ? 'none' : 'transform 150ms ease',
+                position: 'relative',
+                zIndex: dragging ? 10 : 0,
+              }}
+              className={`flex items-center gap-3 rounded-xl border border-[#e9cfa3] bg-white px-3 py-2 ${dragging ? 'shadow-lg ring-2 ring-[#cfa878]' : ''}`}
+            >
+              <button
+                type="button"
+                aria-label={`اسحب ${t.label} لتغيير مكانه`}
+                onPointerDown={(e) => onPointerDown(e, i)}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+                style={{ touchAction: 'none' }}
+                className="grid h-10 w-10 shrink-0 cursor-grab select-none place-items-center rounded-lg border border-[#e9cfa3] bg-white text-[#684a2c] active:cursor-grabbing"
+              >
+                <span className="flex flex-col gap-1.5" aria-hidden="true">
+                  <span className="block h-0.5 w-5 rounded bg-current" />
+                  <span className="block h-0.5 w-5 rounded bg-current" />
+                </span>
+              </button>
+              <span className="min-w-0 flex-1 font-semibold text-[#1d2f52]">{i + 1}. {t.label}</span>
+            </li>
+          );
+        })}
       </ol>
       <button
         type="button"
