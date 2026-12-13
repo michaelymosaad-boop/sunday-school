@@ -6,6 +6,7 @@ import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSug
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
+import { cacheSet, cacheGet, cachedKidByCode, fetchKidsAndClasses, isTodayOrYesterdayCairo, cairoDay, HOUR } from '../lib/offlineCache.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import { friendlyError } from '../lib/errors.js';
 import { BonusModal, MoveModal } from '../components/SummaryModals.jsx';
@@ -554,8 +555,14 @@ export function AttendanceConsole({ profile }) {
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.rpc('my_events_today');
-      if (error) setLoadErr(error.message);
-      const todays = error ? [] : data ?? [];
+      let todays = error ? [] : data ?? [];
+      if (!error) cacheSet('events.today', { day: cairoDay(0), rows: todays });
+      if (error) {
+        // مفيش نت: نستخدم آخر فعاليات اتحفظت في الجهاز (لو من النهارده أو امبارح)
+        const cached = cacheGet('events.today', 30 * HOUR);
+        if (cached && isTodayOrYesterdayCairo(cached.day)) todays = cached.rows ?? [];
+        else setLoadErr(error.message);
+      }
       // فعالية overnight ممكن تظهر مرتين (نافذة امبارح المفتوحة + نهارده): بنعرضها مرة واحدة، والسيرفر بيختار النافذة الصح
       let list = todays.filter((ev, i, arr) => arr.findIndex((x) => x.id === ev.id) === i);
       if (isAdmin) {
@@ -755,6 +762,8 @@ function describe(data, fallbackName) {
 
 /* ——— مسح بالكاميرا (متواصل) ——— */
 function CameraTab({ eventId, recordScan }) {
+  // نحدّث قايمة المخدومين في الكاش من بدري، علشان لو مفيش نت وقت المسح نعرف اسم المخدوم
+  useEffect(() => { fetchKidsAndClasses(supabase); }, []);
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0); // بنغيّره عشان الكاميرا تفتح من جديد بعد كل مسح
   const [result, setResult] = useState(null);
@@ -776,6 +785,7 @@ function CameraTab({ eventId, recordScan }) {
       const data = await recordScan({
         card_code: code,
         event_id: Number(eventRef.current),
+        kid_name: cachedKidByCode(code)?.full_name,
       });
       if (data?.type === 'offline_queued') {
         setResult({ ok: true, text: `📶 محفوظ محلياً — هيتسجّل لما الاتصال يرجع` });
@@ -852,13 +862,13 @@ function ListTab({ eventId, recordScan }) {
 
   // الـ 120 مخدوم تقريبًا بنحمّلهم مرة واحدة والبحث بيتم في المتصفح (لحظي)
   useEffect(() => {
-    supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data ?? []));
-    supabase
-      .from('kids')
-      .select('id,full_name,card_code,short_code,class_id')
-      .eq('is_active', true)
-      .order('full_name')
-      .then(({ data }) => setKids(data ?? []));
+    let alive = true;
+    fetchKidsAndClasses(supabase).then((list) => {
+      if (!alive) return;
+      setClasses(list.classes);
+      setKids(list.kids);
+    });
+    return () => { alive = false; };
   }, []);
 
   const className = (id) => classes.find((c) => c.id === id)?.name ?? '';
