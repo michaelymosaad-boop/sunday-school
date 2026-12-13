@@ -73,9 +73,16 @@ Deno.serve(async (req: Request) => {
       }
     );
     if (!res.ok) {
+      // التفاصيل التقنية بتتسجل في اللوج بس، والمستخدم بيشوف رسالة مفهومة
       const detail = (await res.text()).slice(0, 300);
       console.error('gemini error', res.status, detail);
-      return json({ error: `الـ AI رفض الطلب (${res.status}): ${detail}` }, 502);
+      if (res.status === 429 || res.status === 503) {
+        return json({ error: 'خدمة الـ AI مشغولة دلوقتي. جرّب بعد دقايق.' }, 503);
+      }
+      if (res.status === 401 || res.status === 403) {
+        return json({ error: 'مفتاح الـ AI مش شغال. كلّم الأدمن الرئيسي.' }, 500);
+      }
+      return json({ error: 'حصلت مشكلة مع خدمة الـ AI. جرّب تاني.' }, 502);
     }
 
     const data = await res.json();
@@ -86,13 +93,22 @@ Deno.serve(async (req: Request) => {
 
     // بنطلع الـ JSON من الرد حتى لو جاي في كود بلوك
     const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return json({ error: 'الرد مش مفهوم، جرّب وصف تاني' }, 502);
-    const parsed = JSON.parse(match[0]);
-    if (parsed.error) return json({ error: parsed.error }, 422);
-    if (!parsed.text || !parsed.reference) return json({ error: 'مفيش آية واضحة للوصف ده' }, 422);
+    if (!match) return json({ error: 'مقدرناش نفهم الرد. جرّب توصف الآية بشكل تاني.' }, 502);
+    let parsed: { text?: string; reference?: string; error?: string };
+    try {
+      parsed = JSON.parse(match[0]);
+    } catch {
+      return json({ error: 'مقدرناش نفهم الرد. جرّب توصف الآية بشكل تاني.' }, 502);
+    }
+    // الـ AI بيرجع error لما الوصف مش واضح: بنعرضه كتوضيح مطلوب مش كخطأ
+    if (parsed.error) return json({ error: `محتاج توضيح أكتر: ${parsed.error}` }, 422);
+    if (!parsed.text || !parsed.reference) {
+      return json({ error: 'مش لاقيين آية واضحة للوصف ده. جرّب تكتب كلمات من الآية.' }, 422);
+    }
 
     return json({ text: String(parsed.text).trim(), reference: String(parsed.reference).trim() });
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    console.error('find-verse error', e);
+    return json({ error: 'حصلت مشكلة غير متوقعة. جرّب تاني.' }, 500);
   }
 });
