@@ -19,6 +19,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState('');
+  const [savedWhere, setSavedWhere] = useState(''); // أنهي كارت اتحفظ (عشان الرسالة تظهر جنب زرّه)
   const [saving, setSaving] = useState(false);
 
   const [churchName, setChurchName] = useState('');
@@ -69,9 +70,10 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
     setShowOn((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
-  async function save() {
+  async function save(where = '') {
     setErr('');
     setSaved('');
+    setSavedWhere(where);
     setSaving(true);
     try {
       const { error } = await supabase
@@ -150,7 +152,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
 
   return (
     <SettingsAccordion>
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-3">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
       <Group title="ترتيب التابات">
@@ -197,19 +199,9 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
           <span className="text-sm font-semibold text-slate-700">إظهار الترتيب العام (على مستوى الخدمة كلها)</span>
         </label>
         <p className="text-xs text-slate-400 -mt-2">لو أُلغي، الترتيب بيظهر على مستوى الفصل بس.</p>
+        <SaveRow onSave={() => save('privacy')} saving={saving} message={savedWhere === 'privacy' ? saved : ''} />
       </div>
       </SettingsGroup>
-
-      <div className="space-y-2">
-        <button
-          onClick={save}
-          disabled={saving}
-          className="w-full rounded-xl bg-brand-700 py-3 font-bold text-white disabled:opacity-50"
-        >
-          {saving ? '...' : 'حفظ الإعدادات'}
-        </button>
-        {saved && <p className="text-center text-sm font-semibold text-emerald-600">{saved}</p>}
-      </div>
 
       <AdminPeriods />
       </Group>
@@ -249,6 +241,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
           onRemove={() => setServiceLogoUrl('')}
           kind="service"
         />
+        <SaveRow onSave={() => save('church')} saving={saving} message={savedWhere === 'church' ? saved : ''} />
       </div>
       </SettingsGroup>
 
@@ -263,6 +256,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
             </label>
           ))}
         </div>
+        <SaveRow onSave={() => save('visibility')} saving={saving} message={savedWhere === 'visibility' ? saved : ''} />
       </div>
       </SettingsGroup>
 
@@ -336,11 +330,28 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
 // اختيار لوجو من الجهاز ورفعه على الـ bucket العام
 // تجميع الإعدادات حسب الموضوع اللي بتتحكم فيه
 function Group({ title, children }) {
-  // الأقسام اللي جوه المجموعة بتتفتح واحد في المرة
+  // الأقسام اللي جوه المجموعة أقسام فرعية، وبتتفتح واحد في المرة
   return (
     <SettingsGroup title={title}>
-      <SettingsAccordion>{children}</SettingsAccordion>
+      <SettingsAccordion level="sub">{children}</SettingsAccordion>
     </SettingsGroup>
+  );
+}
+
+// زرار حفظ جوه كل كارت، والرسالة بتظهر جنبه
+function SaveRow({ onSave, saving, message }) {
+  return (
+    <div className="flex items-center justify-end gap-3 border-t border-[#f1e4c8] pt-3">
+      {message && <span className="text-sm font-semibold text-emerald-600">{message}</span>}
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={saving}
+        className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+      >
+        {saving ? 'بيتحفظ...' : 'حفظ'}
+      </button>
+    </div>
   );
 }
 
