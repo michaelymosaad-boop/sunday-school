@@ -322,6 +322,7 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
           familyRank={null}
           onBack={() => setOpenKid(null)}
           canEdit={canEdit}
+          canEditPhoto={canEdit}
           classList={classList}
           familyEditable
           birthEditable

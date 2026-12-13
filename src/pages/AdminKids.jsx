@@ -670,6 +670,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
           familyRank={classFamily(profileKid.class_id) ? rankIn(kids.filter((x) => classFamily(x.class_id) === classFamily(profileKid.class_id)), profileKid.id) : null}
           onBack={() => setProfileKid(null)}
           canEdit
+          canEditPhoto
           classList={classes}
           onSave={saveProfileKid}
         />
