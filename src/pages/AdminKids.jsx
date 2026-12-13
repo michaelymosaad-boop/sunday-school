@@ -352,6 +352,21 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
     setEditKidPhone(phoneByKid[k.id] ?? '');
   }
 
+  // تعديل من ملف المخدوم (الاسم والفصل والرقم)
+  async function saveProfileKid(p) {
+    const n = normalizeName(p.full_name);
+    if (!p.class_id) throw new Error('اختار الفصل');
+    if (!isFullName(n)) throw new Error(FULL_NAME_MSG);
+    const { error } = await supabase.from('kids').update({ full_name: n, class_id: Number(p.class_id) }).eq('id', profileKid.id);
+    if (error) throw error;
+    const phone = normalizeName(p.phone) || null;
+    const { error: pErr } = await supabase.from('kid_details').upsert({ kid_id: profileKid.id, phone }, { onConflict: 'kid_id' });
+    if (pErr) throw pErr;
+    setProfileKid((k) => (k ? { ...k, full_name: n, class_id: Number(p.class_id) } : k));
+    await load();
+    return {};
+  }
+
   function saveKid(e) {
     e.preventDefault();
     const n = normalizeName(editKidName);
@@ -654,6 +669,9 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
           serviceRank={rankIn(kids, profileKid.id)}
           familyRank={classFamily(profileKid.class_id) ? rankIn(kids.filter((x) => classFamily(x.class_id) === classFamily(profileKid.class_id)), profileKid.id) : null}
           onBack={() => setProfileKid(null)}
+          canEdit
+          classList={classes}
+          onSave={saveProfileKid}
         />
       )}
 

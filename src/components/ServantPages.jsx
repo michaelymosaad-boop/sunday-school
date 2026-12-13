@@ -321,20 +321,27 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
           serviceRank={null}
           familyRank={null}
           onBack={() => setOpenKid(null)}
+          canEdit={canEdit}
+          classList={classList}
+          familyEditable
+          birthEditable
+          onSave={async (payload) => {
+            const { data, error } = await supabase.rpc('staff_update_kid', {
+              p_kid_id: openKid.id,
+              p_full_name: payload.full_name,
+              p_family_name: payload.family_name || null,
+              p_class_id: Number(payload.class_id),
+              p_phone: payload.phone || null,
+              p_birth_date: payload.birth_date || null,
+            });
+            if (error) throw error;
+            const { data: list } = await supabase.from('kids').select('id,full_name,short_code,class_id').eq('is_active', true).order('full_name');
+            setKids(list ?? []);
+            const fresh = (list ?? []).find((x) => x.id === openKid.id);
+            if (fresh) setOpenKid(fresh);
+            return { pending: data?.type === 'pending' };
+          }}
         />
-        {canEdit && (
-          <ServantKidEdit
-            key={openKid.id}
-            kid={openKid}
-            classList={classList}
-            onSaved={async () => {
-              const { data } = await supabase.from('kids').select('id,full_name,short_code,class_id').eq('is_active', true).order('full_name');
-              setKids(data ?? []);
-              const fresh = (data ?? []).find((x) => x.id === openKid.id);
-              if (fresh) setOpenKid(fresh);
-            }}
-          />
-        )}
       </div>
     );
   }
