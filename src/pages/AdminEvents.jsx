@@ -40,6 +40,12 @@ export default function AdminEvents() {
   const [editingId, setEditingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [servantsOpenId, setServantsOpenId] = useState(null);
+  const [openId, setOpenId] = useState(null); // فعالية واحدة مفتوحة في المرة
+
+  function toggleOpen(id) {
+    setOpenId((cur) => (cur === id ? null : id));
+    setConfirmDeleteId(null);
+  }
 
   async function load() {
     const { data, error } = await supabase
@@ -176,23 +182,31 @@ export default function AdminEvents() {
       {events.map((ev) => {
         const { current, next } = pickVersions(ev.event_versions, today);
         const runsToday = ev.is_active && occursOn(current, today) && current.effective_from <= today;
+        const open = openId === ev.id;
+        const btn = 'flex h-10 w-full items-center justify-center rounded-xl px-3 text-sm font-bold transition disabled:opacity-50';
 
         return (
           <section
             key={ev.id}
-            className={`space-y-3 rounded-2xl border-r-4 bg-white p-5 shadow ${
+            className={`min-w-0 overflow-hidden rounded-2xl border-r-4 bg-white shadow ${
               ev.is_active ? 'border-emerald-500' : 'border-slate-300'
             }`}
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
-                <h3 className="flex flex-wrap items-center gap-2 font-extrabold text-slate-800">
+            {/* رأس الفعالية: بيفتح ويقفل */}
+            <button
+              type="button"
+              onClick={() => toggleOpen(ev.id)}
+              aria-expanded={open}
+              className="flex w-full min-w-0 items-start justify-between gap-3 p-4 text-start"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <h3 className="flex flex-wrap items-center gap-2 break-words font-extrabold text-slate-800">
                   {ev.name}
                   {runsToday && (
                     <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">النهارده</span>
                   )}
                 </h3>
-                <p className="text-sm text-slate-600">
+                <p className="break-words text-sm text-slate-600">
                   <span className="font-semibold">{describeSchedule(current)}</span>
                   {' · '}
                   <span className="font-mono">
@@ -201,93 +215,105 @@ export default function AdminEvents() {
                       ? ` → ${current.end_time.slice(0, 5)}${current.end_offset > 0 ? ` (بعد ${current.end_offset} يوم)` : ''}`
                       : ' (من غير نهاية)'}
                   </span>
-                  {' · '}
-                  <span className={ev.is_active ? 'font-semibold text-emerald-600' : 'text-slate-400'}>
-                    {ev.is_active ? '🟢 نشطة' : '⚪ موقوفة'}
-                  </span>
                 </p>
+                <p className={`text-xs font-semibold ${ev.is_active ? 'text-emerald-600' : 'text-slate-400'}`}>
+                  {ev.is_active ? '🟢 نشطة' : '⚪ موقوفة'}
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className={`mt-1 shrink-0 text-lg text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+              >
+                ⌄
+              </span>
+            </button>
+
+            {open && (
+              <div className="min-w-0 space-y-4 border-t border-slate-100 p-4">
                 {next && (
-                  <p className="text-xs font-semibold text-amber-700">
+                  <p className="break-words text-xs font-semibold text-amber-700">
                     من {fmtDate(next.effective_from)}: {describeSchedule(next)} · {next.start_time.slice(0, 5)}
                     {next.end_time ? ` → ${next.end_time.slice(0, 5)}` : ''}
                   </p>
                 )}
-              </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setServantsOpenId(servantsOpenId === ev.id ? null : ev.id)}
-                  aria-expanded={servantsOpenId === ev.id}
-                  className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700"
-                >
-                  {servantsOpenId === ev.id ? 'إخفاء الخدام' : 'الخدام'}
-                </button>
-                <button
-                  onClick={() => { setEditingId(editingId === ev.id ? null : ev.id); setShowForm(false); }}
-                  className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700"
-                >
-                  {editingId === ev.id ? 'إغلاق' : 'تعديل'}
-                </button>
-                <button
-                  onClick={() => toggleActive(ev)}
-                  disabled={busy}
-                  className={`rounded-xl px-3 py-1.5 text-sm font-bold disabled:opacity-50 ${
-                    ev.is_active ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'
-                  }`}
-                >
-                  {ev.is_active ? 'إيقاف' : 'تفعيل'}
-                </button>
-                {confirmDeleteId === ev.id ? (
-                  <>
-                    <button onClick={() => deleteEvent(ev)} disabled={busy} className="rounded-xl bg-red-600 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">
-                      تأكيد الحذف
-                    </button>
-                    <button onClick={() => setConfirmDeleteId(null)} className="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-600">
-                      إلغاء
-                    </button>
-                  </>
-                ) : (
-                  <button onClick={() => setConfirmDeleteId(ev.id)} className="rounded-xl bg-red-50 px-3 py-1.5 text-sm font-bold text-red-600">
-                    حذف
+                {current?.tiers?.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {[...current.tiers].sort((a, b) => a.position - b.position).map((t) => (
+                      <div key={t.position} className="rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                        <span className="font-bold text-brand-700">{t.points} نقطة</span>
+                        <span className="mx-1 text-slate-400">·</span>
+                        <span className="text-slate-600">
+                          {t.up_to_minutes != null ? `حتى ${t.up_to_minutes} دقيقة` : 'لحد نهاية الفعالية'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* الأزرار: شبكة مرتبة بمسافات ثابتة، ومفيش حاجة بتطلع بره الكارت */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <button
+                    type="button"
+                    onClick={() => setServantsOpenId(servantsOpenId === ev.id ? null : ev.id)}
+                    aria-expanded={servantsOpenId === ev.id}
+                    className={`${btn} bg-brand-50 text-brand-700`}
+                  >
+                    {servantsOpenId === ev.id ? 'إخفاء الخدام' : 'الخدام'}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditingId(editingId === ev.id ? null : ev.id); setShowForm(false); }}
+                    className={`${btn} bg-brand-50 text-brand-700`}
+                  >
+                    {editingId === ev.id ? 'إغلاق' : 'تعديل'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleActive(ev)}
+                    disabled={busy}
+                    className={`${btn} ${ev.is_active ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'}`}
+                  >
+                    {ev.is_active ? 'إيقاف' : 'تفعيل'}
+                  </button>
+                  {confirmDeleteId === ev.id ? (
+                    <>
+                      <button type="button" onClick={() => deleteEvent(ev)} disabled={busy} className={`${btn} bg-red-600 text-white`}>
+                        تأكيد الحذف
+                      </button>
+                      <button type="button" onClick={() => setConfirmDeleteId(null)} className={`${btn} bg-slate-100 text-slate-600`}>
+                        إلغاء
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setConfirmDeleteId(ev.id)} className={`${btn} bg-red-50 text-red-600`}>
+                      حذف
+                    </button>
+                  )}
+                </div>
+
+                {servantsOpenId === ev.id && <EventServants eventId={ev.id} eventName={ev.name} />}
+
+                {editingId === ev.id && current && (
+                  <EventForm
+                    title="تعديل الفعالية"
+                    submitLabel="حفظ التعديل"
+                    busy={busy}
+                    editing
+                    onSubmit={(f) => saveEdit(ev, f)}
+                    initial={{
+                      name: ev.name,
+                      kind: current.kind,
+                      weekdays: current.weekdays,
+                      dates: current.dates,
+                      start: current.start_time.slice(0, 5),
+                      end: current.end_time?.slice(0, 5) ?? '',
+                      endOffset: current.end_offset ?? 0,
+                      tiers: current.tiers.length ? current.tiers : DEFAULT_TIERS,
+                    }}
+                  />
                 )}
               </div>
-            </div>
-
-            {current?.tiers?.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {[...current.tiers].sort((a, b) => a.position - b.position).map((t) => (
-                  <div key={t.position} className="rounded-xl bg-slate-50 px-3 py-2 text-sm">
-                    <span className="font-bold text-brand-700">{t.points} نقطة</span>
-                    <span className="mx-1 text-slate-400">·</span>
-                    <span className="text-slate-600">
-                      {t.up_to_minutes != null ? `حتى ${t.up_to_minutes} دقيقة` : 'لحد نهاية الفعالية'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {servantsOpenId === ev.id && <EventServants eventId={ev.id} eventName={ev.name} />}
-
-            {editingId === ev.id && current && (
-              <EventForm
-                title="تعديل الفعالية"
-                submitLabel="حفظ التعديل"
-                busy={busy}
-                editing
-                onSubmit={(f) => saveEdit(ev, f)}
-                initial={{
-                  name: ev.name,
-                  kind: current.kind,
-                  weekdays: current.weekdays,
-                  dates: current.dates,
-                  start: current.start_time.slice(0, 5),
-                  end: current.end_time?.slice(0, 5) ?? '',
-                  endOffset: current.end_offset ?? 0,
-                  tiers: current.tiers.length ? current.tiers : DEFAULT_TIERS,
-                }}
-              />
             )}
           </section>
         );

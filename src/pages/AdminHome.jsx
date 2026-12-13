@@ -1,5 +1,5 @@
 import { useBackStep } from '../lib/useBackStep.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import AdminKids from './AdminKids.jsx';
 import AdminEvents from './AdminEvents.jsx';
@@ -17,6 +17,12 @@ import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
+  const navRef = useRef(null);
+  // لما التاب يتغيّر، نخلي التاب المختار ظاهر كامل في شريط التابات (من غير ما الصفحة تنزل)
+  useEffect(() => {
+    const el = navRef.current?.querySelector('[aria-current="page"]');
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [tab]);
   useBackStep('tab', tab, setTab);
   const [tabOrder, setTabOrder] = useTabOrder('admin', ADMIN_TABS, profile.tab_order?.admin);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
@@ -80,7 +86,7 @@ export default function AdminHome({ profile }) {
           </div>
         )}
 
-        <nav aria-label="أقسام لوحة الأدمن" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <nav ref={navRef} aria-label="أقسام لوحة الأدمن" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {orderTabs(ADMIN_TABS, tabOrder).map((t) => (
           <Tab key={t.key} active={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</Tab>
         ))}
