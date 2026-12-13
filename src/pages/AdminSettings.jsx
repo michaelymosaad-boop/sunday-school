@@ -267,7 +267,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
       <SettingsGroup title="الآيات">
       <div className="space-y-3">
         <p className="text-sm text-slate-500">دي الآيات اللي بتتبدّل في شاشة "الترتيب" عند المخدوم والخادم والأدمن.</p>
-        <ul className="divide-y divide-slate-100">
+        <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto overscroll-contain rounded-xl border border-slate-100 px-3">
           {verses.map((v) => (
             <li key={v.id} className="flex items-center justify-between gap-2 py-2">
               <span className="text-sm text-slate-700">
