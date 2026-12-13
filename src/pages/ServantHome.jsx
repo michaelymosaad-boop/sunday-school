@@ -1,3 +1,4 @@
+import { useBackStep } from '../lib/useBackStep.js';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
@@ -17,6 +18,7 @@ const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
   const [section, setSection] = useState('home');
+  useBackStep('section', section, setSection);
   const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
@@ -540,6 +542,7 @@ export function AttendanceConsole({ profile }) {
   const isAdmin = profile.role === 'admin';
   const today = cairoDate();
   const [tab, setTab] = useState('camera');
+  useBackStep('tab', tab, setTab);
   const [events, setEvents] = useState(null); // null = لسه بيحمّل
   const [selEvent, setSelEvent] = useState('');
   const [loadErr, setLoadErr] = useState('');

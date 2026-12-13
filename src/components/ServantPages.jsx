@@ -1,3 +1,4 @@
+import { useBackStep } from '../lib/useBackStep.js';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import KidFullProfile from './KidFullProfile.jsx';
@@ -254,6 +255,7 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
   const [classList, setClassList] = useState([]);
   const [query, setQuery] = useState('');
   const [openKid, setOpenKid] = useState(null);
+  useBackStep('kid', openKid, setOpenKid);
   const [err, setErr] = useState('');
 
   useEffect(() => {

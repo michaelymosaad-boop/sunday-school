@@ -1,3 +1,4 @@
+import { useBackStep } from '../lib/useBackStep.js';
 import { useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
@@ -116,6 +117,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   const [selected, setSelected] = useState(() => new Set());
   const [moveClassId, setMoveClassId] = useState('');
   const [profileKid, setProfileKid] = useState(null);
+  useBackStep('profileKid', profileKid, setProfileKid);
   const [points, setPoints] = useState({}); // kid_id -> مجموع النقط
   const [showManual, setShowManual] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

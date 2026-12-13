@@ -1,3 +1,4 @@
+import { useBackStep } from '../lib/useBackStep.js';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import AdminKids from './AdminKids.jsx';
@@ -16,6 +17,7 @@ import { useBranding } from '../components/ChurchBranding.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
+  useBackStep('tab', tab, setTab);
   const [tabOrder, setTabOrder] = useTabOrder('admin', ADMIN_TABS, profile.tab_order?.admin);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
