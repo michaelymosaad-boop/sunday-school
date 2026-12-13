@@ -82,7 +82,9 @@ Deno.serve(async (req: Request) => {
       if (res.status === 401 || res.status === 403) {
         return json({ error: 'مفتاح الـ AI مش شغال. كلّم الأدمن الرئيسي.' }, 500);
       }
-      return json({ error: 'حصلت مشكلة مع خدمة الـ AI. جرّب تاني.' }, 502);
+      // خطأ مش معروف: الـ AI يشرحه بكلام بسيط، ولو هو كمان واقع نرجع للرسالة الثابتة
+      const msg = await friendlyError(apiKey, model, `status ${res.status}: ${detail}`);
+      return json({ error: msg }, 502);
     }
 
     const data = await res.json();
@@ -112,3 +114,39 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'حصلت مشكلة غير متوقعة. جرّب تاني.' }, 500);
   }
 });
+
+const FALLBACK_ERROR = 'حصلت مشكلة مع خدمة الـ AI. جرّب تاني بعد شوية.';
+
+// بيطلب من الـ AI يشرح الخطأ بكلام بسيط للأدمن. لو فشل أو اتأخر (8 ثواني) بيرجع الرسالة الثابتة
+async function friendlyError(apiKey: string, model: string, tech: string): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{ text:
+              'اكتب جملة أو جملتين بالعربي البسيط لأدمن بيستخدم تطبيق مدارس الأحد، ' +
+              'توضح إن البحث عن الآية فشل، وتقترح خطوة واحدة يعملها. ' +
+              'ما تذكرش أي تفاصيل تقنية ولا أكواد. ' +
+              `التفاصيل (للفهم بس): ${tech}` }],
+          }],
+          generationConfig: { maxOutputTokens: 120 },
+        }),
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!res.ok) return FALLBACK_ERROR;
+    const data = await res.json();
+    const text = (data?.candidates?.[0]?.content?.parts ?? [])
+      .map((p: { text?: string }) => p.text ?? '')
+      .join('')
+      .trim();
+    return text && text.length < 300 ? text : FALLBACK_ERROR;
+  } catch {
+    return FALLBACK_ERROR;
+  }
+}

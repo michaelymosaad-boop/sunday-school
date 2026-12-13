@@ -37,6 +37,8 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
   const [savingVerse, setSavingVerse] = useState(false);
   const [verseDesc, setVerseDesc] = useState('');
   const [findingVerse, setFindingVerse] = useState(false);
+  // أخطاء إضافة الآية بتظهر جنب قسم الآيات مش فوق الصفحة. hint = توضيح مطلوب من الأدمن (مش خطأ)
+  const [verseErr, setVerseErr] = useState(null);
 
   async function load() {
     const [{ data: cs }, { data: vs }] = await Promise.all([
@@ -96,7 +98,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
     e.preventDefault();
     if (!newVerseText.trim()) return;
     setSavingVerse(true);
-    setErr('');
+    setVerseErr(null);
     try {
       const nextOrder = verses.length ? Math.max(...verses.map((v) => v.sort_order ?? 0)) + 1 : 1;
       const { error } = await supabase.from('verses').insert({
@@ -109,7 +111,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
       setNewVerseRef('');
       await load();
     } catch (e) {
-      setErr(e.message);
+      setVerseErr({ text: e.message });
     } finally {
       setSavingVerse(false);
     }
@@ -119,7 +121,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
   async function findVerse() {
     if (!verseDesc.trim()) return;
     setFindingVerse(true);
-    setErr('');
+    setVerseErr(null);
     try {
       const { data, error } = await supabase.functions.invoke('find-verse', { body: { description: verseDesc.trim() } });
       if (error) {
@@ -131,7 +133,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
       setNewVerseText(data.text);
       setNewVerseRef(data.reference);
     } catch (e) {
-      setErr(e.message);
+      setVerseErr({ text: e.message, hint: e.message.startsWith('محتاج') });
     } finally {
       setFindingVerse(false);
     }
@@ -298,6 +300,11 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
               {findingVerse ? '...' : 'AI'}
             </button>
           </div>
+          {verseErr && (
+            <p className={`rounded-xl p-3 text-sm font-semibold ${verseErr.hint ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-600'}`}>
+              {verseErr.text}
+            </p>
+          )}
           <input
             className="w-full rounded-xl border border-slate-300 px-3 py-2"
             placeholder="نص الآية"
