@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase.js';
 import KidFullProfile from './KidFullProfile.jsx';
 import PasskeySettings from './PasskeySettings.jsx';
 import { EventForm, DEFAULT_TIERS } from './EventForm.jsx';
-import SettingsGroup from './SettingsGroup.jsx';
+import SettingsGroup, { SettingsAccordion } from './SettingsGroup.jsx';
 import { TabOrderSettings } from './TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
 
@@ -238,11 +238,13 @@ export function ServantEvents({ eventPerms = { add: false, edit: false, delete: 
 // ——— الإعدادات: ترتيب التابات (على الجهاز ده) ———
 export function ServantSettings({ order, setOrder }) {
   return (
-    <div className="flex flex-col gap-4">
-      <SettingsGroup title="ترتيب التابات" defaultOpen>
-        <TabOrderSettings tabs={SERVANT_TABS} order={order} setOrder={setOrder} />
-      </SettingsGroup>
-    </div>
+    <SettingsAccordion defaultOpen="ترتيب التابات">
+      <div className="flex flex-col gap-4">
+        <SettingsGroup title="ترتيب التابات">
+          <TabOrderSettings tabs={SERVANT_TABS} order={order} setOrder={setOrder} />
+        </SettingsGroup>
+      </div>
+    </SettingsAccordion>
   );
 }
 

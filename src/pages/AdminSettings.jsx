@@ -5,7 +5,7 @@ import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
 import PasskeySettings from '../components/PasskeySettings.jsx';
 import ServantPermissions from '../components/ServantPermissions.jsx';
-import SettingsGroup from '../components/SettingsGroup.jsx';
+import SettingsGroup, { SettingsAccordion } from '../components/SettingsGroup.jsx';
 import { TabOrderSettings } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
 import { uploadBrandLogo } from '../lib/branding.js';
@@ -149,6 +149,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
   if (!loaded) return <p className="text-center text-slate-500">جاري التحميل...</p>;
 
   return (
+    <SettingsAccordion>
     <div className="mx-auto max-w-2xl space-y-6">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
@@ -325,6 +326,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
 
       </Group>
     </div>
+    </SettingsAccordion>
   );
 }
 

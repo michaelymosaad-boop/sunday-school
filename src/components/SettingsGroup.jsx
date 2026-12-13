@@ -1,13 +1,31 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 // قسم إعدادات قابل للفتح والقفل. المحتوى بيفضل متركّب (hidden) عشان الفورمات ما تتمسحش لما تقفله.
-export default function SettingsGroup({ title, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
+// لو القسم جوه SettingsAccordion، فتح قسم بيقفل اللي قبله (قسم واحد مفتوح في المرة).
+
+const AccordionContext = createContext(null);
+
+export function SettingsAccordion({ defaultOpen = null, children }) {
+  const [openKey, setOpenKey] = useState(defaultOpen);
+  return <AccordionContext.Provider value={{ openKey, setOpenKey }}>{children}</AccordionContext.Provider>;
+}
+
+export default function SettingsGroup({ title, id, defaultOpen = false, children }) {
+  const key = id ?? title;
+  const accordion = useContext(AccordionContext);
+  const [localOpen, setLocalOpen] = useState(defaultOpen);
+  const open = accordion ? accordion.openKey === key : localOpen;
+
+  function toggle() {
+    if (accordion) accordion.setOpenKey(open ? null : key);
+    else setLocalOpen((v) => !v);
+  }
+
   return (
     <section className="rounded-2xl border border-[#e9cfa3] bg-white">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-start"
       >
