@@ -4,12 +4,12 @@ export const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبر�
 const daysInMonth = (y, m) => new Date(y, m, 0).getDate();
 
 // تاريخ بثلاث اختيارات (يوم / شهر / سنة) بدل خانة التاريخ الإنجليزي. القيمة YYYY-MM-DD أو ''
-export function DateSelect({ value, onChange, id }) {
+export function DateSelect({ value, onChange, id, fromYear, toYear }) {
   const current = value ? value.split('-').map(Number) : [];
   const [parts, setParts] = useState({ y: current[0] ?? '', m: current[1] ?? '', d: current[2] ?? '' });
   const thisYear = Number(todayCairoStr().slice(0, 4));
   const years = [];
-  for (let y = thisYear - 1; y <= thisYear + 2; y++) years.push(y);
+  for (let y = fromYear ?? thisYear - 1; y <= (toYear ?? thisYear + 2); y++) years.push(y);
   if (parts.y && !years.includes(parts.y)) years.push(parts.y);
   years.sort((a, b) => a - b);
   const maxDay = parts.y && parts.m ? daysInMonth(parts.y, parts.m) : 31;

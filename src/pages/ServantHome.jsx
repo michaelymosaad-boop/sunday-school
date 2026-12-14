@@ -6,6 +6,7 @@ import RankingPage from '../components/RankingPage.jsx';
 import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
+import ServantAddServant from '../components/ServantAddServant.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { cacheSet, cacheGet, cachedKidByCode, fetchKidsAndClasses, isTodayOrYesterdayCairo, cairoDay, HOUR } from '../lib/offlineCache.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
@@ -22,6 +23,10 @@ export default function ServantHome({ profile }) {
   const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
+  // تبويب "الخدام" بيظهر بس لو الأدمن مدّاه صلاحية "عرض وإضافة الخدام" (مباشرة)
+  const canAddServants = profile.permissions?.servants_add === 'direct';
+  const tabsList = canAddServants ? [...SERVANT_TABS, { key: 'servants', label: 'الخدام' }] : SERVANT_TABS;
+  const tabOrderFull = canAddServants && !tabOrder.includes('servants') ? [...tabOrder, 'servants'] : tabOrder;
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
   // صلاحية الفعاليات: الإجراءات المسموحة (إضافة / تعديل / حذف)
@@ -49,7 +54,7 @@ export default function ServantHome({ profile }) {
       } />
 
       <nav aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
-        {orderTabs(SERVANT_TABS, tabOrder).map((t) => (
+        {orderTabs(tabsList, tabOrderFull).map((t) => (
           <Tab key={t.key} active={section === t.key} onClick={() => setSection(t.key)}>{t.label}</Tab>
         ))}
       </nav>
@@ -69,6 +74,7 @@ export default function ServantHome({ profile }) {
         {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
         {section === 'settings' && <ServantSettings order={tabOrder} setOrder={setTabOrder} />}
         {section === 'suggest' && <ServantSuggest />}
+        {section === 'servants' && canAddServants && <ServantAddServant />}
       </main>
       <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
       </div>

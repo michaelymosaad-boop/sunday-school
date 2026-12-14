@@ -190,19 +190,25 @@ Deno.serve(async (req: Request) => {
     // تحقق من إن المستخدم أدمن
     const { data: profile, error: profErr } = await supabaseUser
       .from('profiles')
-      .select('role')
+      .select('role, permissions')
       .eq('id', user.id)
       .single();
 
-    if (profErr || profile?.role !== 'admin') {
-      return new Response(JSON.stringify({ error: 'Forbidden — admins only' }), {
+    // ——— اقرأ البيانات ———
+    const body = await req.json();
+
+    // الأدمن بيعمل كل حاجة. الخادم بصلاحية "عرض وإضافة الخدام" (مباشرة) بيقدر يضيف خادم جديد بس
+    const isAdmin = profile?.role === 'admin';
+    const canAddServant =
+      profile?.role === 'servant' &&
+      profile?.permissions?.servants_add === 'direct' &&
+      !body.action; // الإنشاء بس، مش تعديل ولا مسح ولا إعادة إرسال
+    if (profErr || !(isAdmin || canAddServant)) {
+      return new Response(JSON.stringify({ error: 'Forbidden — ليس لديك صلاحية' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-
-    // ——— اقرأ البيانات ———
-    const body = await req.json();
 
     // حذف خادم: بيمسح حساب الدخول نفسه (profile + staff_events بيتمسحوا cascade)
     if (body.action === 'delete') {
