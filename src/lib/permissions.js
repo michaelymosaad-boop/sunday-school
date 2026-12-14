@@ -6,10 +6,18 @@ export const PERM_LABEL = {
   reports: 'سحب بيانات المخدومين',
   edit_data: 'تعديل بيانات المخدومين والأرقام',
   past_scan: 'تسجيل حضور بعد انتهاء الفعالية',
+  // صلاحيات أجزاء من شغل الأدمن (لسه متفعلتش: هتتفعل مع الشاشات وقاعدة البيانات)
+  kids_manage: 'إدارة المخدومين والفصول',
+  servants_add: 'عرض وإضافة الخدام',
+  messages: 'إرسال الرسائل',
+  settings_page: 'إعدادات الأدمن (البصمة، الآيات، ترتيب التابات، إعدادات المخدومين)',
 };
 
 // `live` = متفعلة على السيرفر دلوقتي
-export const PERM_LIVE = { add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true, past_scan: true };
+export const PERM_LIVE = {
+  add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true, past_scan: true,
+  kids_manage: false, servants_add: false, messages: false, settings_page: false,
+};
 
 // إجراءات الفعاليات اللي الصلاحية بتغطيها (تعديل الفعاليات = واحدة أو أكتر منهم)
 export const EVENT_ACTIONS = [
