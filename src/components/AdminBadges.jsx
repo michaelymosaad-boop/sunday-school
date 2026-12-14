@@ -21,6 +21,7 @@ export default function AdminBadges() {
   const [awardDefId, setAwardDefId] = useState('');
   const [awardPicked, setAwardPicked] = useState(new Set());
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -242,6 +243,13 @@ export default function AdminBadges() {
       {/* كل الشارات الممنوحة */}
       <div className="space-y-2">
         <h3 className="font-bold text-slate-700">كل الشارات الممنوحة</h3>
+        <input
+          type="search"
+          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+          placeholder="ابحث باسم المخدوم"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         {awards === null ? (
           <p className="text-center text-slate-400">جاري التحميل…</p>
         ) : shownAwards.length === 0 ? (
