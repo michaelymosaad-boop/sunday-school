@@ -156,7 +156,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
 
   return (
     <SettingsAccordion defaultOpen={focus === 'classes' ? 'المخدومين والنقط' : null}>
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-2">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
       <Group title="ترتيب التابات">

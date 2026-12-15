@@ -34,7 +34,7 @@ export default function SettingsGroup({ title, id, defaultOpen = false, children
         onClick={toggle}
         aria-expanded={open}
         className={`flex w-full items-center justify-between gap-3 text-start ${
-          sub ? 'rounded-xl px-3 py-2' : 'rounded-2xl px-4 py-3'
+          sub ? 'rounded-xl px-3 py-2' : 'rounded-2xl px-4 py-2.5'
         }`}
       >
         <span className={sub ? 'text-sm font-bold text-[#684a2c]' : 'text-base font-black text-[#1d2f52]'}>{title}</span>
