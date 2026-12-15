@@ -7,6 +7,7 @@ import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSug
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
 import ServantAddServant from '../components/ServantAddServant.jsx';
+import MessagesCenter from '../components/MessagesCenter.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { cacheSet, cacheGet, cachedKidByCode, fetchKidsAndClasses, isTodayOrYesterdayCairo, cairoDay, HOUR } from '../lib/offlineCache.js';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
@@ -25,6 +26,7 @@ export default function ServantHome({ profile }) {
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
   // تبويب "الخدام" بيظهر بس لو الأدمن مدّاه صلاحية "عرض وإضافة الخدام" (مباشرة)
   const canAddServants = profile.permissions?.servants_add === 'direct';
+  const canSendMessages = ['direct', 'approve'].includes(profile.permissions?.messages);
   const tabsList = canAddServants ? [...SERVANT_TABS, { key: 'servants', label: 'الخدام' }] : SERVANT_TABS;
   const tabOrderFull = canAddServants && !tabOrder.includes('servants') ? [...tabOrder, 'servants'] : tabOrder;
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
@@ -71,7 +73,7 @@ export default function ServantHome({ profile }) {
         )}
         {section === 'attendance' && <AttendanceConsole profile={profile} />}
         {section === 'badges' && <ComingSoon title="الشارات" />}
-        {section === 'messages' && <ComingSoon title="رسائل واتساب" />}
+        {section === 'messages' && (canSendMessages ? <MessagesCenter /> : <p className="rounded-2xl bg-white p-4 text-sm text-slate-500 shadow">صلاحية الرسائل مش متفعلة ليك. اطلبها من الأدمن.</p>)}
         {section === 'settings' && <ServantSettings order={tabOrder} setOrder={setTabOrder} />}
         {section === 'suggest' && <ServantSuggest />}
         {section === 'servants' && canAddServants && <ServantAddServant />}

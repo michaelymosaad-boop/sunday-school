@@ -14,7 +14,7 @@ export const PERM_LABEL = {
 // `live` = متفعلة على السيرفر دلوقتي
 export const PERM_LIVE = {
   adjust: true, edit_event: true, reports: true, past_scan: true,
-  kids_manage: true, servants_add: true, messages: false, settings_page: false,
+  kids_manage: true, servants_add: true, messages: true, settings_page: false,
 };
 
 // إجراءات الفعاليات اللي الصلاحية بتغطيها (تعديل الفعاليات = واحدة أو أكتر منهم)
