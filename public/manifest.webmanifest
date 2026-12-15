@@ -1,7 +1,7 @@
 {
   "name": "Sunday School Champions",
   "short_name": "Sunday School",
-  "description": "تطبيق خدمة مدارس الأحد: تسجيل الحضور والنقط والمخدومين",
+  "description": "تطبيق خدمة مدارس الأحد: تسجيل حضور المخدومين والنقط ",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
