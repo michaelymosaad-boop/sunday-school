@@ -1,13 +1,11 @@
 // صلاحيات الخدام الإضافية (مشتركة بين شاشة الخدام وشاشة الصلاحيات في الإعدادات)
 export const PERM_LABEL = {
-  add_kid: 'إضافة مخدومين',
   adjust: 'تعديل النقط',
   edit_event: 'تعديل الفعاليات',
   reports: 'سحب بيانات المخدومين',
-  edit_data: 'تعديل بيانات المخدومين والأرقام',
   past_scan: 'تسجيل حضور بعد انتهاء الفعالية',
   // صلاحيات أجزاء من شغل الأدمن (لسه متفعلتش: هتتفعل مع الشاشات وقاعدة البيانات)
-  kids_manage: 'إدارة المخدومين والفصول',
+  kids_manage: 'إدارة المخدومين والفصول (إضافة وتعديل وصور وفصول)',
   servants_add: 'عرض وإضافة الخدام',
   messages: 'إرسال الرسائل',
   settings_page: 'إعدادات الأدمن (البصمة، الآيات، ترتيب التابات، إعدادات المخدومين)',
@@ -15,8 +13,8 @@ export const PERM_LABEL = {
 
 // `live` = متفعلة على السيرفر دلوقتي
 export const PERM_LIVE = {
-  add_kid: true, adjust: false, edit_event: false, reports: true, edit_data: true, past_scan: true,
-  kids_manage: false, servants_add: true, messages: false, settings_page: false,
+  adjust: false, edit_event: false, reports: true, past_scan: true,
+  kids_manage: true, servants_add: true, messages: false, settings_page: false,
 };
 
 // إجراءات الفعاليات اللي الصلاحية بتغطيها (تعديل الفعاليات = واحدة أو أكتر منهم)

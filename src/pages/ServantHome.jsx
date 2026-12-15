@@ -22,13 +22,13 @@ export default function ServantHome({ profile }) {
   useBackStep('section', section, setSection);
   const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
-  const canAddKids = ['direct', 'approve'].includes(profile.permissions?.add_kid);
+  const canAddKids = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
   // تبويب "الخدام" بيظهر بس لو الأدمن مدّاه صلاحية "عرض وإضافة الخدام" (مباشرة)
   const canAddServants = profile.permissions?.servants_add === 'direct';
   const tabsList = canAddServants ? [...SERVANT_TABS, { key: 'servants', label: 'الخدام' }] : SERVANT_TABS;
   const tabOrderFull = canAddServants && !tabOrder.includes('servants') ? [...tabOrder, 'servants'] : tabOrder;
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
-  const canEdit = ['direct', 'approve'].includes(profile.permissions?.edit_data);
+  const canEdit = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
   // صلاحية الفعاليات: الإجراءات المسموحة (إضافة / تعديل / حذف)
   const evManage = ['direct', 'approve'].includes(profile.permissions?.edit_event ?? 'none');
   const evActions = profile.permissions?.event_actions ?? ['add', 'edit', 'delete'];
@@ -82,7 +82,7 @@ export default function ServantHome({ profile }) {
   );
 }
 
-// ——— تعديل بيانات المخدومين (واحد واحد أو Excel) — بصلاحية edit_data ———
+// ——— تعديل بيانات المخدومين (واحد واحد أو Excel) — بصلاحية kids_manage ———
 const EDIT_COL = {
   code: 'الكود',
   name: 'الاسم الثلاثي',
@@ -107,7 +107,7 @@ function ServantEditKids({ profile }) {
   const [err, setErr] = useState('');
   const [report, setReport] = useState(null); // { updated, pending, not_found: [] }
 
-  const isApprove = profile.permissions?.edit_data === 'approve';
+  const isApprove = profile.permissions?.kids_manage === 'approve';
 
   useEffect(() => {
     if (!navigator.onLine) { setErr('أنت offline — هنعدّل لما يرجع الاتصال'); return; }
@@ -370,7 +370,7 @@ function ServantKidsExport() {
   );
 }
 
-// ——— إضافة مخدومين للخادم (يدوي أو Excel) — بتتقفل بصلاحية add_kid ———
+// ——— إضافة مخدومين للخادم (يدوي أو Excel) — بتتقفل بصلاحية kids_manage ———
 // الصلاحية والقواعد بتتفرض على السيرفر في RPC staff_add_kid، والواجهة بس بتعرض النتيجة
 const KID_COL = { name: 'الاسم الثلاثي', family: 'اسم الأسرة', cls: 'الفصل' };
 
@@ -389,7 +389,7 @@ function ServantAddKids({ profile }) {
   const [err, setErr] = useState('');
   const [report, setReport] = useState(null); // { added, pending, failed: [] }
 
-  const isApprove = profile.permissions?.add_kid === 'approve';
+  const isApprove = profile.permissions?.kids_manage === 'approve';
 
   useEffect(() => {
     if (!navigator.onLine) { setErr('أنت offline — هنضيف لما يرجع الاتصال'); return; }
