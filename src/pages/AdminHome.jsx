@@ -52,8 +52,8 @@ export default function AdminHome({ profile }) {
   }, [tab, isOnline]);
 
   return (
-    <div className="admin-church-shell min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="admin-church-shell flex min-h-[100dvh] flex-col px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5">
         <header className="no-print flex flex-col items-center gap-4 text-center">
           <div className="flex w-full items-center justify-between gap-3">
             <BrandLogo src={branding?.logo_url} alt={branding?.church_name || 'شعار الكنيسة'} />
@@ -144,7 +144,7 @@ export default function AdminHome({ profile }) {
           {tab === 'suggestions' && <AdminSuggestions />}
           {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} profile={profile} />}
         </main>
-<footer className="no-print mt-8 border-t border-[#f7dda6]/15 py-5 text-center text-[#f7dda6]">
+<footer className="no-print mt-auto border-t border-[#f7dda6]/15 py-5 text-center text-[#f7dda6]">
   <div className="mx-auto max-w-4xl space-y-1.5 px-4">
     <p className="text-sm font-medium tracking-wide">
       أسرة التربية الكنسية - خدمة ابتدائى بنين
