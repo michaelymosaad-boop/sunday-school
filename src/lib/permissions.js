@@ -13,7 +13,7 @@ export const PERM_LABEL = {
 
 // `live` = متفعلة على السيرفر دلوقتي
 export const PERM_LIVE = {
-  adjust: false, edit_event: true, reports: true, past_scan: true,
+  adjust: true, edit_event: true, reports: true, past_scan: true,
   kids_manage: true, servants_add: true, messages: false, settings_page: false,
 };
 
