@@ -703,9 +703,8 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
           )}
 
           <section className={CARD_BEIGE}>
-            <div className="flex items-stretch gap-2">
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <div className="relative min-w-0">
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
                 <input
                   className={`${INPUT_BEIGE} h-8 py-0 text-xs leading-normal pe-8`}
                   placeholder="ابحث بالاسم"
@@ -724,7 +723,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                   </button>
                 )}
               </div>
-                <div className="relative min-w-0">
+              <div className="relative w-28 shrink-0">
                 <select
                   className={`${INPUT_BEIGE} h-8 appearance-none py-0 ps-6 pe-6 text-xs leading-none`}
                   value={filterClass}
@@ -738,8 +737,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 </select>
                 <span className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[10px] text-[#806039]">▼</span>
               </div>
-              </div>
-              <div ref={menuRef} className="relative flex shrink-0 self-start">
+              <div ref={menuRef} className="relative flex shrink-0">
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
