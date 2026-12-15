@@ -65,7 +65,7 @@ export default function RankingPage({ onOpenKid }) {
                 setClassFilter(e.target.value);
               }
             }}
-            className="absolute end-3 top-3 z-10 w-36 rounded-lg border border-[#e9cfa3] bg-white px-2 py-1.5 text-xs font-bold text-[#1d2f52] shadow-sm"
+            className="absolute end-3 top-3 z-10 w-auto min-w-[7.5rem] max-w-[55%] rounded-lg border border-[#e9cfa3] bg-white px-2 py-1.5 text-xs font-bold text-[#1d2f52] shadow-sm"
           >
             <option value="all">الخدمة كلها</option>
             {classNames.map((c) => (

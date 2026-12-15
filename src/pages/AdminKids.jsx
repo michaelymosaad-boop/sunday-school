@@ -703,8 +703,9 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
           )}
 
           <section className={CARD_BEIGE}>
-            <div className="flex items-center gap-2">
-              <div className="relative w-28 shrink-0 sm:w-36">
+            <div className="flex items-stretch gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <div className="relative min-w-0">
                 <input
                   className={`${INPUT_BEIGE} h-11 py-0 leading-normal pe-10`}
                   placeholder="ابحث بالاسم"
@@ -723,7 +724,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                   </button>
                 )}
               </div>
-                <div className="relative min-w-0 flex-1">
+                <div className="relative min-w-0">
                 <select
                   className={`${INPUT_BEIGE} h-11 appearance-none py-1 ps-7 text-sm leading-relaxed`}
                   value={filterClass}
@@ -737,13 +738,14 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 </select>
                 <span className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[10px] text-[#806039]">▼</span>
               </div>
-              <div ref={menuRef} className="relative shrink-0">
+              </div>
+              <div ref={menuRef} className="relative flex shrink-0 self-stretch">
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-expanded={menuOpen}
                   aria-label="إضافة وتصدير"
-                  className="grid h-11 w-11 place-items-center rounded-lg bg-[#684a2c] text-xl font-bold leading-none text-white"
+                  className="grid h-full w-11 place-items-center rounded-lg bg-[#684a2c] text-xl font-bold leading-none text-white"
                 >
                   +
                 </button>
