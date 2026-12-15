@@ -726,7 +726,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
               </div>
                 <div className="relative min-w-0">
                 <select
-                  className={`${INPUT_BEIGE} h-8 appearance-none py-0 ps-6 text-xs leading-normal`}
+                  className={`${INPUT_BEIGE} h-8 appearance-none py-0 ps-6 pe-6 text-xs leading-none`}
                   value={filterClass}
                   onChange={(e) => changeFilter(e.target.value)}
                   aria-label="فلتر الفصل"
@@ -739,13 +739,13 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                 <span className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[10px] text-[#806039]">▼</span>
               </div>
               </div>
-              <div ref={menuRef} className="relative flex shrink-0 self-stretch">
+              <div ref={menuRef} className="relative flex shrink-0 self-start">
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-expanded={menuOpen}
                   aria-label="إضافة وتصدير"
-                  className="grid h-full w-8 place-items-center rounded-lg bg-[#684a2c] text-base font-bold leading-none text-white"
+                  className="grid h-8 w-8 place-items-center rounded-lg bg-[#684a2c] text-base font-bold leading-none text-white"
                 >
                   +
                 </button>
