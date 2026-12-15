@@ -144,7 +144,7 @@ export default function AdminHome({ profile }) {
           {tab === 'suggestions' && <AdminSuggestions />}
           {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} />}
         </main>
-        <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
+        <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - خدمة ابتدائى بنين - جميع الحقوق محفوظة 2026 </footer>
       </div>
     </div>
   );
