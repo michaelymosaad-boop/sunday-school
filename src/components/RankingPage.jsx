@@ -52,27 +52,27 @@ export default function RankingPage({ onOpenKid }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex min-w-0 flex-col gap-4">
-        {/* اختيار واحد: الخدمة كلها أو فصل معين */}
-        <select
-          aria-label="نطاق الترتيب"
-          value={scope === 'all' ? 'all' : activeClass ?? ''}
-          onChange={(e) => {
-            if (e.target.value === 'all') setScope('all');
-            else {
-              setScope('class');
-              setClassFilter(e.target.value);
-            }
-          }}
-          className="w-full rounded-xl border border-[#e9cfa3] bg-white px-4 py-2.5 text-sm font-bold text-[#1d2f52] sm:w-60"
-        >
-          <option value="all">الخدمة كلها</option>
-          {classNames.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
 
         <div className="relative flex items-end justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-brand-50 to-white p-4 pt-8 shadow">
           <FloatingStars />
+          <select
+            aria-label="نطاق الترتيب"
+            value={scope === 'all' ? 'all' : activeClass ?? ''}
+            onChange={(e) => {
+              if (e.target.value === 'all') setScope('all');
+              else {
+                setScope('class');
+                setClassFilter(e.target.value);
+              }
+            }}
+            className="absolute start-3 top-3 z-10 w-36 rounded-lg border border-[#e9cfa3] bg-white px-2 py-1.5 text-xs font-bold text-[#1d2f52] shadow-sm"
+          >
+            <option value="all">الخدمة كلها</option>
+            {classNames.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+
           {[1, 0, 2].map((slotIdx, i) => {
             const r = top[slotIdx];
             const place = i === 1 ? 1 : i === 0 ? 2 : 3;
