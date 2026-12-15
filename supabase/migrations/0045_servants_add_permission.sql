@@ -5,6 +5,7 @@
 -- شغّل الملف ده في Supabase SQL Editor.
 -- ============================================================
 
+drop policy if exists profiles_servants_add_read on public.profiles;
 create policy profiles_servants_add_read on public.profiles
   for select to authenticated
   using (role = 'servant' and (select public.my_permission('servants_add')) = 'direct');

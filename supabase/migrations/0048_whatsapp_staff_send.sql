@@ -11,6 +11,7 @@ alter table public.whatsapp_message_outbox add column if not exists sent_app tex
   check (sent_app in ('normal', 'business'));
 
 -- الخدام بصلاحية الرسائل يشوفوا الرسايل
+drop policy if exists whatsapp_message_outbox_staff_read on public.whatsapp_message_outbox;
 create policy whatsapp_message_outbox_staff_read
   on public.whatsapp_message_outbox for select to authenticated
   using (coalesce(public.my_permission('messages'), 'none') in ('direct', 'approve'));
