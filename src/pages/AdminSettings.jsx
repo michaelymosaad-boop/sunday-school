@@ -16,7 +16,7 @@ const SLOTS = [
   { id: 'login', label: 'شاشة الدخول والصفحة الرئيسية للأدمن' },
 ];
 
-export default function AdminSettings({ tabOrder, setTabOrder, profile }) {
+export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = null }) {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState('');
@@ -152,7 +152,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile }) {
   if (!loaded) return <p className="text-center text-slate-500">جاري التحميل...</p>;
 
   return (
-    <SettingsAccordion>
+    <SettingsAccordion defaultOpen={focus === 'classes' ? 'المخدومين والنقط' : null}>
     <div className="mx-auto max-w-2xl space-y-3">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
@@ -169,9 +169,11 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile }) {
       </Group>
 
       <Group title="المخدومين والنقط">
-        <SettingsGroup title="الفصول والأسر وكروت QR والاستيراد">
-          <AdminKids section="setup" />
-        </SettingsGroup>
+        <SettingsAccordion level="sub" defaultOpen={focus === 'classes' ? 'classes' : null}>
+          <SettingsGroup id="classes" title="الفصول والأسر وكروت QR والاستيراد">
+            <AdminKids section="setup" />
+          </SettingsGroup>
+        </SettingsAccordion>
 
       <SettingsGroup title="خصوصية شاشة الترتيب">
       <div className="space-y-4">

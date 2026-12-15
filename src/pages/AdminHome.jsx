@@ -26,6 +26,7 @@ export default function AdminHome({ profile }) {
   useBackStep('tab', tab, setTab);
   const [tabOrder, setTabOrder] = useTabOrder('admin', ADMIN_TABS, profile.tab_order?.admin);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
+  const [settingsFocus, setSettingsFocus] = useState(null); // قسم بيتفتح جوه الإعدادات (مثلاً الفصول)
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
   const [countErr, setCountErr] = useState('');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -88,7 +89,7 @@ export default function AdminHome({ profile }) {
 
         <nav ref={navRef} aria-label="أقسام لوحة الأدمن" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {orderTabs(ADMIN_TABS, tabOrder).map((t) => (
-          <Tab key={t.key} active={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</Tab>
+          <Tab key={t.key} active={tab === t.key} onClick={() => { setSettingsFocus(null); setTab(t.key); }}>{t.label}</Tab>
         ))}
       </nav>
 
@@ -109,7 +110,7 @@ export default function AdminHome({ profile }) {
                 {countErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{countErr}</p>}
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   <Stat label="المخدومين" value={counts.kids} onClick={() => setTab('kids')} />
-                  <Stat label="الفصول" value={counts.classes} onClick={() => setTab('settings')} />
+                  <Stat label="الفصول" value={counts.classes} onClick={() => { setSettingsFocus('classes'); setTab('settings'); }} />
                   <Stat label="الفعاليات" value={counts.events} onClick={() => setTab('events')} />
                 </div>
               </section>
@@ -119,7 +120,7 @@ export default function AdminHome({ profile }) {
           {tab === 'kids' && (
             <AdminKids
               section="kids"
-              onGoSetup={() => setTab('settings')}
+              onGoSetup={() => { setSettingsFocus('classes'); setTab('settings'); }}
               initialKidId={openKidId}
               onKidOpened={() => setOpenKidId(null)}
             />
@@ -142,7 +143,7 @@ export default function AdminHome({ profile }) {
           {tab === 'badges' && <AdminBadges />}
           {tab === 'messages' && <AdminMessages />}
           {tab === 'suggestions' && <AdminSuggestions />}
-          {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} profile={profile} />}
+          {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} profile={profile} focus={settingsFocus} />}
         </main>
 <footer className="no-print mt-auto border-t border-[#f7dda6]/15 py-3 text-center text-[#f7dda6]">
   <div className="mx-auto max-w-4xl space-y-1.5 px-4">
