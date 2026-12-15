@@ -706,7 +706,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  className={`${INPUT_BEIGE} h-9 px-2 py-[6px] text-[9px] leading-4 pe-6`}
+                  className={`${INPUT_BEIGE} h-9 px-2 py-[6px] text-[9px] leading-4 pe-8`}
                   placeholder="ابحث بالاسم"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -717,7 +717,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                     type="button"
                     onClick={() => setSearch('')}
                     aria-label="مسح البحث"
-                    className="absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[#806039] hover:bg-slate-100"
+                    className="absolute end-1 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full text-[10px] text-[#806039] hover:bg-slate-100"
                   >
                     ✕
                   </button>
