@@ -43,8 +43,8 @@ export default function ServantHome({ profile }) {
   ].filter(Boolean);
 
   return (
-    <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="admin-church-shell church-role-theme flex min-h-[100dvh] flex-col px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5">
       <RoleHeader title={`أهلاً ${profile.display_name}`} action={
         <button
           type="button"
@@ -78,7 +78,7 @@ export default function ServantHome({ profile }) {
         {section === 'suggest' && <ServantSuggest />}
         {section === 'servants' && canAddServants && <ServantAddServant />}
       </main>
-      <footer className="no-print text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
+      <footer className="no-print mt-auto text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
       </div>
     </div>
   );
