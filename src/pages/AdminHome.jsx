@@ -153,7 +153,9 @@ export default function AdminHome({ profile }) {
       &copy; 2026 جميع الحقوق محفوظة
     </p>
   </div>
-</footer>    </div>
+</footer>
+      </div>
+    </div>
   );
 }
 
