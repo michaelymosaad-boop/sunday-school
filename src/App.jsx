@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { isAdminLike } from './lib/permissions.js';
 import { supabase, loadProfile } from './lib/supabase.js';
 import { loadAndApplyTheme } from './lib/theme.js';
 import ChangePassword from './pages/ChangePassword.jsx';
@@ -94,7 +95,7 @@ export default function App() {
     return <ChangePassword profile={profile} onDone={refresh} />;
   }
 
-  if (profile.role === 'admin') {
+  if (isAdminLike(profile)) {
     return (
       <Suspense fallback={<PageLoading />}>
         <AdminHome profile={profile} />

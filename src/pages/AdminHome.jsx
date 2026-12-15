@@ -142,7 +142,7 @@ export default function AdminHome({ profile }) {
           {tab === 'badges' && <AdminBadges />}
           {tab === 'messages' && <AdminMessages />}
           {tab === 'suggestions' && <AdminSuggestions />}
-          {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} />}
+          {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} profile={profile} />}
         </main>
 <footer className="no-print mt-8 border-t border-[#f7dda6]/15 py-5 text-center text-[#f7dda6]">
   <div className="mx-auto max-w-4xl space-y-1.5 px-4">

@@ -5,7 +5,67 @@ import CheckList from './CheckList.jsx';
 import SettingsGroup, { SettingsAccordion } from './SettingsGroup.jsx';
 
 // شاشة الصلاحيات في الإعدادات: كل صلاحية تتطبق على كل الخدام، أو على خدام معينين بس
-export default function ServantPermissions() {
+// صلاحية الأدمن: الأدمن الأساسي بس اللي يدّيها أو يشيلها. الخادم بيها بيتعامل كأدمن داخل البرنامج
+function AdminRoleCard({ servants, onReload }) {
+  const [picked, setPicked] = useState(() => new Set(servants.filter((s) => s.permissions?.admin === 'direct').map((s) => s.id)));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+
+  async function save() {
+    const changed = servants.filter((s) => (s.permissions?.admin === 'direct') !== picked.has(s.id));
+    if (changed.length === 0) return setNote({ ok: true, text: 'مفيش تغيير عن اللي متحفظ' });
+    setBusy(true);
+    setNote(null);
+    try {
+      const results = await Promise.all(
+        changed.map((s) => {
+          const next = { ...(s.permissions ?? {}) };
+          if (picked.has(s.id)) next.admin = 'direct';
+          else delete next.admin;
+          return supabase.from('profiles').update({ permissions: next }).eq('id', s.id);
+        })
+      );
+      const failed = results.find((r) => r.error);
+      if (failed) throw failed.error;
+      setNote({ ok: true, text: `اتحفظ ✓ (${changed.length} تغيير)` });
+      onReload();
+    } catch (e) {
+      setNote({ ok: false, text: `ما قدرناش نحفظ: ${e.message}` });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SettingsGroup
+      id="admin_role"
+      title={
+        <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <span>صلاحية الأدمن</span>
+          <span className="text-xs font-normal text-slate-400">{picked.size} خادم أدمن</span>
+        </span>
+      }
+    >
+      <p className="text-xs text-slate-500">
+        الخادم بصلاحية أدمن بيتعامل كأدمن داخل البرنامج، وبيغطّي كل الصلاحيات التانية. ده بيديره الأدمن الأساسي بس.
+      </p>
+      <CheckList
+        items={servants.map((s) => ({ id: s.id, label: s.display_name }))}
+        selected={picked}
+        onChange={setPicked}
+        emptyText="مفيش خدام بالاسم ده"
+      />
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+        {note && <span className={`text-xs font-semibold ${note.ok ? 'text-emerald-700' : 'text-red-600'}`}>{note.text}</span>}
+        <button type="button" onClick={save} disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+          {busy ? 'جاري الحفظ...' : 'حفظ'}
+        </button>
+      </div>
+    </SettingsGroup>
+  );
+}
+
+export default function ServantPermissions({ canSetAdmin = false }) {
   const [servants, setServants] = useState(null);
   const [err, setErr] = useState('');
 
@@ -31,6 +91,7 @@ export default function ServantPermissions() {
     // كل صلاحية قسم قابل للفتح والقفل، وفتح واحدة بيقفل اللي قبلها
     <SettingsAccordion level="sub">
       <div className="flex flex-col gap-2">
+        {canSetAdmin && <AdminRoleCard servants={servants} onReload={load} />}
         {Object.keys(PERM_LABEL).map((key) => (
           <PermissionCard
             key={key}

@@ -44,10 +44,11 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile, error: profErr } = await supabaseUser
       .from('profiles')
-      .select('role')
+      .select('role, permissions')
       .eq('id', user.id)
       .single();
-    if (profErr || profile?.role !== 'admin') return json({ error: 'Forbidden — admins only' }, 403);
+    const isAdminLike = profile?.role === 'admin' || profile?.permissions?.admin === 'direct';
+    if (profErr || !isAdminLike) return json({ error: 'Forbidden — admins only' }, 403);
 
     const body = await req.json();
     const description = String(body?.description ?? '').trim();

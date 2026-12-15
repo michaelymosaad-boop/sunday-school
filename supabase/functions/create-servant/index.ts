@@ -198,7 +198,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
 
     // الأدمن بيعمل كل حاجة. الخادم بصلاحية "عرض وإضافة الخدام" (مباشرة) بيقدر يضيف خادم جديد بس
-    const isAdmin = profile?.role === 'admin';
+    const isPrimary = profile?.role === 'admin';
+    const isAdmin = isPrimary || profile?.permissions?.admin === 'direct'; // خادم بصلاحية أدمن = أدمن داخل البرنامج
     const canAddServant =
       profile?.role === 'servant' &&
       profile?.permissions?.servants_add === 'direct' &&
@@ -208,6 +209,22 @@ Deno.serve(async (req: Request) => {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    // حسابات الأدمن (الأساسي وخدام الأدمن) مينفعش يتعدّلوا أو يتوقّفوا أو يتمسحوا إلا من الأدمن الأساسي
+    if (body.id && !isPrimary) {
+      const guard = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+      );
+      const { data: target } = await guard.from('profiles').select('role, permissions').eq('id', body.id).maybeSingle();
+      if (target && (target.role === 'admin' || target.permissions?.admin === 'direct')) {
+        return new Response(JSON.stringify({ error: 'حساب الأدمن ده بيتعدّل من الأدمن الأساسي بس' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
     }
 
     // حذف خادم: بيمسح حساب الدخول نفسه (profile + staff_events بيتمسحوا cascade)

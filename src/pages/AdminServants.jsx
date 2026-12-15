@@ -579,7 +579,12 @@ export default function AdminServants() {
                 aria-label={`تحديد ${s.display_name}`}
               />
               <div>
-                <h3 className="font-extrabold text-slate-800">{s.display_name}</h3>
+                <h3 className="flex flex-wrap items-center gap-2 font-extrabold text-slate-800">
+                      {s.display_name}
+                      {s.permissions?.admin === 'direct' && (
+                        <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">خادم أدمن</span>
+                      )}
+                    </h3>
                 <p className="text-sm text-slate-500">
                   <span className="font-mono text-slate-700" dir="ltr">{s.email || s.login_name}</span>
                   {s.phone && <>{' · '}<span dir="ltr">{s.phone}</span></>}

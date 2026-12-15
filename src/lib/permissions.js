@@ -31,3 +31,8 @@ export const PERM_VALUES = [
   { value: 'direct', label: 'مباشرة' },
   { value: 'approve', label: 'بموافقة الأدمن' },
 ];
+
+// الأدمن الأساسي (role = admin)
+export const isPrimaryAdmin = (profile) => profile?.role === 'admin';
+// الأدمن الأساسي أو خادم معاه صلاحية "أدمن" (بيتعامل كأدمن داخل البرنامج)
+export const isAdminLike = (profile) => profile?.role === 'admin' || profile?.permissions?.admin === 'direct';

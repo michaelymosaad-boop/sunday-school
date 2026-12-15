@@ -5,6 +5,7 @@ import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
 import PasskeySettings from '../components/PasskeySettings.jsx';
 import ServantPermissions from '../components/ServantPermissions.jsx';
+import { isPrimaryAdmin } from '../lib/permissions.js';
 import SettingsGroup, { SettingsAccordion } from '../components/SettingsGroup.jsx';
 import { TabOrderSettings } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
@@ -15,7 +16,7 @@ const SLOTS = [
   { id: 'login', label: 'شاشة الدخول والصفحة الرئيسية للأدمن' },
 ];
 
-export default function AdminSettings({ tabOrder, setTabOrder }) {
+export default function AdminSettings({ tabOrder, setTabOrder, profile }) {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState('');
@@ -164,7 +165,7 @@ export default function AdminSettings({ tabOrder, setTabOrder }) {
       </Group>
 
       <Group title="صلاحيات الخدام">
-        <ServantPermissions />
+        <ServantPermissions canSetAdmin={isPrimaryAdmin(profile)} />
       </Group>
 
       <Group title="المخدومين والنقط">
