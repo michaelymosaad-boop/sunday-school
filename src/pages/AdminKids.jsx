@@ -706,7 +706,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  className={`${INPUT_BEIGE} h-8 py-0 text-[11px] leading-none pe-6`}
+                  className={`${INPUT_BEIGE} h-8 px-2 py-0 text-[11px] leading-[16px] pe-6`}
                   placeholder="ابحث بالاسم"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -725,7 +725,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
               </div>
               <div className="relative w-28 shrink-0">
                 <select
-                  className={`${INPUT_BEIGE} h-8 appearance-none py-0 ps-5 pe-5 text-[11px] leading-none`}
+                  className={`${INPUT_BEIGE} h-8 appearance-none px-2 py-0 pe-5 ps-5 text-[11px] leading-[16px]`}
                   value={filterClass}
                   onChange={(e) => changeFilter(e.target.value)}
                   aria-label="فلتر الفصل"
