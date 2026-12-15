@@ -704,7 +704,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
 
           <section className={CARD_BEIGE}>
             <div className="flex items-center gap-2">
-              <div className="relative w-40 shrink-0 sm:w-52">
+              <div className="relative w-28 shrink-0 sm:w-36">
                 <input
                   className={`${INPUT_BEIGE} h-11 py-0 leading-normal pe-10`}
                   placeholder="ابحث بالاسم"
@@ -725,7 +725,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
               </div>
                 <div className="relative min-w-0 flex-1">
                 <select
-                  className={`${INPUT_BEIGE} h-11 appearance-none py-1 ps-9 leading-relaxed`}
+                  className={`${INPUT_BEIGE} h-11 appearance-none py-1 ps-7 text-sm leading-relaxed`}
                   value={filterClass}
                   onChange={(e) => changeFilter(e.target.value)}
                   aria-label="فلتر الفصل"
@@ -735,7 +735,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-[#806039]">▼</span>
+                <span className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[10px] text-[#806039]">▼</span>
               </div>
               <div ref={menuRef} className="relative shrink-0">
                 <button
