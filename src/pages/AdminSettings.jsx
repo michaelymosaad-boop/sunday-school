@@ -7,6 +7,7 @@ import PasskeySettings from '../components/PasskeySettings.jsx';
 import ServantPermissions from '../components/ServantPermissions.jsx';
 import { isPrimaryAdmin } from '../lib/permissions.js';
 import SettingsGroup, { SettingsAccordion } from '../components/SettingsGroup.jsx';
+import { ENTRY_TEXT_GROUPS } from '../lib/entryTexts.js';
 import { TabOrderSettings } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
 import { uploadBrandLogo } from '../lib/branding.js';
@@ -32,6 +33,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
   const [showOn, setShowOn] = useState([]);
   const [nameFormat, setNameFormat] = useState('full');   // 'full' | 'short'
   const [showGlobalRank, setShowGlobalRank] = useState(true);
+  const [texts, setTexts] = useState({}); // نصوص شاشة الدخول (فاضي = الافتراضي)
 
   const [verses, setVerses] = useState([]);
   const [newVerseText, setNewVerseText] = useState('');
@@ -57,6 +59,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       setShowOn(Array.isArray(cs.theme?.showOn) ? cs.theme.showOn : []);
       setNameFormat(cs.theme?.nameFormat ?? 'full');
       setShowGlobalRank(cs.theme?.showGlobalRank ?? true);
+      setTexts(cs.theme?.texts && typeof cs.theme.texts === 'object' ? cs.theme.texts : {});
     }
     setVerses(vs ?? []);
     setLoaded(true);
@@ -85,7 +88,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           message: message.trim(),
           logo_url: logoUrl || null,
           service_logo_url: serviceLogoUrl || null,
-          theme: { color, showOn, nameFormat, showGlobalRank },
+          theme: { color, showOn, nameFormat, showGlobalRank, texts },
         })
         .eq('id', 1);
       if (error) throw error;
@@ -264,7 +267,29 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       </SettingsGroup>
 
 
-      </Group>
+            <SettingsGroup title="نصوص شاشة الدخول">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-500">سيب الخانة فاضية عشان النص يرجع للأصلي.</p>
+          {ENTRY_TEXT_GROUPS.map((g) => (
+            <div key={g.title} className="space-y-2">
+              <p className="text-sm font-bold text-[#684a2c]">{g.title}</p>
+              {g.items.map((it) => (
+                <Field key={it.key} label={it.label}>
+                  <input
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                    value={texts[it.key] ?? ''}
+                    placeholder={it.def}
+                    onChange={(e) => setTexts((t) => ({ ...t, [it.key]: e.target.value }))}
+                  />
+                </Field>
+              ))}
+            </div>
+          ))}
+          <SaveRow onSave={() => save('texts')} saving={saving} message={savedWhere === 'texts' ? saved : ''} />
+        </div>
+      </SettingsGroup>
+
+</Group>
 
       <Group title="المحتوى">
       <SettingsGroup title="الآيات">
