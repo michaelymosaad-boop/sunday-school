@@ -111,7 +111,7 @@ export function useEntryTexts() {
     let active = true;
     supabase
       .from('church_settings')
-      .select('message,theme')
+      .select('theme')
       .eq('id', 1)
       .maybeSingle()
       .then(({ data }) => {
@@ -122,6 +122,6 @@ export function useEntryTexts() {
     };
   }, []);
   const texts = mergeEntryTexts(row?.theme?.texts);
-  // _style: أحجام وخطوط النصوص، _welcome: الرسالة الترحيبية (من بيانات الكنيسة)
-  return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles), _welcome: (row?.message ?? '').trim() || 'نورت خدمتك وبيتك' };
+  // _style: أحجام وخطوط كل نص
+  return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
 }

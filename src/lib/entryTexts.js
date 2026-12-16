@@ -1,7 +1,7 @@
 // نصوص شاشة الدخول: الأدمن يعدّلها من الإعدادات (الهوية > نصوص شاشة الدخول).
 // القيم الافتراضية هنا، ولو الأدمن ما عدّلش حاجة بتتعرض الافتراضية.
 // بتتحفظ في church_settings.theme.texts (نفس الـ JSON بتاع الهوية، من غير migration).
-// سطر الرسالة الترحيبية وسطر النقاط والفعاليات بياخدوا حجم وخط سطر 'أدخل كود الدخول' (kid_code_label)
+// كل نص ليه حجم وخط خاصين بيه
 // الحجم والخط لكل نص بيتحفظوا في church_settings.theme.textStyles: { key: { size: px, font: 'system'|'serif' } }
 
 export const ENTRY_TEXT_GROUPS = [
@@ -10,6 +10,7 @@ export const ENTRY_TEXT_GROUPS = [
     items: [
       { key: 'kid_app_title', label: 'اسم التطبيق فوق الكارت', def: 'أبطال مدارس الأحد' },
       { key: 'kid_title', label: 'العنوان الرئيسي', def: 'أهلاً بك يا تشامبيون' },
+      { key: 'welcome_message', label: 'الرسالة الترحيبية (تحت العنوان)', def: 'نورت خدمتك وبيتك' },
       { key: 'kid_points_label', label: 'سطر النقاط', def: 'نقاطي لحضور فعاليات الخدمة:' },
       { key: 'kid_points_list', label: 'الفعاليات تحت سطر النقاط', def: 'قداس ومدارس الاحد والتسبحة' },
       { key: 'kid_code_label', label: 'تعليمات إدخال الكود', def: 'أدخل كود الدخول الخاص بك المسجل على ID' },

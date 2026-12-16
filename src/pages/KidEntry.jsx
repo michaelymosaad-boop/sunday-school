@@ -172,18 +172,25 @@ export default function KidEntry({ onStaff }) {
           {T.kid_title}
         </h2>
 
-        {T._welcome && (
-          <p
-            className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
-            style={{ top: '48.4%', ...styleOf(T._style, 'kid_code_label') }}
-          >
-            {T._welcome}
-          </p>
-        )}
-        <div className="absolute inset-x-[6%] text-center text-[2.7cqw] font-semibold leading-snug text-stone-600" style={{ top: '51.4%', ...styleOf(T._style, 'kid_code_label') }}>
-          <p className="whitespace-nowrap" style={styleOf(T._style, 'kid_points_label')}>{T.kid_points_label}</p>
-          <p className="whitespace-nowrap" style={styleOf(T._style, 'kid_points_list')}>{T.kid_points_list}</p>
-        </div>
+        {/* كل سطر ليه حجم وخط خاصين بيه (من الإعدادات)، ومفيش سطر بيورث من سطر تاني */}
+        <p
+          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
+          style={{ top: '48.4%', ...styleOf(T._style, 'welcome_message') }}
+        >
+          {T.welcome_message}
+        </p>
+        <p
+          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600"
+          style={{ top: '51.4%', ...styleOf(T._style, 'kid_points_label') }}
+        >
+          {T.kid_points_label}
+        </p>
+        <p
+          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600"
+          style={{ top: '53.6%', ...styleOf(T._style, 'kid_points_list') }}
+        >
+          {T.kid_points_list}
+        </p>
 
         <label
           htmlFor="kid-code"
