@@ -10,8 +10,8 @@ export const ENTRY_TEXT_GROUPS = [
     items: [
       { key: 'kid_app_title', label: 'اسم التطبيق فوق الكارت', def: 'أبطال مدارس الأحد' },
       { key: 'kid_title', label: 'العنوان الرئيسي', def: 'أهلاً بك يا تشامبيون' },
-      { key: 'kid_points_label', label: 'سطر النقاط (بياخد حجم وخط سطر الكود)', def: 'نقاطي لحضور فعاليات الخدمة:', noStyle: true },
-      { key: 'kid_points_list', label: 'الفعاليات تحت سطر النقاط (بياخد حجم وخط سطر الكود)', def: 'قداس ومدارس الاحد والتسبحة', noStyle: true },
+      { key: 'kid_points_label', label: 'سطر النقاط', def: 'نقاطي لحضور فعاليات الخدمة:' },
+      { key: 'kid_points_list', label: 'الفعاليات تحت سطر النقاط', def: 'قداس ومدارس الاحد والتسبحة' },
       { key: 'kid_code_label', label: 'تعليمات إدخال الكود', def: 'أدخل كود الدخول الخاص بك المسجل على ID' },
       { key: 'kid_code_placeholder', label: 'كلام جوه خانة الكود', def: 'اكتب الكود' },
       { key: 'kid_qr_button', label: 'زرار الدخول بالـ QR', def: 'دخول بالكود السريع (QR)' },
