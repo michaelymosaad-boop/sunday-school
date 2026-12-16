@@ -123,7 +123,7 @@ export default function KidEntry({ onStaff }) {
       <div
         className="relative overflow-hidden"
         style={{
-          width: 'min(100vw, calc(100dvh * 1080 / 2030))',
+          width: 'min(100vw, calc(100dvh * 698 / 1439))',
           height: 'max(100dvh, 600px)',
           containerType: 'inline-size',
           fontFamily: SANS,
@@ -131,12 +131,10 @@ export default function KidEntry({ onStaff }) {
       >
         <div className="absolute inset-x-0 top-0" style={{ height: '115%' }}>
         {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
-        <img
-          src="/entry/poster.webp"
-          alt=""
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill"
-        />
+        {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
+        <img src="/entry/layer-bg.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-boy.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-icons.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
@@ -164,7 +162,7 @@ export default function KidEntry({ onStaff }) {
 
         <h2
           className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
-          style={{ top: '45%', ...styleOf(T._style, 'kid_title') }}
+          style={{ top: '49%', ...styleOf(T._style, 'kid_title') }}
         >
           {T.kid_title}
         </h2>
@@ -172,19 +170,19 @@ export default function KidEntry({ onStaff }) {
         {/* كل سطر ليه حجم وخط خاصين بيه (من الإعدادات)، ومفيش سطر بيورث من سطر تاني */}
         <p
           className={LINE_CLS}
-          style={{ top: '48.4%', ...styleOf(T._style, 'welcome_message') }}
+          style={{ top: '52.6%', ...styleOf(T._style, 'welcome_message') }}
         >
           {T.welcome_message}
         </p>
         <p
           className={LINE_CLS}
-          style={{ top: '51.4%', ...styleOf(T._style, 'kid_points_label') }}
+          style={{ top: '55.4%', ...styleOf(T._style, 'kid_points_label') }}
         >
           {T.kid_points_label}
         </p>
         <p
           className={LINE_CLS}
-          style={{ top: '53.6%', ...styleOf(T._style, 'kid_points_list') }}
+          style={{ top: '57.6%', ...styleOf(T._style, 'kid_points_list') }}
         >
           {T.kid_points_list}
         </p>
@@ -192,7 +190,7 @@ export default function KidEntry({ onStaff }) {
         <label
           htmlFor="kid-code"
           className={LINE_CLS}
-          style={{ top: '57.5%', ...styleOf(T._style, 'kid_code_label') }}
+          style={{ top: '61.6%', ...styleOf(T._style, 'kid_code_label') }}
         >
           {T.kid_code_label}
         </label>
@@ -200,7 +198,7 @@ export default function KidEntry({ onStaff }) {
         {/* خانات الكود: 6 خانات، الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
         <div
           className="absolute flex items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
-          style={{ left: '24%', width: '52.3%', top: '61%', height: '4.6%' }}
+          style={{ left: '24%', width: '52.3%', top: '65.6%', height: '4.6%' }}
         >
           <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1.2cqw] ${!code && !focused ? 'invisible' : ''}`}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -236,7 +234,7 @@ export default function KidEntry({ onStaff }) {
         {err && (
           <p
             className="absolute inset-x-[10%] text-center text-[2.3cqw] font-bold text-red-600"
-            style={{ top: '66.2%' }}
+            style={{ top: '70.8%' }}
           >
             {err}
           </p>
