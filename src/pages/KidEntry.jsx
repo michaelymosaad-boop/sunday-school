@@ -164,7 +164,7 @@ export default function KidEntry({ onStaff }) {
         <div
           aria-hidden="true"
           className="absolute left-[17.1%] w-[66%] rounded-[4.5cqw] bg-white shadow-[0_1.2cqw_4cqw_rgba(60,36,18,.18)]"
-          style={{ top: '44.2%', height: '28.8%' }}
+          style={{ top: '41.5%', height: '31.5%' }}
         />
 
         <h2
