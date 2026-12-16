@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 import RankingPage from '../components/RankingPage.jsx';
+import AdminSettings from './AdminSettings.jsx';
 import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
@@ -74,7 +75,14 @@ export default function ServantHome({ profile }) {
         {section === 'attendance' && <AttendanceConsole profile={profile} />}
         {section === 'badges' && <ComingSoon title="الشارات" />}
         {section === 'messages' && (canSendMessages ? <MessagesCenter /> : <p className="rounded-2xl bg-white p-4 text-sm text-slate-500 shadow">صلاحية الرسائل مش متفعلة ليك. اطلبها من الأدمن.</p>)}
-        {section === 'settings' && <ServantSettings order={tabOrder} setOrder={setTabOrder} />}
+        {section === 'settings' && (
+          <>
+            <ServantSettings order={tabOrder} setOrder={setTabOrder} />
+            {profile.permissions?.settings_page === 'direct' && (
+              <AdminSettings servant profile={profile} tabOrder={tabOrder} setTabOrder={setTabOrder} />
+            )}
+          </>
+        )}
         {section === 'suggest' && <ServantSuggest />}
         {section === 'servants' && canAddServants && <ServantAddServant />}
       </main>

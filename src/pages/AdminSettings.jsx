@@ -17,7 +17,7 @@ const SLOTS = [
   { id: 'login', label: 'شاشة الدخول والصفحة الرئيسية للأدمن' },
 ];
 
-export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = null }) {
+export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = null, servant = false }) {
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState('');
@@ -161,17 +161,21 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
     <div className="mx-auto max-w-2xl space-y-2">
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">{err}</p>}
 
+      {!servant && (
       <Group title="ترتيب التابات">
         <TabOrderSettings tabs={ADMIN_TABS} order={tabOrder} setOrder={setTabOrder} />
       </Group>
+      )}
 
       <Group title="حسابي">
         <PasskeySettings />
       </Group>
 
+      {!servant && (
       <Group title="صلاحيات الخدام">
         <ServantPermissions canSetAdmin={isPrimaryAdmin(profile)} />
       </Group>
+      )}
 
       <Group title="المخدومين والنقط">
         <SettingsAccordion level="sub" defaultOpen={focus === 'classes' ? 'classes' : null}>
@@ -180,6 +184,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           </SettingsGroup>
         </SettingsAccordion>
 
+      {!servant && (<>
       <SettingsGroup title="خصوصية شاشة الترتيب">
       <div className="space-y-4">
 
@@ -212,8 +217,10 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       </SettingsGroup>
 
       <AdminPeriods />
+      </>)}
       </Group>
 
+      {!servant && (
       <Group title="الهوية الكنسية">
       <SettingsGroup title="بيانات الكنيسة والخدمة">
       <div className="space-y-3">
@@ -331,6 +338,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       </SettingsGroup>
 
 </Group>
+      )}
 
       <Group title="المحتوى">
       <SettingsGroup title="الآيات">
