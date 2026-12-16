@@ -190,7 +190,7 @@ export default function KidEntry({ onStaff }) {
         <label
           htmlFor="kid-code"
           className={LINE_CLS}
-          style={{ top: '61.6%', ...styleOf(T._style, 'kid_code_label') }}
+          style={{ top: '69.2%', ...styleOf(T._style, 'kid_code_label') }}
         >
           {T.kid_code_label}
         </label>
@@ -198,7 +198,7 @@ export default function KidEntry({ onStaff }) {
         {/* خانات الكود: 6 خانات، الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
         <div
           className="absolute flex items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
-          style={{ left: '24%', width: '52.3%', top: '65.6%', height: '4.6%' }}
+          style={{ left: '24%', width: '52.3%', top: '71.2%', height: '4.6%' }}
         >
           <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1.2cqw] ${!code && !focused ? 'invisible' : ''}`}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -234,7 +234,7 @@ export default function KidEntry({ onStaff }) {
         {err && (
           <p
             className="absolute inset-x-[10%] text-center text-[2.3cqw] font-bold text-red-600"
-            style={{ top: '70.8%' }}
+            style={{ top: '76.2%' }}
           >
             {err}
           </p>
@@ -246,7 +246,7 @@ export default function KidEntry({ onStaff }) {
           type="button"
           onClick={() => setScanning(true)}
           className="absolute flex items-center justify-center gap-[1.6cqw] rounded-[3cqw] border border-[#f1dcb4]/70 bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] font-extrabold text-[#3b2412] shadow-[0_0.8cqw_0_#7a5a32,0_1.6cqw_3cqw_rgba(60,36,18,.25)] transition active:translate-y-[0.4cqw] active:shadow-[0_0.3cqw_0_#7a5a32]"
-          style={{ left: '24%', width: '52.3%', top: '76.5%', height: '4.3%' }}
+          style={{ left: '24%', width: '52.3%', top: '78.4%', height: '4.3%' }}
         >
           <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
@@ -255,7 +255,7 @@ export default function KidEntry({ onStaff }) {
         </button>
 
         {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
-        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '82.4%' }}>
+        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '93.4%' }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
