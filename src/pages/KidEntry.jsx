@@ -111,15 +111,15 @@ export default function KidEntry({ onStaff }) {
   return (
     <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
       <style>{ENTRY_FONTS}</style>
-      {/* الخلفية: صورة الكاتدرائية النضيفة (من غير الكارت) مضببة وملية الشاشة كلها */}
+      {/* الخلفية: صورة الكاتدرائية ملية الشاشة كلها (على اللابتوب الجانبين بيتملوا بيها) */}
       <img
         src="/entry/cathedral.jpg"
         alt=""
         aria-hidden="true"
         draggable={false}
-        className="pointer-events-none absolute inset-0 h-full w-full scale-110 select-none object-cover opacity-70 blur-xl"
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#22150d]/30" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#22150d]/15" />
       <div
         className="relative overflow-hidden"
         style={{
