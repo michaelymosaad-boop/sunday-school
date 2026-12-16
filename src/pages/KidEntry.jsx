@@ -160,12 +160,11 @@ export default function KidEntry({ onStaff }) {
         </div>
 
         {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
-        <div aria-hidden="true" className="absolute left-[18%] w-[64%] rounded-[3cqw] bg-white" style={{ top: '42.5%', height: '28%' }} />
-        {/* امتداد الكارت الأبيض لتحت (بيكمل الكارت اللي في الصورة) */}
+        {/* كارت واحد متصل (بدل الكارت + الامتداد اللي كانوا بيعملوا قصة يمين وشمال) */}
         <div
           aria-hidden="true"
-          className="absolute left-[17.1%] w-[66%] rounded-b-[3.5cqw] bg-white"
-          style={{ top: '70%', height: '3.5%' }}
+          className="absolute left-[17.1%] w-[66%] rounded-[4.5cqw] bg-white shadow-[0_1.2cqw_4cqw_rgba(60,36,18,.18)]"
+          style={{ top: '42.5%', height: '31%' }}
         />
 
         <h2
