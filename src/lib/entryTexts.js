@@ -1,6 +1,7 @@
 // نصوص شاشة الدخول: الأدمن يعدّلها من الإعدادات (الهوية > نصوص شاشة الدخول).
 // القيم الافتراضية هنا، ولو الأدمن ما عدّلش حاجة بتتعرض الافتراضية.
 // بتتحفظ في church_settings.theme.texts (نفس الـ JSON بتاع الهوية، من غير migration).
+// الحجم والخط لكل نص بيتحفظوا في church_settings.theme.textStyles: { key: { size: px, font: 'system'|'serif' } }
 
 export const ENTRY_TEXT_GROUPS = [
   {
@@ -8,6 +9,7 @@ export const ENTRY_TEXT_GROUPS = [
     items: [
       { key: 'kid_app_title', label: 'اسم التطبيق فوق الكارت', def: 'أبطال مدارس الأحد' },
       { key: 'kid_title', label: 'العنوان الرئيسي', def: 'أهلاً بك يا تشامبيون' },
+      { key: 'welcome_message', label: 'الرسالة الترحيبية (النص بيتكتب في بيانات الكنيسة)', def: '', styleOnly: true },
       { key: 'kid_points_label', label: 'سطر النقاط', def: 'نقاطي لحضور فعاليات الخدمة:' },
       { key: 'kid_points_list', label: 'الفعاليات تحت سطر النقاط', def: 'قداس وخدمة القداس وتسبحة' },
       { key: 'kid_code_label', label: 'تعليمات إدخال الكود', def: 'أدخل كود الدخول الخاص بك المسجل على ID' },
@@ -46,5 +48,38 @@ export function mergeEntryTexts(saved) {
       if (typeof saved[k] === 'string' && saved[k].trim()) out[k] = saved[k];
     }
   }
+  return out;
+}
+
+// الأنماط المحفوظة لكل نص (حجم بالبيكسل وخط). الفاضي = الشكل الأصلي
+export function mergeEntryStyles(saved) {
+  const out = {};
+  if (saved && typeof saved === 'object') {
+    for (const k of Object.keys(saved)) {
+      const v = saved[k];
+      if (v && typeof v === 'object') out[k] = v;
+    }
+  }
+  return out;
+}
+
+export const FONT_OPTIONS = [
+  { value: '', label: 'الخط الأساسي للتطبيق' },
+  { value: 'system', label: 'خط بسيط (النظام)' },
+  { value: 'serif', label: 'خط بأطراف (سيريف)' },
+];
+
+const FONT_FAMILY = {
+  system: 'system-ui,sans-serif',
+  serif: "Georgia,'Times New Roman',serif",
+};
+
+// بيرجع style جاهز للعنصر: بيحط بس اللي اتحدد، والباقي بيفضل زي ما هو
+export function styleOf(styles, key) {
+  const v = styles?.[key];
+  if (!v) return {};
+  const out = {};
+  if (typeof v.size === 'number' && v.size > 0) out.fontSize = `${v.size}px`;
+  if (v.font && FONT_FAMILY[v.font]) out.fontFamily = FONT_FAMILY[v.font];
   return out;
 }

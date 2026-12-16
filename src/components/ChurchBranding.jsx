@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { mergeEntryTexts } from '../lib/entryTexts.js';
+import { mergeEntryTexts, mergeEntryStyles } from '../lib/entryTexts.js';
 
 // بتجيب هوية الكنيسة (الاسم، اسم الخدمة، الشعار) وتعرضها بس في الأماكن
 // اللي الأدمن فعّلها من شاشة الإعدادات (theme.showOn: ['login','board']).
@@ -106,20 +106,22 @@ export function EntryLogo({ slot, kind }) {
 
 // نصوص شاشة الدخول: بتتقرأ من theme.texts، ولو مفيش حاجة بترجع الافتراضي
 export function useEntryTexts() {
-  const [saved, setSaved] = useState(undefined);
+  const [row, setRow] = useState(undefined);
   useEffect(() => {
     let active = true;
     supabase
       .from('church_settings')
-      .select('theme')
+      .select('message,theme')
       .eq('id', 1)
       .maybeSingle()
       .then(({ data }) => {
-        if (active) setSaved(data?.theme?.texts ?? {});
+        if (active) setRow(data ?? {});
       });
     return () => {
       active = false;
     };
   }, []);
-  return mergeEntryTexts(saved);
+  const texts = mergeEntryTexts(row?.theme?.texts);
+  // _style: أحجام وخطوط النصوص، _welcome: الرسالة الترحيبية (من بيانات الكنيسة)
+  return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles), _welcome: (row?.message ?? '').trim() };
 }

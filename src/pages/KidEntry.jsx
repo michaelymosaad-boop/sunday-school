@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useBranding, useEntryTexts } from '../components/ChurchBranding.jsx';
+import { styleOf } from '../lib/entryTexts.js';
 import ServantActivate from '../components/ServantActivate.jsx';
 import { ForgotPassword } from '../components/PasswordRecovery.jsx';
 
@@ -166,20 +167,28 @@ export default function KidEntry({ onStaff }) {
 
         <h2
           className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
-          style={{ top: '45%' }}
+          style={{ top: '45%', ...styleOf(T._style, 'kid_title') }}
         >
           {T.kid_title}
         </h2>
 
-        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: '49.2%' }}>
-          <p className="text-[3.9cqw]">{T.kid_points_label}</p>
-          <p className="text-[3.9cqw] font-semibold">{T.kid_points_list}</p>
+        {T._welcome && (
+          <p
+            className="absolute inset-x-[10%] text-center font-semibold leading-snug text-[#2c3e5c]"
+            style={{ top: '48.4%', fontSize: '8px', ...styleOf(T._style, 'welcome_message') }}
+          >
+            {T._welcome}
+          </p>
+        )}
+        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: '51.4%' }}>
+          <p className="text-[3.9cqw]" style={styleOf(T._style, 'kid_points_label')}>{T.kid_points_label}</p>
+          <p className="text-[3.9cqw] font-semibold" style={styleOf(T._style, 'kid_points_list')}>{T.kid_points_list}</p>
         </div>
 
         <label
           htmlFor="kid-code"
           className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
-          style={{ top: '57.5%' }}
+          style={{ top: '57.5%', ...styleOf(T._style, 'kid_code_label') }}
         >
           {T.kid_code_label}
         </label>
@@ -240,13 +249,13 @@ export default function KidEntry({ onStaff }) {
           <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
           </svg>
-          <span className="text-[3.3cqw]">{T.kid_qr_button}</span>
+          <span className="text-[3.3cqw]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
         </button>
 
         {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
         <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '82.4%' }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-            {T.footer_text}
+            <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
           <button
             type="button"
@@ -325,11 +334,11 @@ function StaffLogin({ onCancel, onDone }) {
     <div className="admin-church-shell flex min-h-[100dvh] items-center justify-center px-4 py-6">
       <div className="flex w-full max-w-sm flex-col items-center gap-4">
         <header className="text-center text-[#f7dda6]">
-          <p className="text-lg font-black text-[#fff8e4]">{T.staff_app_title}</p>
+          <p className="text-lg font-black text-[#fff8e4]" style={styleOf(T._style, 'staff_app_title')}>{T.staff_app_title}</p>
           <p className="admin-entry-script text-2xl leading-none" dir="ltr">Sunday School Champions</p>
         </header>
         <div className="flex w-full flex-col gap-4 rounded-3xl border border-[#e9cfa3] bg-white p-5 text-[#1d2f52] shadow-2xl sm:p-7">
-          <h1 className="text-center text-xl font-black">{T.staff_title}</h1>
+          <h1 className="text-center text-xl font-black" style={styleOf(T._style, 'staff_title')}>{T.staff_title}</h1>
 
           {typeof window !== 'undefined' && window.PublicKeyCredential && (
             <div className="flex flex-col items-center gap-2">
@@ -352,7 +361,7 @@ function StaffLogin({ onCancel, onDone }) {
                   <path d="M9 12a3 3 0 0 1 6 0c0 .24-.009.476-.026.71" />
                 </svg>
               </button>
-              <span className="text-sm font-bold text-[#684a2c]">{T.staff_fingerprint}</span>
+              <span className="text-sm font-bold text-[#684a2c]" style={styleOf(T._style, 'staff_fingerprint')}>{T.staff_fingerprint}</span>
             </div>
           )}
 

@@ -7,7 +7,7 @@ import PasskeySettings from '../components/PasskeySettings.jsx';
 import ServantPermissions from '../components/ServantPermissions.jsx';
 import { isPrimaryAdmin } from '../lib/permissions.js';
 import SettingsGroup, { SettingsAccordion } from '../components/SettingsGroup.jsx';
-import { ENTRY_TEXT_GROUPS } from '../lib/entryTexts.js';
+import { ENTRY_TEXT_GROUPS, FONT_OPTIONS } from '../lib/entryTexts.js';
 import { TabOrderSettings } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
 import { uploadBrandLogo } from '../lib/branding.js';
@@ -34,6 +34,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
   const [nameFormat, setNameFormat] = useState('full');   // 'full' | 'short'
   const [showGlobalRank, setShowGlobalRank] = useState(true);
   const [texts, setTexts] = useState({}); // نصوص شاشة الدخول (فاضي = الافتراضي)
+  const [textStyles, setTextStyles] = useState({}); // حجم وخط كل نص: { key: { size, font } }
 
   const [verses, setVerses] = useState([]);
   const [newVerseText, setNewVerseText] = useState('');
@@ -60,6 +61,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       setNameFormat(cs.theme?.nameFormat ?? 'full');
       setShowGlobalRank(cs.theme?.showGlobalRank ?? true);
       setTexts(cs.theme?.texts && typeof cs.theme.texts === 'object' ? cs.theme.texts : {});
+      setTextStyles(cs.theme?.textStyles && typeof cs.theme.textStyles === 'object' ? cs.theme.textStyles : {});
     }
     setVerses(vs ?? []);
     setLoaded(true);
@@ -88,7 +90,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           message: message.trim(),
           logo_url: logoUrl || null,
           service_logo_url: serviceLogoUrl || null,
-          theme: { color, showOn, nameFormat, showGlobalRank, texts },
+          theme: { color, showOn, nameFormat, showGlobalRank, texts, textStyles },
         })
         .eq('id', 1);
       if (error) throw error;
@@ -270,18 +272,57 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             <SettingsGroup title="نصوص شاشة الدخول">
         <div className="space-y-4">
           <p className="text-sm text-slate-500">سيب الخانة فاضية عشان النص يرجع للأصلي.</p>
+          <p className="text-sm text-slate-500">حجم الخط بالبيكسل (الافتراضي = المقاس الأصلي اللي في الشاشة).</p>
           {ENTRY_TEXT_GROUPS.map((g) => (
             <div key={g.title} className="space-y-2">
               <p className="text-sm font-bold text-[#684a2c]">{g.title}</p>
               {g.items.map((it) => (
-                <Field key={it.key} label={it.label}>
-                  <input
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2"
-                    value={texts[it.key] ?? ''}
-                    placeholder={it.def}
-                    onChange={(e) => setTexts((t) => ({ ...t, [it.key]: e.target.value }))}
-                  />
-                </Field>
+                <div key={it.key} className="space-y-1 rounded-xl border border-slate-200 p-2">
+                  {!it.styleOnly && (
+                    <Field label={it.label}>
+                      <input
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                        value={texts[it.key] ?? ''}
+                        placeholder={it.def}
+                        onChange={(e) => setTexts((t) => ({ ...t, [it.key]: e.target.value }))}
+                      />
+                    </Field>
+                  )}
+                  {it.styleOnly && <p className="text-xs font-semibold text-slate-600">{it.label}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <label className="flex items-center gap-1 text-xs text-slate-600">
+                      الحجم
+                      <select
+                        className="rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                        value={textStyles[it.key]?.size ?? ''}
+                        onChange={(e) => {
+                          const v = e.target.value ? Number(e.target.value) : undefined;
+                          setTextStyles((ts) => ({ ...ts, [it.key]: { ...ts[it.key], size: v } }));
+                        }}
+                      >
+                        <option value="">أصلي</option>
+                        {Array.from({ length: 19 }, (_, i) => i + 6).map((n) => (
+                          <option key={n} value={n}>{n}px</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-1 text-xs text-slate-600">
+                      الخط
+                      <select
+                        className="rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                        value={textStyles[it.key]?.font ?? ''}
+                        onChange={(e) => {
+                          const v = e.target.value || undefined;
+                          setTextStyles((ts) => ({ ...ts, [it.key]: { ...ts[it.key], font: v } }));
+                        }}
+                      >
+                        {FONT_OPTIONS.map((f) => (
+                          <option key={f.value} value={f.value}>{f.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
               ))}
             </div>
           ))}
