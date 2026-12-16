@@ -124,12 +124,12 @@ export default function KidEntry({ onStaff }) {
         className="relative overflow-hidden"
         style={{
           width: 'min(100vw, calc(100dvh * 698 / 1439))',
-          height: 'max(100dvh, 600px)',
+          aspectRatio: '698 / 1439',
           containerType: 'inline-size',
           fontFamily: SANS,
         }}
       >
-        <div className="absolute inset-x-0 top-0" style={{ height: '115%' }}>
+        <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
         {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
         {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
         <img src="/entry/layer-bg.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
