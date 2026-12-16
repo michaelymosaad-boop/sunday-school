@@ -2,6 +2,9 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useBranding, useEntryTexts } from '../components/ChurchBranding.jsx';
 import { styleOf } from '../lib/entryTexts.js';
+
+// كل أسطر شاشة الدخول (الترحيب، النقاط، الفعاليات، الكود) بنفس المقاس والشكل، والإعدادات بتغيّر بس لو الأدمن اختار حاجة
+const LINE_CLS = 'absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600';
 import ServantActivate from '../components/ServantActivate.jsx';
 import { ForgotPassword } from '../components/PasswordRecovery.jsx';
 
@@ -174,19 +177,19 @@ export default function KidEntry({ onStaff }) {
 
         {/* كل سطر ليه حجم وخط خاصين بيه (من الإعدادات)، ومفيش سطر بيورث من سطر تاني */}
         <p
-          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
+          className={LINE_CLS}
           style={{ top: '48.4%', ...styleOf(T._style, 'welcome_message') }}
         >
           {T.welcome_message}
         </p>
         <p
-          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600"
+          className={LINE_CLS}
           style={{ top: '51.4%', ...styleOf(T._style, 'kid_points_label') }}
         >
           {T.kid_points_label}
         </p>
         <p
-          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600"
+          className={LINE_CLS}
           style={{ top: '53.6%', ...styleOf(T._style, 'kid_points_list') }}
         >
           {T.kid_points_list}
@@ -194,7 +197,7 @@ export default function KidEntry({ onStaff }) {
 
         <label
           htmlFor="kid-code"
-          className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
+          className={LINE_CLS}
           style={{ top: '57.5%', ...styleOf(T._style, 'kid_code_label') }}
         >
           {T.kid_code_label}
