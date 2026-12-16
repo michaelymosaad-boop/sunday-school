@@ -160,12 +160,7 @@ export default function KidEntry({ onStaff }) {
         </div>
 
         {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
-        {/* كارت واحد متصل (بدل الكارت + الامتداد اللي كانوا بيعملوا قصة يمين وشمال) */}
-        <div
-          aria-hidden="true"
-          className="absolute left-[17.1%] w-[66%] rounded-[4.5cqw] bg-white shadow-[0_1.2cqw_4cqw_rgba(60,36,18,.18)]"
-          style={{ top: '38.5%', height: '34.5%' }}
-        />
+        {/* تجربة: الكارت الأبيض اتشال (لو محتاجه رجّعه بالـ revert) */}
 
         <h2
           className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
