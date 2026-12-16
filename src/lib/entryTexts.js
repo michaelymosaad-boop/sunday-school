@@ -1,6 +1,7 @@
 // نصوص شاشة الدخول: الأدمن يعدّلها من الإعدادات (الهوية > نصوص شاشة الدخول).
 // القيم الافتراضية هنا، ولو الأدمن ما عدّلش حاجة بتتعرض الافتراضية.
 // بتتحفظ في church_settings.theme.texts (نفس الـ JSON بتاع الهوية، من غير migration).
+// سطر الرسالة الترحيبية وسطر النقاط والفعاليات بياخدوا حجم وخط سطر 'أدخل كود الدخول' (kid_code_label)
 // الحجم والخط لكل نص بيتحفظوا في church_settings.theme.textStyles: { key: { size: px, font: 'system'|'serif' } }
 
 export const ENTRY_TEXT_GROUPS = [
@@ -9,9 +10,8 @@ export const ENTRY_TEXT_GROUPS = [
     items: [
       { key: 'kid_app_title', label: 'اسم التطبيق فوق الكارت', def: 'أبطال مدارس الأحد' },
       { key: 'kid_title', label: 'العنوان الرئيسي', def: 'أهلاً بك يا تشامبيون' },
-      { key: 'welcome_message', label: 'الرسالة الترحيبية (النص بيتكتب في بيانات الكنيسة)', def: '', styleOnly: true },
-      { key: 'kid_points_label', label: 'سطر النقاط', def: 'نقاطي لحضور فعاليات الخدمة:' },
-      { key: 'kid_points_list', label: 'الفعاليات تحت سطر النقاط', def: 'قداس وخدمة القداس وتسبحة' },
+      { key: 'kid_points_label', label: 'سطر النقاط (بياخد حجم وخط سطر الكود)', def: 'نقاطي لحضور فعاليات الخدمة:', noStyle: true },
+      { key: 'kid_points_list', label: 'الفعاليات تحت سطر النقاط (بياخد حجم وخط سطر الكود)', def: 'قداس ومدارس الاحد والتسبحة', noStyle: true },
       { key: 'kid_code_label', label: 'تعليمات إدخال الكود', def: 'أدخل كود الدخول الخاص بك المسجل على ID' },
       { key: 'kid_code_placeholder', label: 'كلام جوه خانة الكود', def: 'اكتب الكود' },
       { key: 'kid_qr_button', label: 'زرار الدخول بالـ QR', def: 'دخول بالكود السريع (QR)' },

@@ -289,7 +289,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
                     </Field>
                   )}
                   {it.styleOnly && <p className="text-xs font-semibold text-slate-600">{it.label}</p>}
-                  <div className="flex flex-wrap gap-2">
+                  {!it.noStyle && <div className="flex flex-wrap gap-2">
                     <label className="flex items-center gap-1 text-xs text-slate-600">
                       الحجم
                       <select
@@ -321,7 +321,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
                         ))}
                       </select>
                     </label>
-                  </div>
+                  </div>}
                 </div>
               ))}
             </div>

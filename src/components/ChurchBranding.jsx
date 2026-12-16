@@ -123,5 +123,5 @@ export function useEntryTexts() {
   }, []);
   const texts = mergeEntryTexts(row?.theme?.texts);
   // _style: أحجام وخطوط النصوص، _welcome: الرسالة الترحيبية (من بيانات الكنيسة)
-  return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles), _welcome: (row?.message ?? '').trim() };
+  return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles), _welcome: (row?.message ?? '').trim() || 'نورت خدمتك وبيتك' };
 }

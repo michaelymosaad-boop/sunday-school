@@ -174,15 +174,15 @@ export default function KidEntry({ onStaff }) {
 
         {T._welcome && (
           <p
-            className="absolute inset-x-[10%] text-center font-semibold leading-snug text-[#2c3e5c]"
-            style={{ top: '48.4%', fontSize: '8px', ...styleOf(T._style, 'welcome_message') }}
+            className="absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold text-stone-600"
+            style={{ top: '48.4%', ...styleOf(T._style, 'kid_code_label') }}
           >
             {T._welcome}
           </p>
         )}
-        <div className="absolute inset-x-[10%] text-center font-bold leading-snug text-[#2c3e5c]" style={{ top: '51.4%' }}>
-          <p className="text-[3.9cqw]" style={styleOf(T._style, 'kid_points_label')}>{T.kid_points_label}</p>
-          <p className="text-[3.9cqw] font-semibold" style={styleOf(T._style, 'kid_points_list')}>{T.kid_points_list}</p>
+        <div className="absolute inset-x-[6%] text-center text-[2.7cqw] font-semibold leading-snug text-stone-600" style={{ top: '51.4%', ...styleOf(T._style, 'kid_code_label') }}>
+          <p className="whitespace-nowrap">{T.kid_points_label}</p>
+          <p className="whitespace-nowrap">{T.kid_points_list}</p>
         </div>
 
         <label
