@@ -132,9 +132,9 @@ export default function KidEntry({ onStaff }) {
         <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
         {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
         {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
-        <img src="/entry/layer-bg.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
-        <img src="/entry/layer-boy.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
-        <img src="/entry/layer-icons.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-boy-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-icons-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
