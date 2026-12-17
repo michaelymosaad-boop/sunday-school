@@ -74,19 +74,18 @@ export default function KidPublic({ code }) {
   }
 
   return (
-    <Shell name={data.name}>
+    <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
       <main className="mb-24 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
         {tab === 'me' && <MeTab data={data} hideName />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </main>
-      <BottomNav tab={tab} setTab={setTab} />
     </Shell>
   );
 }
 
 /* ——— القالب العام + التنقل السفلي ——— */
-function Shell({ children, name }) {
+function Shell({ children, name, nav }) {
   return (
     <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-4">
       <div className="mx-auto flex min-h-[calc(100dvh-2rem)] max-w-md flex-col gap-3">
@@ -94,9 +93,9 @@ function Shell({ children, name }) {
           title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"}
           onSignOut={name ? () => { window.location.href = window.location.pathname; } : undefined}
         />
+        {nav}
         {children}
-        {/* مسافة تحت عشان الفوتر ما يتغطّاش بشريط التنقل اللي تحت */}
-        <div className="mb-24"><AppFooter /></div>
+        <AppFooter />
       </div>
     </div>
   );
@@ -113,7 +112,7 @@ function BottomNav({ tab, setTab }) {
     { id: 'points', label: 'نقاطي' },
   ];
   return (
-    <nav aria-label="أقسام صفحة المخدوم" className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md gap-2 rounded-2xl border border-[#e9cfa3] bg-[#3b2412] p-2 shadow-2xl">
+    <nav aria-label="أقسام صفحة المخدوم" className="no-print flex w-full gap-2 rounded-2xl border border-[#e9cfa3] bg-[#3b2412] p-2 shadow-lg">
       {items.map((it) => (
         <button
           key={it.id}
