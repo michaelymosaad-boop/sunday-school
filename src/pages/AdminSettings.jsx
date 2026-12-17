@@ -220,7 +220,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       </>)}
       </Group>
 
-      {!servant && (
+      {!servant && isPrimaryAdmin(profile) && (
       <Group title="الهوية الكنسية">
       <SettingsGroup title="بيانات الكنيسة والخدمة">
       <div className="space-y-3">
