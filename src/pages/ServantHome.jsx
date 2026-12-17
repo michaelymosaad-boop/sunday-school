@@ -624,7 +624,7 @@ export function AttendanceConsole({ profile }) {
   const isPast = selDate < today;
   const ended = isPast ? false : isEnded(event);
   // بعد انتهاء الفعالية: الأدمن، أو الخادم بصلاحية past_scan
-  const canLate = isAdmin || ['direct', 'approve'].includes(profile.permissions?.past_scan ?? 'none');
+  const canLate = isAdmin || profile.permissions?.admin === 'direct' || ['direct', 'approve'].includes(profile.permissions?.attendance_edit ?? 'none') || ['direct', 'approve'].includes(profile.permissions?.past_scan ?? 'none');
   // التسجيل المتأخر: ليوم فات، أو لفعالية النهارده اللي خلصت (لو مسموح)
   const lateMode = isPast || (ended && canLate);
 
