@@ -77,6 +77,24 @@ export default function KidEntry({ onStaff }) {
   const [alt, setAlt] = useState(readAltPref);
   const codeRef = useRef(null);
   const toggleLayout = () => setAlt((v) => { writeAltPref(!v); return !v; });
+  // آية اليوم المتجددة: بتتغير كل يوم من جدول الآيات (نفس الجدول اللي في الإعدادات)
+  const [dayVerse, setDayVerse] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from('verses')
+      .select('text,reference')
+      .order('sort_order', { ascending: true })
+      .then(({ data }) => {
+        if (!alive || !data?.length) return;
+        const start = new Date(new Date().getFullYear(), 0, 0);
+        const day = Math.floor((Date.now() - start) / 86400000);
+        setDayVerse(data[day % data.length]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const brand = useBranding('login');
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
@@ -170,29 +188,35 @@ export default function KidEntry({ onStaff }) {
             </p>
           )}
 
-          {/* عنوان التطبيق على الشريط الكريمي */}
-          <h2 className="pointer-events-none absolute inset-x-[12%] text-center text-[5cqw] font-black leading-none text-[#7a2a1c]" style={{ top: '56.2%' }}>
+          {/* آية اليوم على الشريط الكريمي فوق */}
+          {dayVerse && (
+            <div className="pointer-events-none absolute inset-x-[25%] flex flex-col items-center justify-center text-center" style={{ top: '54.4%', height: '5.2%' }}>
+              <p className="text-[2.4cqw] font-bold text-[#7a4a1c]">آية اليوم المتجددة</p>
+              <p className="text-[2.6cqw] font-semibold leading-snug text-[#3b2412]">«{dayVerse.text}»{dayVerse.reference ? ` (${dayVerse.reference})` : ''}</p>
+            </div>
+          )}
+
+          {/* عنوان التطبيق + الترحيب والنقط داخل القوس الأبيض */}
+          <h2 className="pointer-events-none absolute inset-x-[12%] text-center text-[4.6cqw] font-black leading-none text-[#7a2a1c]" style={{ top: '61.2%' }}>
             {T.kid_app_title}
           </h2>
-
-          {/* الترحيب والنقط داخل القوس الأبيض */}
-          <h3 className="pointer-events-none absolute inset-x-[14%] text-center text-[4.4cqw] font-black leading-tight text-[#3b2412]" style={{ top: '63%' }}>
+          <h3 className="pointer-events-none absolute inset-x-[14%] text-center text-[4cqw] font-black leading-tight text-[#3b2412]" style={{ top: '65%' }}>
             {T.kid_title}
           </h3>
-          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[3cqw] font-semibold text-[#5a3a17]" style={{ top: '66.6%' }}>
+          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[3cqw] font-semibold text-[#5a3a17]" style={{ top: '68.6%' }}>
             {T.welcome_message}
           </p>
-          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] text-[#5a3a17]" style={{ top: '69.2%' }}>
+          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] text-[#5a3a17]" style={{ top: '70.6%' }}>
             {T.kid_points_label} {T.kid_points_list}
           </p>
 
           {/* بوكس الكود اليدوي */}
-          <label htmlFor="kid-code-alt" className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] font-bold text-[#3b2412]" style={{ top: '71.6%' }}>
+          <label htmlFor="kid-code-alt" className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] font-bold text-[#3b2412]" style={{ top: '72.4%' }}>
             {T.kid_code_label}
           </label>
           <div
             className="absolute flex items-center rounded-[2.6cqw] border-2 border-[#c9a46a] bg-[#fffaf0] px-[1.4cqw]"
-            style={{ left: '24%', width: '52%', top: '73.6%', height: '4.4%' }}
+            style={{ left: '24%', width: '52%', top: '74%', height: '4%' }}
           >
             <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1cqw] ${!code && !focused ? 'invisible' : ''}`}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -227,27 +251,27 @@ export default function KidEntry({ onStaff }) {
             type="button"
             onClick={() => setScanning(true)}
             className="absolute flex items-center justify-center rounded-full bg-transparent text-[3.6cqw] font-extrabold text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
-            style={{ left: '24%', width: '52%', top: '78.6%', height: '4.2%' }}
+            style={{ left: '24%', width: '52%', top: '78.8%', height: '4%' }}
             aria-label={T.kid_qr_button}
           >
             <span style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
           </button>
 
           {err && (
-            <p className="absolute inset-x-[10%] text-center text-[2.6cqw] font-bold text-red-600" style={{ top: '84.6%' }}>
+            <p className="absolute inset-x-[10%] text-center text-[2.6cqw] font-bold text-red-600" style={{ top: '86.4%' }}>
               {err}
             </p>
           )}
 
-          {/* الفوتر ودخول الخدام داخل الشريط الكريمي السفلي */}
-          <p className="pointer-events-none absolute inset-x-0 text-center text-[2.6cqw] font-semibold text-[#5a3a17]" style={{ top: '87%' }}>
+          {/* الفوتر ودخول الخدام تحت الصندوق الكريمي */}
+          <p className="pointer-events-none absolute inset-x-0 text-center text-[2.6cqw] font-semibold text-[#5a3a17]" style={{ top: '93.2%' }}>
             {T.footer_text}
           </p>
           <button
             type="button"
             onClick={() => setStaffMode(true)}
             className="absolute bg-transparent text-[2.4cqw] font-semibold text-[#5a3a17] underline underline-offset-2"
-            style={{ left: '34%', width: '32%', top: '89.6%', height: '2.4%' }}
+            style={{ left: '34%', width: '32%', top: '96%', height: '2.4%' }}
           >
             {T.staff_open_button}
           </button>
