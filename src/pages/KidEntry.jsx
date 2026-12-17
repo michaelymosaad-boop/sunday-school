@@ -33,6 +33,23 @@ const SANS = "'CairoEntry','Cairo',system-ui,sans-serif";
 // شاشة الدخول: الصورة الكاملة للتصميم (كاتدرائية + داود + الكارت + الأيقونات + اللوجوهات)،
 // والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم.
 // الحجم كله بوحدة cqw (نسبة من عرض التصميم)، فبيكبر ويصغر مع الشاشة.
+// شكل صفحة الدخول: الطبقات الحالية (classic) أو صورة المشهد الكاملة (alt). بتفضل على الجهاز ده بس
+const ENTRY_LAYOUT_KEY = 'entry_layout';
+function readAltPref() {
+  try {
+    return window.localStorage.getItem(ENTRY_LAYOUT_KEY) === 'alt';
+  } catch {
+    return false;
+  }
+}
+function writeAltPref(v) {
+  try {
+    window.localStorage.setItem(ENTRY_LAYOUT_KEY, v ? 'alt' : 'classic');
+  } catch {
+    /* مفيش تخزين: الزرار بيشتغل لحد ما الصفحة تتقفل */
+  }
+}
+
 export default function KidEntry({ onStaff }) {
   const T = useEntryTexts();
   const [code, setCode]       = useState('');
@@ -40,7 +57,9 @@ export default function KidEntry({ onStaff }) {
   const [scanning, setScanning] = useState(false);
   const [staffMode, setStaffMode] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [alt, setAlt] = useState(readAltPref);
   const codeRef = useRef(null);
+  const toggleLayout = () => setAlt((v) => { writeAltPref(!v); return !v; });
   const brand = useBranding('login');
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
@@ -100,6 +119,8 @@ export default function KidEntry({ onStaff }) {
     color: 'transparent',
     filter: 'drop-shadow(0 1.2px 1px rgba(45,18,0,.72))',
   };
+  // ألوان الكلام لما الخلفية صورة المشهد (داخل اللافتة الخشب): بني غامق عشان يبان
+  const altText = { color: '#4a2a10', textShadow: '0 1px 0 rgba(255,240,200,.6)' };
   const whiteText = {
     backgroundImage: 'linear-gradient(180deg,#ffffff 0%,#fffdf4 40%,#f8ebcd 78%,#efd9ab 100%)',
     WebkitBackgroundClip: 'text',
@@ -132,26 +153,36 @@ export default function KidEntry({ onStaff }) {
         <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
         {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
         {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
-        <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
-        <img src="/entry/layer-boy-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
-        <img src="/entry/layer-icons-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        {alt ? (
+          <>
+            <img src="/entry/alt-scene.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover" />
+            {/* كارت كريمي تحت عشان الكلام والكود يبان واضح فوق المشهد */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-[7%] rounded-[6cqw] border-2 border-[#e9cfa3] bg-[#fff8e4]/95 shadow-[0_1.2cqw_4cqw_rgba(40,22,8,.35)]" style={{ top: '45%', height: '42%' }} />
+          </>
+        ) : (
+          <>
+            <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+            <img src="/entry/layer-boy-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+            <img src="/entry/layer-icons-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+          </>
+        )}
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
-          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: '3.3%', ...goldText }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: alt ? '15.2%' : '3.3%', ...(alt ? altText : goldText) }}>
             {churchName}
           </span>
           {serviceName && (
-            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: '6%', ...goldText }}>
+            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: alt ? '18.2%' : '6%', ...(alt ? altText : goldText) }}>
               {serviceName}
             </span>
           )}
-          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: '8.7%', ...whiteText }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: alt ? '21.2%' : '8.7%', ...(alt ? altText : whiteText) }}>
             {T.kid_app_title}
           </span>
           <span
             className="absolute inset-x-0 whitespace-nowrap text-[5.46cqw] leading-none"
-            style={{ top: '11.7%', fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
+            style={{ top: alt ? '24.2%' : '11.7%', fontFamily: "'GreatVibesEntry', cursive", ...(alt ? altText : goldText) }}
           >
             Sunday School Champions
           </span>
@@ -259,6 +290,13 @@ export default function KidEntry({ onStaff }) {
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
+          <button
+            type="button"
+            onClick={toggleLayout}
+            className="-m-2 p-2 text-[10px] font-bold text-amber-100 underline underline-offset-2 hover:text-white"
+          >
+            {alt ? 'الشكل الأساسي' : 'شكل تاني'}
+          </button>
           <button
             type="button"
             onClick={() => setStaffMode(true)}
