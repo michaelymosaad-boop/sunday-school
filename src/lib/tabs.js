@@ -14,7 +14,6 @@ export const ADMIN_TABS = [
 
 export const SERVANT_TABS = [
   { key: 'home', label: 'الرئيسية' },
-  { key: 'mydata', label: 'بياناتي' },
   { key: 'events', label: 'الفعاليات' },
   { key: 'people', label: 'المخدومين' },
   { key: 'board', label: 'الترتيب' },

@@ -8,45 +8,86 @@ import SettingsGroup, { SettingsAccordion } from './SettingsGroup.jsx';
 import { TabOrderSettings } from './TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
 
-// ——— الرئيسية: نفس أرقام الأدمن، والضغط على الرقم بيفتح الصفحة ———
-export function ServantSummary({ onGo }) {
-  const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
+// ——— الرئيسية: ترحيب وملخص زي الأدمن، و"بياناتي" مطوية تحتهم ———
+export function ServantSummary({ onGo, profile }) {
+  const [counts, setCounts] = useState({ kids: null, classes: null, events: null, servants: null });
+  const [myOpen, setMyOpen] = useState(false);
 
   useEffect(() => {
+    let alive = true;
     const count = (table, filter) => {
       let q = supabase.from(table).select('id', { count: 'exact', head: true });
       if (filter) q = filter(q);
       return q.then(({ count: n }) => n ?? 0);
     };
+    // عدد الخدام بدالة آمنة (migration 0053)، ولو مش متطبقة بيظهر "—" بدل ما الصفحة تقع
+    const servants = supabase.rpc('staff_summary_counts').then(({ data, error }) => (error ? null : data?.servants ?? 0));
     Promise.all([
       count('kids', (q) => q.eq('is_active', true)),
       count('classes'),
       count('events', (q) => q.eq('is_active', true)),
-    ]).then(([kids, classes, events]) => setCounts({ kids, classes, events }));
+      servants,
+    ]).then(([kids, classes, events, servantsCount]) => {
+      if (alive) setCounts({ kids, classes, events, servants: servantsCount });
+    });
+    return () => { alive = false; };
   }, []);
 
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <SummaryButton label="المخدومين" value={counts.kids} onClick={() => onGo('people')} />
-        <SummaryButton label="الفصول" value={counts.classes} onClick={() => onGo('people')} />
-        <SummaryButton label="الفعاليات" value={counts.events} onClick={() => onGo('events')} />
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between gap-4 border-b border-[#e9cfa3] pb-5">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-bold text-[#806039]">أهلاً بيك في خدمة مدارس الأحد</p>
+          <h2 className="text-2xl font-black text-[#1d2f52] sm:text-3xl">أهلاً {profile.display_name}</h2>
+          <p className="text-sm text-slate-600">تابع الخدمة وأدر بياناتها من مكان واحد.</p>
+        </div>
+        <img src="/entry/david.png" alt="" aria-hidden="true" className="h-28 w-auto shrink-0 object-contain sm:h-36" />
       </div>
+
+      <section aria-label="ملخص الخدمة" className="flex flex-col gap-3">
+        <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+          <SummaryButton label="المخدومين" value={counts.kids} onClick={() => onGo('people')} />
+          <SummaryButton label="الخدام" value={counts.servants} />
+          <SummaryButton label="الفصول" value={counts.classes} onClick={() => onGo('people')} />
+          <SummaryButton label="الفعاليات" value={counts.events} onClick={() => onGo('events')} />
+        </div>
+      </section>
+
+      <section aria-label="بياناتي" className="flex flex-col gap-3 border-t border-[#e9cfa3] pt-5">
+        <button
+          type="button"
+          aria-expanded={myOpen}
+          onClick={() => setMyOpen((o) => !o)}
+          className="flex min-h-11 items-center justify-between rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-4 py-3 text-start text-lg font-black text-[#1d2f52] transition hover:border-[#d4af37]"
+        >
+          <span>بياناتي</span>
+          <span aria-hidden="true">{myOpen ? '▴' : '▾'}</span>
+        </button>
+        {myOpen && <ServantMyData profile={profile} />}
+      </section>
     </div>
   );
 }
 
+// onClick اختياري: الرقم اللي من غير onClick بيتعرض بس من غير ضغط
 function SummaryButton({ label, value, onClick }) {
+  const cls = 'flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center sm:p-5';
+  const inner = (
+    <>
+      <span className="text-2xl font-black text-[#1d2f52] sm:text-3xl">{value ?? '…'}</span>
+      <span className="text-sm font-semibold text-[#684a2c]">{label}</span>
+    </>
+  );
+  if (!onClick) return <div className={cls} aria-label={`${label}: ${value ?? '—'}`}>{inner}</div>;
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={`${label}: ${value ?? ''}، افتح الصفحة`}
-      className="flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center transition hover:border-[#d4af37] hover:bg-[#fff1d1] sm:p-5"
+      className={`${cls} transition hover:border-[#d4af37] hover:bg-[#fff1d1]`}
     >
-      <span className="text-2xl font-black text-[#1d2f52] sm:text-3xl">{value ?? '…'}</span>
-      <span className="text-sm font-semibold text-[#684a2c]">{label}</span>
+      {inner}
     </button>
   );
 }

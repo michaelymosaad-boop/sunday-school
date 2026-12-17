@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase.js';
 import RankingPage from '../components/RankingPage.jsx';
 import AdminSettings from './AdminSettings.jsx';
-import { ServantSummary, ServantMyData, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
+import { ServantSummary, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
 import ServantAddServant from '../components/ServantAddServant.jsx';
@@ -63,8 +63,7 @@ export default function ServantHome({ profile }) {
       </nav>
 
       <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
-        {section === 'home' && <ServantSummary onGo={setSection} />}
-        {section === 'mydata' && <ServantMyData profile={profile} />}
+        {section === 'home' && <ServantSummary onGo={setSection} profile={profile} />}
         {section === 'events' && <ServantEvents eventPerms={eventPerms} />}
         {section === 'people' && (
           <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} menu={peopleMenu} />
