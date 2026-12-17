@@ -160,6 +160,48 @@ export default function KidEntry({ onStaff }) {
         >
           <img src="/entry/alt-scene.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
+          {/* الشعارات من الإعدادات: الخدمة على الشمال، الكنيسة على اليمين */}
+          {brand?.service_logo_url && (
+            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain" />
+          )}
+          {brand?.logo_url && (
+            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain" />
+          )}
+
+          {/* الكلام من الإعدادات بنفس شكل التصميم */}
+          <div className="pointer-events-none absolute inset-x-[8%] text-center" style={{ top: '4.6%' }}>
+            <p className="mx-auto max-w-[70%] text-[3.9cqw] font-bold leading-snug text-[#1f3a68] [text-shadow:0_0_1.2cqw_#fff,0_0_0.6cqw_#fff]">
+              {churchName}
+            </p>
+          </div>
+          <div className="pointer-events-none absolute inset-x-[20%] flex flex-col items-center text-center" style={{ top: '14.6%', height: '11%' }}>
+            {serviceName && (
+              <p className="text-[4.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]">
+                {serviceName}
+              </p>
+            )}
+          </div>
+          <p
+            className="pointer-events-none absolute inset-x-0 whitespace-nowrap text-center text-[7.2cqw] font-black leading-none text-[#b1262c] [text-shadow:0_0.3cqw_0_#fff,0_-0.3cqw_0_#fff,0.3cqw_0_0_#fff,-0.3cqw_0_0_#fff]"
+            style={{ top: '28.8%' }}
+          >
+            {T.kid_app_title}
+          </p>
+          <p
+            className="pointer-events-none absolute inset-x-0 whitespace-nowrap text-center text-[5.6cqw] leading-none text-[#8b5a1c] [text-shadow:0_0.2cqw_0_#fff3d6]"
+            style={{ top: '33.4%', fontFamily: "'GreatVibesEntry', cursive" }}
+          >
+            Sunday School Champions
+          </p>
+
+          {/* الفوتر من الإعدادات */}
+          <p
+            className="pointer-events-none absolute inset-x-0 text-center text-[2.7cqw] font-semibold text-[#6b5a3e]"
+            style={{ top: '95%' }}
+          >
+            {T.footer_text}
+          </p>
+
           {/* بوكس الكود اليدوي: فوق زرار الـ QR، نفس الـ 6 خانات */}
           <div
             className="absolute flex items-center rounded-[2.6cqw] border-2 border-[#e9cfa3] bg-[#fff8e4]/95 px-[1.4cqw] shadow-[0_0.8cqw_2.4cqw_rgba(40,22,8,.3)]"
@@ -209,19 +251,23 @@ export default function KidEntry({ onStaff }) {
           <button
             type="button"
             onClick={() => setScanning(true)}
-            aria-label="دخول بالكود السريع (QR)"
-            className="absolute rounded-[3cqw] bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
+            aria-label={T.kid_qr_button}
+            className="absolute flex items-center justify-center rounded-[3cqw] bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
             style={{ left: '24.5%', width: '52.5%', top: '88%', height: '5.4%' }}
-          />
+          >
+            <span className="text-[3.6cqw] font-extrabold text-[#3b2412] [text-shadow:0_0.2cqw_0_#f7dda6]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
+          </button>
 
           {/* دخول الخدام: كلمة "دخول الخدام" اللي تحت */}
           <button
             type="button"
             onClick={() => setStaffMode(true)}
-            aria-label="دخول الخدام"
-            className="absolute bg-transparent"
-            style={{ left: '36%', width: '28%', top: '96.6%', height: '2.8%' }}
-          />
+            aria-label={T.staff_open_button}
+            className="absolute grid place-items-center bg-transparent text-[2.4cqw] font-semibold text-[#6b5a3e] underline underline-offset-2"
+            style={{ left: '30%', width: '40%', top: '97.4%', height: '2.4%' }}
+          >
+            {T.staff_open_button}
+          </button>
 
           <LayoutToggle onClick={toggleLayout} />
         </div>
