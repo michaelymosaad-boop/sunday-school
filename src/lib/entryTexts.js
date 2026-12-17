@@ -21,7 +21,7 @@ export const ENTRY_TEXT_GROUPS = [
   {
     title: 'الفوتر',
     items: [
-      { key: 'footer_text', label: 'نص الفوتر', def: 'أسرة التربية الكنسية - جميع الحقوق محفوظة' },
+      { key: 'footer_text', label: 'نص الفوتر', def: 'أسرة التربية الكنسية - خدمة ابتدائى بنين' },
       { key: 'staff_open_button', label: 'زرار دخول الخدام والأدمن', def: 'دخول الخدام والأدمن' },
     ],
   },
