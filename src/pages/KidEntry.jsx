@@ -162,34 +162,34 @@ export default function KidEntry({ onStaff }) {
 
           {/* الشعارات من الإعدادات: الخدمة على الشمال، الكنيسة على اليمين */}
           {brand?.service_logo_url && (
-            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain mix-blend-multiply" />
+            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3%] top-[9%] h-[6.6%] w-[14%] object-contain mix-blend-multiply" />
           )}
           {brand?.logo_url && (
-            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain mix-blend-multiply" />
+            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3%] top-[9%] h-[6.6%] w-[14%] object-contain mix-blend-multiply" />
           )}
 
           {/* الكلام من الإعدادات بنفس شكل التصميم */}
-          <div className="pointer-events-none absolute inset-x-[8%] text-center" style={{ top: '4.6%' }}>
+          <div className="pointer-events-none absolute inset-x-[8%] text-center" style={{ top: '5.6%' }}>
             <p className="mx-auto max-w-[70%] text-[3.9cqw] font-bold leading-snug text-[#1f3a68] [text-shadow:0_0_1.2cqw_#fff,0_0_0.6cqw_#fff]">
               {churchName}
             </p>
           </div>
-          <div className="pointer-events-none absolute inset-x-[20%] flex flex-col items-center text-center" style={{ top: '19.6%', height: '8%' }}>
+          <div className="pointer-events-none absolute inset-x-[19%] flex flex-col items-center justify-center text-center" style={{ top: '16%', height: '12%' }}>
             {serviceName && (
-              <p className="text-[4.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]">
+              <p className="text-[6.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]">
                 {serviceName}
               </p>
             )}
           </div>
           <p
             className="pointer-events-none absolute inset-x-0 whitespace-nowrap text-center text-[7.2cqw] font-black leading-none text-[#b1262c] [text-shadow:0_0.3cqw_0_#fff,0_-0.3cqw_0_#fff,0.3cqw_0_0_#fff,-0.3cqw_0_0_#fff]"
-            style={{ top: '28.8%' }}
+            style={{ top: '30.6%' }}
           >
             {T.kid_app_title}
           </p>
           <p
             className="pointer-events-none absolute inset-x-0 whitespace-nowrap text-center text-[5.6cqw] leading-none text-[#8b5a1c] [text-shadow:0_0.2cqw_0_#fff3d6]"
-            style={{ top: '33.4%', fontFamily: "'GreatVibesEntry', cursive" }}
+            style={{ top: '34.8%', fontFamily: "'GreatVibesEntry', cursive" }}
           >
             Sunday School Champions
           </p>
