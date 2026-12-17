@@ -196,22 +196,6 @@ function KidMyData({ data }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-sm shadow">
-        <h3 className="font-black text-[#1d2f52]">سجل الحضور والنقاط</h3>
-        {data.scans.length === 0 && <p className="text-slate-500">مفيش تسجيلات لحد دلوقتي</p>}
-        {data.scans.map((r, i) => (
-          <div key={i} className="flex items-center justify-between gap-2 border-b border-[#f0e2c6] py-2 last:border-0">
-            <div className="flex min-w-0 flex-col">
-              <span className="font-bold text-[#1d2f52]">{r.event}</span>
-              <span className="text-xs text-[#7a5a2e]">{r.date}</span>
-            </div>
-            <div className="shrink-0 text-end text-xs text-[#1d2f52]">
-              <div>{r.position != null ? `المكان ${r.position}` : 'بدون مكان'}</div>
-              <div className="font-bold">{r.points} نقطة</div>
-            </div>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }
