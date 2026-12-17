@@ -76,11 +76,54 @@ export default function KidPublic({ code }) {
   return (
     <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
       <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
-        {tab === 'me' && <MeTab data={data} hideName />}
+        {tab === 'me' && (
+          <div className="flex flex-col gap-3">
+            <MeTab data={data} hideName />
+            <KidMyData data={data} />
+          </div>
+        )}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </main>
     </Shell>
+  );
+}
+
+/* ——— بياناتي: مطوية، زي شاشة الخادم ——— */
+function KidMyData({ data }) {
+  const [open, setOpen] = useState(false);
+  const attended = data.scans.filter((s) => s.position != null).length;
+  return (
+    <section aria-label="بياناتي" className="flex flex-col gap-3 border-t border-[#e9cfa3] pt-4">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 items-center justify-between rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-4 py-2.5 text-start text-lg font-black text-[#1d2f52] transition hover:border-[#d4af37]"
+      >
+        <span>بياناتي</span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 text-sm shadow">
+          <DataRow label="الاسم" value={data.name} />
+          <DataRow label="الفصل" value={data.class || '—'} />
+          <DataRow label="النقاط" value={data.points} />
+          <DataRow label="المركز" value={`${data.rank} من ${data.total}`} />
+          <DataRow label="مرات الحضور" value={attended} />
+          <DataRow label="عدد الفعاليات المسجلة" value={data.scans.length} />
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function DataRow({ label, value }) {
+  return (
+    <div className="flex flex-col rounded-xl bg-[#fff8e4] px-3 py-2">
+      <dt className="text-xs font-semibold text-[#7a5a2e]">{label}</dt>
+      <dd className="font-bold text-[#1d2f52]">{value}</dd>
+    </div>
   );
 }
 
