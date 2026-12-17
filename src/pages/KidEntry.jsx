@@ -143,10 +143,46 @@ export default function KidEntry({ onStaff }) {
         >
           <img src="/entry/alt-scene.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
+          {/* بوكس الكود اليدوي: فوق زرار الـ QR، نفس الـ 6 خانات */}
+          <div
+            className="absolute flex items-center rounded-[2.6cqw] border-2 border-[#e9cfa3] bg-[#fff8e4]/95 px-[1.4cqw] shadow-[0_0.8cqw_2.4cqw_rgba(40,22,8,.3)]"
+            style={{ left: '24.5%', width: '52.5%', top: '80.6%', height: '5.6%' }}
+          >
+            <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1cqw] ${!code && !focused ? 'invisible' : ''}`}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span
+                  key={i}
+                  className="grid place-items-center rounded-[1.2cqw] border border-[#e9cfa3] bg-white text-[4cqw] font-bold text-[#1d2f52]"
+                >
+                  {code[i] ?? ''}
+                </span>
+              ))}
+            </div>
+            {!code && !focused && (
+              <span className="pointer-events-none absolute inset-0 grid place-items-center text-[2.6cqw] text-[#7a5a2e]">
+                {T.kid_code_placeholder}
+              </span>
+            )}
+            <input
+              id="kid-code-alt"
+              ref={codeRef}
+              dir="ltr"
+              className="absolute inset-0 h-full w-full cursor-text opacity-0"
+              value={code}
+              maxLength={6}
+              autoCapitalize="characters"
+              autoComplete="off"
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChange={onCodeChange}
+              aria-label="كود الدخول"
+            />
+          </div>
+
           {err && (
             <p
               className="absolute inset-x-[10%] rounded-xl bg-white/95 py-1 text-center text-[2.6cqw] font-bold text-red-600 shadow"
-              style={{ top: '84%' }}
+              style={{ top: '77%' }}
             >
               {err}
             </p>
