@@ -14,6 +14,7 @@ import PendingRequests from '../components/PendingRequests.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
 import { useBranding } from '../components/ChurchBranding.jsx';
+import WelcomeBand from '../components/WelcomeBand.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
@@ -76,12 +77,7 @@ export default function AdminHome({ profile }) {
             </div>
           </div>
           <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
-            <img src="/entry/david.png" alt="" aria-hidden="true" className="h-20 w-auto shrink-0 object-contain sm:h-28" />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#f7dda6]">لوحة الأدمن</p>
-              <p className="text-sm font-bold text-[#fff8e4]">أهلاً بيك في خدمة مدارس الأحد</p>
-              <h1 className="text-2xl font-black text-white sm:text-3xl">أهلاً {profile.display_name}</h1>
-            </div>
+            <WelcomeBand label="لوحة الأدمن" name={profile.display_name} />
           </div>
         </header>
 

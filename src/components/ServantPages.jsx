@@ -34,15 +34,6 @@ export function ServantSummary({ onGo, profile }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4 border-b border-[#e9cfa3] pb-5">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-bold text-[#806039]">أهلاً بيك في خدمة مدارس الأحد</p>
-          <h2 className="text-2xl font-black text-[#1d2f52] sm:text-3xl">أهلاً {profile.display_name}</h2>
-          <p className="text-sm text-slate-600">تابع الخدمة وأدر بياناتها من مكان واحد.</p>
-        </div>
-        <img src="/entry/david.png" alt="" aria-hidden="true" className="h-28 w-auto shrink-0 object-contain sm:h-36" />
-      </div>
-
       <section aria-label="ملخص الخدمة" className="flex flex-col gap-3">
         <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">

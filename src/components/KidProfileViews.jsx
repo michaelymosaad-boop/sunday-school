@@ -40,7 +40,7 @@ export function withRanks(rowsSortedDesc) {
 }
 
 /* ——— بيانات المخدوم (إنت مين) ——— */
-export function MeTab({ data }) {
+export function MeTab({ data, hideName = false }) {
   return (
     <section className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow">
       {data.photo ? (
@@ -50,7 +50,7 @@ export function MeTab({ data }) {
           {data.name.charAt(0)}
         </div>
       )}
-      <h1 className="text-xl font-extrabold text-brand-900">{data.name}</h1>
+      {!hideName && <h1 className="text-xl font-extrabold text-brand-900">{data.name}</h1>}
       <p className="text-slate-500">{data.class}</p>
       <div className="grid w-full grid-cols-3 gap-3 pt-2">
         <Stat label="النقاط" value={data.points} />

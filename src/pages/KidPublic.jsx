@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
+import WelcomeBand from '../components/WelcomeBand.jsx';
 
 export default function KidPublic({ code }) {
   const [data, setData] = useState(null);
@@ -72,9 +73,9 @@ export default function KidPublic({ code }) {
   }
 
   return (
-    <Shell>
+    <Shell name={data.name}>
       <main className="mb-24 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
-        {tab === 'me' && <MeTab data={data} />}
+        {tab === 'me' && <MeTab data={data} hideName />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </main>
@@ -84,11 +85,11 @@ export default function KidPublic({ code }) {
 }
 
 /* ——— القالب العام + التنقل السفلي ——— */
-function Shell({ children }) {
+function Shell({ children, name }) {
   return (
     <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6">
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-md flex-col gap-5">
-        <RoleHeader title="صفحة المخدوم" />
+        <RoleHeader title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"} />
         {children}
       </div>
     </div>

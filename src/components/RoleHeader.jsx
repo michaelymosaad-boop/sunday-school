@@ -26,7 +26,7 @@ export default function RoleHeader({ title, action }) {
       </div>
       {title && (
         <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
-          <h1 className="text-xl font-black text-white sm:text-2xl">{title}</h1>
+          {typeof title === 'string' ? <h1 className="text-xl font-black text-white sm:text-2xl">{title}</h1> : title}
           {action}
         </div>
       )}

@@ -15,6 +15,7 @@ import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import { friendlyError } from '../lib/errors.js';
 import { BonusModal, MoveModal } from '../components/SummaryModals.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
+import WelcomeBand from '../components/WelcomeBand.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -48,7 +49,7 @@ export default function ServantHome({ profile }) {
   return (
     <div className="admin-church-shell church-role-theme flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5">
-      <RoleHeader title="لوحة الخادم" action={
+      <RoleHeader title={<WelcomeBand label="لوحة الخادم" name={profile.display_name} />} action={
         <button
           type="button"
           onClick={() => supabase.auth.signOut()}
