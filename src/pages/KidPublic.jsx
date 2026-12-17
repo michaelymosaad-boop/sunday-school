@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
+import QRCode from 'qrcode';
+import { BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
 import AppFooter from '../components/AppFooter.jsx';
@@ -12,7 +13,7 @@ export default function KidPublic({ code }) {
   const [allEvents, setAllEvents] = useState([]);
   const [boardSettings, setBoardSettings] = useState({});
   const [err, setErr] = useState('');
-  const [tab, setTab] = useState('me');
+  const [tab, setTab] = useState('home');
 
   useEffect(() => {
     let cancelled = false;
@@ -76,13 +77,8 @@ export default function KidPublic({ code }) {
   return (
     <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
       <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
-        {tab === 'me' && (
-          <div className="flex flex-col gap-3">
-            <h2 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h2>
-            <MeTab data={data} hideName />
-            <KidMyData data={data} />
-          </div>
-        )}
+        {tab === 'home' && <KidSummary />}
+        {tab === 'mydata' && <KidMyData data={data} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </main>
@@ -90,50 +86,123 @@ export default function KidPublic({ code }) {
   );
 }
 
-/* ——— بياناتي: مطوية، زي شاشة الخادم ——— */
+/* ——— الرئيسية: ملخص الخدمة زي شاشة الخادم والأدمن ——— */
+function KidSummary() {
+  const [counts, setCounts] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('public_summary_counts').then(({ data, error }) => {
+      if (alive) setCounts(error ? {} : data ?? {});
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const v = (k) => (counts ? counts[k] ?? '—' : '…');
+  return (
+    <section aria-label="ملخص الخدمة" className="flex flex-col gap-3">
+      <h2 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+        <SummaryTile label="المخدومين" value={v('kids')} />
+        <SummaryTile label="الخدام" value={v('servants')} />
+        <SummaryTile label="الفصول" value={v('classes')} />
+        <SummaryTile label="الفعاليات" value={v('events')} />
+      </div>
+    </section>
+  );
+}
+
+function SummaryTile({ label, value }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-2.5 text-center sm:p-4">
+      <span className="text-xl font-black text-[#1d2f52] sm:text-2xl">{value}</span>
+      <span className="text-sm font-semibold text-[#684a2c]">{label}</span>
+    </div>
+  );
+}
+
+/* ——— بياناتي: كل بيانات المخدوم المسجلة + الـ QR ——— */
 function KidMyData({ data }) {
-  const [open, setOpen] = useState(false);
+  const [qr, setQr] = useState(null);
+  const link = data.short_code
+    ? `${window.location.origin}${window.location.pathname}?k=${encodeURIComponent(data.short_code)}`
+    : null;
+
+  useEffect(() => {
+    if (!link) return;
+    let alive = true;
+    QRCode.toDataURL(link, { width: 220, margin: 1 })
+      .then((u) => alive && setQr(u))
+      .catch(() => alive && setQr(null));
+    return () => {
+      alive = false;
+    };
+  }, [link]);
+
   const attended = data.scans.filter((s) => s.position != null).length;
   return (
-    <section aria-label="بياناتي" className="flex flex-col gap-3 border-t border-[#e9cfa3] pt-4">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 items-center justify-between rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-4 py-2.5 text-start text-lg font-black text-[#1d2f52] transition hover:border-[#d4af37]"
-      >
-        <span>بياناتي</span>
-        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </button>
-      {open && (
-        <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 text-sm shadow">
-          <DataRow label="الاسم" value={data.name} />
-          <DataRow label="الفصل" value={data.class || '—'} />
-          <DataRow label="النقاط" value={data.points} />
-          <DataRow label="المركز" value={`${data.rank} من ${data.total}`} />
-          <DataRow label="مرات الحضور" value={attended} />
-          <DataRow label="عدد الفعاليات المسجلة" value={data.scans.length} />
-        </dl>
-      )}
-      {open && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-sm shadow">
-          <h3 className="font-black text-[#1d2f52]">سجل الحضور والنقاط</h3>
-          {data.scans.length === 0 && <p className="text-slate-500">مفيش تسجيلات لحد دلوقتي</p>}
-          {data.scans.map((r, i) => (
-            <div key={i} className="flex items-center justify-between gap-2 border-b border-[#f0e2c6] py-2 last:border-0">
-              <div className="flex min-w-0 flex-col">
-                <span className="font-bold text-[#1d2f52]">{r.event}</span>
-                <span className="text-xs text-[#7a5a2e]">{r.date}</span>
-              </div>
-              <div className="shrink-0 text-end text-xs text-[#1d2f52]">
-                <div>{r.position != null ? `المكان ${r.position}` : 'بدون مكان'}</div>
-                <div className="font-bold">{r.points} نقطة</div>
-              </div>
+    <section aria-label="بياناتي" className="flex flex-col gap-4">
+      <h2 className="text-lg font-black text-[#1d2f52]">بياناتي</h2>
+
+      <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow">
+        <div className="flex items-center gap-4">
+          {data.photo ? (
+            <img src={data.photo} alt={data.name} className="h-20 w-20 shrink-0 rounded-full object-cover" />
+          ) : (
+            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]">
+              {data.name.charAt(0)}
             </div>
-          ))}
+          )}
+          <h3 className="min-w-0 text-xl font-black leading-snug text-[#1d2f52]">{data.name}</h3>
         </div>
-      )}
+
+        <dl className="grid grid-cols-2 gap-2 text-sm">
+          <DataRow label="الفصل" value={data.class || '—'} />
+          <DataRow label="الأسرة" value={data.family || '—'} />
+          <DataRow label="كود الدخول" value={<span dir="ltr" className="font-mono tracking-widest">{data.short_code || '—'}</span>} />
+          <DataRow label="عدد مرات الحضور" value={attended} />
+        </dl>
+
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3">
+          {qr ? <img src={qr} alt="QR الكارت" className="h-40 w-40 max-w-full" /> : <div className="h-40 w-40" />}
+          <span className="text-xs font-semibold text-[#7a5a2e]">QR الكارت</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <StatBox label="إجمالي النقاط" value={data.points} />
+          <StatBox label="الترتيب في الخدمة" value={`${data.rank} / ${data.total}`} />
+          <StatBox label="الترتيب في الأسرة" value={data.family_rank ?? '—'} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-sm shadow">
+        <h3 className="font-black text-[#1d2f52]">سجل الحضور والنقاط</h3>
+        {data.scans.length === 0 && <p className="text-slate-500">مفيش تسجيلات لحد دلوقتي</p>}
+        {data.scans.map((r, i) => (
+          <div key={i} className="flex items-center justify-between gap-2 border-b border-[#f0e2c6] py-2 last:border-0">
+            <div className="flex min-w-0 flex-col">
+              <span className="font-bold text-[#1d2f52]">{r.event}</span>
+              <span className="text-xs text-[#7a5a2e]">{r.date}</span>
+            </div>
+            <div className="shrink-0 text-end text-xs text-[#1d2f52]">
+              <div>{r.position != null ? `المكان ${r.position}` : 'بدون مكان'}</div>
+              <div className="font-bold">{r.points} نقطة</div>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
+  );
+}
+
+function StatBox({ label, value }) {
+  return (
+    <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-2 text-center">
+      <span className="text-lg font-black text-[#1d2f52]">{value}</span>
+      <span className="text-xs font-semibold text-[#684a2c]">{label}</span>
+    </div>
   );
 }
 
@@ -169,9 +238,10 @@ function Center({ children }) {
 
 function BottomNav({ tab, setTab }) {
   const items = [
-    { id: 'me', label: 'إنت مين' },
+    { id: 'home', label: 'الرئيسية' },
     { id: 'board', label: 'الترتيب' },
     { id: 'points', label: 'نقاطي' },
+    { id: 'mydata', label: 'بياناتي' },
   ];
   return (
     <nav aria-label="أقسام صفحة المخدوم" className="no-print flex w-full gap-2 rounded-2xl border border-[#e9cfa3] bg-[#3b2412] p-2 shadow-lg">
