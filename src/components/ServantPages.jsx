@@ -279,7 +279,7 @@ export function ServantEvents({ eventPerms = { add: false, edit: false, delete: 
 // ——— الإعدادات: ترتيب التابات (على الجهاز ده) ———
 export function ServantSettings({ order, setOrder }) {
   return (
-    <SettingsAccordion defaultOpen="ترتيب التابات">
+    <SettingsAccordion>
       <div className="flex flex-col gap-4">
         <SettingsGroup title="ترتيب التابات">
           <TabOrderSettings tabs={SERVANT_TABS} order={order} setOrder={setOrder} />
