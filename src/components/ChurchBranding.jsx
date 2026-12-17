@@ -111,7 +111,7 @@ export function useEntryTexts() {
     let active = true;
     supabase
       .from('church_settings')
-      .select('theme')
+      .select('message,theme')
       .eq('id', 1)
       .maybeSingle()
       .then(({ data }) => {
@@ -122,6 +122,9 @@ export function useEntryTexts() {
     };
   }, []);
   const texts = mergeEntryTexts(row?.theme?.texts);
+  // الرسالة الترحيبية: لو الأدمن كاتبها في الهوية (رسالة ترحيبية) بتتعرض هي، ولو فاضية بيتعرض نص الشاشة
+  const identityMsg = (row?.message ?? '').trim();
+  if (identityMsg) texts.welcome_message = identityMsg;
   // _style: أحجام وخطوط كل نص
   return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
 }

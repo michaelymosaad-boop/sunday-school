@@ -1026,7 +1026,8 @@ function SummaryTab({ event, profile, ended, date }) {
   const [moveScan, setMoveScan] = useState(null);
 
   const canBonus = profile.role === 'admin' || ['direct', 'approve'].includes(profile.permissions?.adjust);
-  const canMove = (s) => !ended && (profile.role === 'admin' || s.scanned_by === profile.id);
+  const canMoveAny = profile.role === 'admin' || ['direct', 'approve'].includes(profile.permissions?.adjust);
+  const canMove = (s) => !ended && (canMoveAny || s.scanned_by === profile.id);
 
   const load = useCallback(async () => {
     const [sc, k, c] = await Promise.all([
