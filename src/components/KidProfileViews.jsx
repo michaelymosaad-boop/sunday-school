@@ -146,8 +146,13 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
   const [scopeLocal, setScopeLocal] = useState(() => showGlobalRank ? 'all' : 'class');
   const scope = scopeProp ?? scopeLocal;
   const setScope = onScopeChange ?? setScopeLocal;
-  // الفصل: الخادم/الأدمن بيختاره من القايمة، والمخدوم بيشوف فصله هو
-  const activeClass = classNames ? classFilter : data.class;
+  // المخدوم نفسه (مفيش قايمة فصول من بره ولا اختيار مخدوم): نفس فلتر الأدمن والخادم، بس الفصول كلها بتتعرض جوه القايمة
+  const isKid = !classNames && !onKidClick;
+  const [classLocal, setClassLocal] = useState(data.class ?? null);
+  const kidClassNames = useMemo(() => [...new Set(board.map((r) => r.class_name).filter(Boolean))].sort(), [board]);
+  const effClassNames = isKid ? kidClassNames : classNames;
+  // الفصل: الخادم/الأدمن بيختاره من القايمة، والمخدوم بيبدأ بفصله ويقدر يختار فصل تاني
+  const activeClass = isKid ? classLocal : classNames ? classFilter : data.class;
 
   const rows = useMemo(() => {
     const base = scope === 'class' && activeClass ? board.filter((r) => r.class_name === activeClass) : board;
@@ -161,8 +166,6 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
   const meShown = top.some((r) => r.kid_id === meId) || rest.some((r) => r.kid_id === meId);
 
   const dName = (full) => displayName(full, nameFormat);
-  // المخدوم نفسه (مفيش قايمة فصول ولا اختيار مخدوم): فلتر بخيارين بس
-  const isKid = !classNames && !onKidClick;
 
   return (
     <div className="space-y-4">
@@ -172,25 +175,16 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
       {showGlobalRank && (
         <div className="space-y-2">
           <div className="flex gap-2">
-            {isKid ? (
-              <>
-                <Chip active={scope === 'class'} onClick={() => setScope('class')}>فصلي</Chip>
-                <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
-              </>
-            ) : (
-              <>
-                <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
-                <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'الفصل' : 'فصلي بس'}</Chip>
-              </>
-            )}
+            <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
+            <Chip active={scope === 'class'} onClick={() => setScope('class')}>{isKid ? 'الفصول' : onKidClick ? 'الفصل' : 'فصلي بس'}</Chip>
           </div>
-          {scope === 'class' && classNames && (
+          {scope === 'class' && effClassNames && (
             <select
               value={activeClass ?? ''}
-              onChange={(e) => onClassChange?.(e.target.value)}
+              onChange={(e) => (isKid ? setClassLocal(e.target.value) : onClassChange?.(e.target.value))}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold text-brand-900"
             >
-              {classNames.map((c) => (
+              {effClassNames.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
