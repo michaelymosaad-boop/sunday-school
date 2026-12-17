@@ -50,6 +50,23 @@ function LayoutToggle({ onClick }) {
   );
 }
 
+// الشكل الجديد (القوس): بيتحفظ على الجهاز ده لحد ما نتأكد منه ونمسح القديم
+const ENTRY_LAYOUT_KEY = 'entry_layout';
+function readAltPref() {
+  try {
+    return window.localStorage.getItem(ENTRY_LAYOUT_KEY) === 'alt';
+  } catch {
+    return false;
+  }
+}
+function writeAltPref(v) {
+  try {
+    window.localStorage.setItem(ENTRY_LAYOUT_KEY, v ? 'alt' : 'classic');
+  } catch {
+    /* مفيش تخزين: الزرار بيشتغل لحد ما الصفحة تتقفل */
+  }
+}
+
 export default function KidEntry({ onStaff }) {
   const T = useEntryTexts();
   const [code, setCode]       = useState('');
@@ -57,9 +74,9 @@ export default function KidEntry({ onStaff }) {
   const [scanning, setScanning] = useState(false);
   const [staffMode, setStaffMode] = useState(false);
   const [focused, setFocused] = useState(false);
-  // زرار التغيير: الشكل الجديد لسه هيتعمل، ودلوقتي بيبدل بس المتغير ده
-  const [, setLayoutAlt] = useState(false);
+  const [alt, setAlt] = useState(readAltPref);
   const codeRef = useRef(null);
+  const toggleLayout = () => setAlt((v) => { writeAltPref(!v); return !v; });
   const brand = useBranding('login');
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
@@ -127,6 +144,120 @@ export default function KidEntry({ onStaff }) {
     filter: 'drop-shadow(0 1.2px 1px rgba(45,18,0,.72))',
   };
 
+  // الشكل الجديد: صورة القوس فيها مساحات فاضية، والكلام والزراير فوقها
+  if (alt) {
+    return (
+      <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
+        <style>{ENTRY_FONTS}</style>
+        <div
+          className="relative overflow-hidden"
+          style={{
+            width: 'min(100vw, calc(100dvh * 672 / 1475))',
+            aspectRatio: '672 / 1475',
+            containerType: 'inline-size',
+            fontFamily: SANS,
+          }}
+        >
+          <img src="/entry/entry-arch.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+
+          {/* اسم الكنيسة والخدمة (أعلى اللوح الخشب) */}
+          <p className="pointer-events-none absolute inset-x-[8%] text-center text-[3.4cqw] font-bold text-[#4b2e14]" style={{ top: '50.8%' }}>
+            {churchName}
+          </p>
+          {serviceName && (
+            <p className="pointer-events-none absolute inset-x-[8%] text-center text-[3cqw] font-semibold text-[#6b4a22]" style={{ top: '53%' }}>
+              {serviceName}
+            </p>
+          )}
+
+          {/* عنوان التطبيق على الشريط الكريمي */}
+          <h2 className="pointer-events-none absolute inset-x-[12%] text-center text-[5cqw] font-black leading-none text-[#7a2a1c]" style={{ top: '56.2%' }}>
+            {T.kid_app_title}
+          </h2>
+
+          {/* الترحيب والنقط داخل القوس الأبيض */}
+          <h3 className="pointer-events-none absolute inset-x-[14%] text-center text-[4.4cqw] font-black leading-tight text-[#3b2412]" style={{ top: '63%' }}>
+            {T.kid_title}
+          </h3>
+          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[3cqw] font-semibold text-[#5a3a17]" style={{ top: '66.6%' }}>
+            {T.welcome_message}
+          </p>
+          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] text-[#5a3a17]" style={{ top: '69.2%' }}>
+            {T.kid_points_label} {T.kid_points_list}
+          </p>
+
+          {/* بوكس الكود اليدوي */}
+          <label htmlFor="kid-code-alt" className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] font-bold text-[#3b2412]" style={{ top: '71.6%' }}>
+            {T.kid_code_label}
+          </label>
+          <div
+            className="absolute flex items-center rounded-[2.6cqw] border-2 border-[#c9a46a] bg-[#fffaf0] px-[1.4cqw]"
+            style={{ left: '24%', width: '52%', top: '73.6%', height: '4.4%' }}
+          >
+            <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1cqw] ${!code && !focused ? 'invisible' : ''}`}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className="grid place-items-center rounded-[1.2cqw] border border-[#e9cfa3] bg-white text-[4cqw] font-bold text-[#1d2f52]">
+                  {code[i] ?? ''}
+                </span>
+              ))}
+            </div>
+            {!code && !focused && (
+              <span className="pointer-events-none absolute inset-0 grid place-items-center text-[2.6cqw] text-[#7a5a2e]">
+                {T.kid_code_placeholder}
+              </span>
+            )}
+            <input
+              id="kid-code-alt"
+              ref={codeRef}
+              dir="ltr"
+              className="absolute inset-0 h-full w-full cursor-text opacity-0"
+              value={code}
+              maxLength={6}
+              autoCapitalize="characters"
+              autoComplete="off"
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChange={onCodeChange}
+              aria-label="كود الدخول"
+            />
+          </div>
+
+          {/* زرار الـ QR على الشريط الذهبي */}
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            className="absolute flex items-center justify-center rounded-full bg-transparent text-[3.6cqw] font-extrabold text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
+            style={{ left: '24%', width: '52%', top: '78.6%', height: '4.2%' }}
+            aria-label={T.kid_qr_button}
+          >
+            <span style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
+          </button>
+
+          {err && (
+            <p className="absolute inset-x-[10%] text-center text-[2.6cqw] font-bold text-red-600" style={{ top: '84.6%' }}>
+              {err}
+            </p>
+          )}
+
+          {/* الفوتر ودخول الخدام داخل الشريط الكريمي السفلي */}
+          <p className="pointer-events-none absolute inset-x-0 text-center text-[2.6cqw] font-semibold text-[#5a3a17]" style={{ top: '87%' }}>
+            {T.footer_text}
+          </p>
+          <button
+            type="button"
+            onClick={() => setStaffMode(true)}
+            className="absolute bg-transparent text-[2.4cqw] font-semibold text-[#5a3a17] underline underline-offset-2"
+            style={{ left: '34%', width: '32%', top: '89.6%', height: '2.4%' }}
+          >
+            {T.staff_open_button}
+          </button>
+
+          <LayoutToggle onClick={toggleLayout} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
       <style>{ENTRY_FONTS}</style>
@@ -149,7 +280,7 @@ export default function KidEntry({ onStaff }) {
         }}
       >
         <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
-        <LayoutToggle onClick={() => setLayoutAlt((v) => !v)} />
+        <LayoutToggle onClick={toggleLayout} />
         {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
         {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
         <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
