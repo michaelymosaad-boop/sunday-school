@@ -77,8 +77,7 @@ export default function KidPublic({ code }) {
   return (
     <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
       <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
-        {tab === 'home' && <KidSummary />}
-        {tab === 'mydata' && <KidMyData data={data} />}
+        {tab === 'home' && <KidSummary data={data} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </main>
@@ -87,7 +86,7 @@ export default function KidPublic({ code }) {
 }
 
 /* ——— الرئيسية: ملخص الخدمة زي شاشة الخادم والأدمن ——— */
-function KidSummary() {
+function KidSummary({ data }) {
   const [counts, setCounts] = useState(null);
 
   useEffect(() => {
@@ -110,7 +109,27 @@ function KidSummary() {
         <SummaryTile label="الفصول" value={v('classes')} />
         <SummaryTile label="الفعاليات" value={v('events')} />
       </div>
+      <KidMyDataToggle data={data} />
     </section>
+  );
+}
+
+// بياناتي مطوية تحت الملخص زي شاشة الخادم
+function KidMyDataToggle({ data }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-3 border-t border-[#e9cfa3] pt-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 items-center justify-between rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-4 py-2.5 text-start text-lg font-black text-[#1d2f52] transition hover:border-[#d4af37]"
+      >
+        <span>بياناتي</span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && <KidMyData data={data} />}
+    </div>
   );
 }
 
@@ -144,7 +163,6 @@ function KidMyData({ data }) {
   const attended = data.scans.filter((s) => s.position != null).length;
   return (
     <section aria-label="بياناتي" className="flex flex-col gap-4">
-      <h2 className="text-lg font-black text-[#1d2f52]">بياناتي</h2>
 
       <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow">
         <div className="flex items-center gap-4">
@@ -162,6 +180,7 @@ function KidMyData({ data }) {
           <DataRow label="الفصل" value={data.class || '—'} />
           <DataRow label="الأسرة" value={data.family || '—'} />
           <DataRow label="كود الدخول" value={<span dir="ltr" className="font-mono tracking-widest">{data.short_code || '—'}</span>} />
+          <DataRow label="الرقم" value={<span dir="ltr">{data.phone || '—'}</span>} />
           <DataRow label="عدد مرات الحضور" value={attended} />
         </dl>
 
@@ -241,7 +260,6 @@ function BottomNav({ tab, setTab }) {
     { id: 'home', label: 'الرئيسية' },
     { id: 'board', label: 'الترتيب' },
     { id: 'points', label: 'نقاطي' },
-    { id: 'mydata', label: 'بياناتي' },
   ];
   return (
     <nav aria-label="أقسام صفحة المخدوم" className="no-print flex w-full gap-2 rounded-2xl border border-[#e9cfa3] bg-[#3b2412] p-2 shadow-lg">
