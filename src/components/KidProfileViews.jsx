@@ -171,21 +171,12 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
     <div className="space-y-4">
       {showVerse && <VerseBanner />}
 
-      {/* تاب التبديل بين الكل / الفصل — بيظهر بس لو الترتيب العام مفعّل */}
-      {showGlobalRank && (
+      {/* تاب التبديل بين الكل / الفصل — بيظهر بس لو الترتيب العام مفعّل. المخدوم: القايمة جوه البوديوم */}
+      {showGlobalRank && !isKidView && (
         <div className="space-y-2">
           <div className="flex gap-2">
-            {isKid ? (
-              <>
-                <Chip active={scope === 'class'} onClick={() => setScope('class')}>فصلي</Chip>
-                <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
-              </>
-            ) : (
-              <>
-                <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
-                <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'الفصل' : 'فصلي بس'}</Chip>
-              </>
-            )}
+            <Chip active={scope === 'all'} onClick={() => setScope('all')}>الخدمة كلها</Chip>
+            <Chip active={scope === 'class'} onClick={() => setScope('class')}>{onKidClick ? 'الفصل' : 'فصلي بس'}</Chip>
           </div>
           {scope === 'class' && effClassNames && (
             <select
@@ -203,6 +194,18 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
 
       <div className="relative flex items-end justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-brand-50 to-white p-4 pt-8 shadow">
         <FloatingStars />
+        {/* المخدوم: نفس القايمة اللي عند الأدمن والخادم في ركن البوديوم، بس خيارين: الخدمة كلها / فصلي */}
+        {isKidView && showGlobalRank && (
+          <select
+            aria-label="نطاق الترتيب"
+            value={scope}
+            onChange={(e) => setScope(e.target.value)}
+            className="absolute end-3 top-3 z-10 w-auto min-w-[7.5rem] max-w-[55%] rounded-lg border border-[#e9cfa3] bg-white px-2 py-1.5 text-xs font-bold text-[#1d2f52] shadow-sm"
+          >
+            <option value="all">الخدمة كلها</option>
+            <option value="class">فصلي</option>
+          </select>
+        )}
         {[1, 0, 2].map((slotIdx, i) => {
           const r = top[slotIdx];
           const place = i === 1 ? 1 : i === 0 ? 2 : 3;
