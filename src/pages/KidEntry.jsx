@@ -174,9 +174,9 @@ export default function KidEntry({ onStaff }) {
               {churchName}
             </p>
           </div>
-          <div className="pointer-events-none absolute inset-x-[19%] flex flex-col items-center justify-center text-center" style={{ top: '16%', height: '12%' }}>
+          <div className="pointer-events-none absolute inset-x-[21%] flex flex-col items-center justify-center text-center" style={{ top: '16%', height: '12%' }}>
             {serviceName && (
-              <p className="text-[6.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]">
+              <p className="text-[5.6cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]">
                 {serviceName}
               </p>
             )}
@@ -251,7 +251,7 @@ export default function KidEntry({ onStaff }) {
           <div
             aria-hidden="true"
             className="pointer-events-none absolute rounded-[3cqw] border-2 border-[#8a5a2a] bg-gradient-to-b from-[#e7b87a] via-[#cf9a5c] to-[#b07a40] shadow-[0_0.8cqw_2cqw_rgba(60,30,8,.35)]"
-            style={{ left: '22%', width: '56%', top: '86.6%', height: '7.6%' }}
+            style={{ left: '24%', width: '53%', top: '87.6%', height: '5.8%' }}
           />
 
           {/* زرار الدخول بالكود السريع (QR) على اللافتة المعلقة */}
@@ -260,7 +260,7 @@ export default function KidEntry({ onStaff }) {
             onClick={() => setScanning(true)}
             aria-label={T.kid_qr_button}
             className="absolute flex items-center justify-center rounded-[3cqw] bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
-            style={{ left: '24.5%', width: '52.5%', top: '88%', height: '5.4%' }}
+            style={{ left: '24%', width: '53%', top: '87.8%', height: '5.8%' }}
           >
             <span className="text-[3.6cqw] font-extrabold text-[#3b2412]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
           </button>
