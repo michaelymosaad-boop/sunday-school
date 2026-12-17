@@ -56,15 +56,6 @@ export default function AdminHome({ profile }) {
     <div className="admin-church-shell flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 sm:gap-5">
         <header className="no-print flex flex-col items-center gap-4 text-center">
-          <div className="flex w-full justify-end">
-          <button
-            type="button"
-            onClick={() => supabase.auth.signOut()}
-            className="rounded-xl border border-[#e9cfa3]/70 px-4 py-2 text-sm font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            خروج
-          </button>
-          </div>
           <div className="flex w-full items-center justify-between gap-3">
             <BrandLogo src={branding?.logo_url} alt={branding?.church_name || 'شعار الكنيسة'} />
             <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
@@ -80,6 +71,13 @@ export default function AdminHome({ profile }) {
               <p className="text-sm font-semibold text-[#f7dda6]">أبطال مدارس الأحد</p>
               <h1 className="text-2xl font-black text-white sm:text-3xl">لوحة الأدمن</h1>
             </div>
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="rounded-xl border border-[#e9cfa3]/70 px-4 py-2 text-sm font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              خروج
+            </button>
           </div>
         </header>
 
