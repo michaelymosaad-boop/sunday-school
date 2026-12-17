@@ -16,6 +16,7 @@ import { friendlyError } from '../lib/errors.js';
 import { BonusModal, MoveModal } from '../components/SummaryModals.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
+import AppFooter from '../components/AppFooter.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -83,7 +84,7 @@ export default function ServantHome({ profile }) {
         {section === 'suggest' && <ServantSuggest />}
         {section === 'servants' && <ServantServantsList />}
       </main>
-      <footer className="no-print mt-auto pt-3 text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
+      <AppFooter />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import { MeTab, BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfileViews.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
+import AppFooter from '../components/AppFooter.jsx';
 
 export default function KidPublic({ code }) {
   const [data, setData] = useState(null);
@@ -94,6 +95,7 @@ function Shell({ children, name }) {
           onSignOut={name ? () => { window.location.href = window.location.pathname; } : undefined}
         />
         {children}
+        <AppFooter />
       </div>
     </div>
   );

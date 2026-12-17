@@ -9,7 +9,7 @@ export default function WelcomeBand({ label, name }) {
       <div className="min-w-0 text-start">
         <p className="text-sm font-semibold text-[#f7dda6]">{label}</p>
         <p className="text-sm font-bold text-[#fff8e4]">أهلاً بيك في خدمة مدارس الأحد</p>
-        <h1 className="flex flex-col text-2xl font-black leading-tight text-white sm:text-3xl">
+        <h1 className="flex flex-col text-xl font-black leading-tight text-white sm:text-2xl">
           <span>أهلاً {first}</span>
           {rest && <span>{rest}</span>}
         </h1>

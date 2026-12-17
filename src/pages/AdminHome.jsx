@@ -15,6 +15,7 @@ import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
 import WelcomeBand from '../components/WelcomeBand.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
+import AppFooter from '../components/AppFooter.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
@@ -116,16 +117,7 @@ export default function AdminHome({ profile }) {
           {tab === 'suggestions' && <AdminSuggestions />}
           {tab === 'settings' && <AdminSettings tabOrder={tabOrder} setTabOrder={setTabOrder} profile={profile} focus={settingsFocus} />}
         </main>
-<footer className="no-print mt-auto border-t border-[#f7dda6]/15 py-3 text-center text-[#f7dda6]">
-  <div className="mx-auto max-w-4xl space-y-1.5 px-4">
-    <p className="text-sm font-medium tracking-wide">
-      أسرة التربية الكنسية - خدمة ابتدائى بنين
-    </p>
-    <p className="text-xs font-normal text-[#f7dda6]/75">
-      &copy; 2026 جميع الحقوق محفوظة
-    </p>
-  </div>
-</footer>
+<AppFooter />
       </div>
     </div>
   );
