@@ -1,7 +1,8 @@
--- تسجيل الحضور بعد انتهاء الفعالية (record_scan_past / staff_record_past):
---   الأدمن: دايماً.
---   الخادم: لو معاه صلاحية "أدمن" (admin = direct)، أو "تعديل الحضور" (بيسجل مباشرة زي الأدمن)،
---   أو "تسجيل حضور بعد انتهاء الفعالية" (past_scan) حسب قيمتها (مباشرة / بموافقة الأدمن).
+-- تسجيل الحضور بعد انتهاء الفعالية + الموافقات:
+--   الأدمن الأساسي: كل حاجة من غير صلاحية.
+--   خادم الأدمن (صلاحية admin = direct): زي الأدمن في التسجيل المتأخر والموافقات.
+--   تسجيل حضور بعد انتهاء الفعالية (past_scan): مباشر أو بموافقة الأدمن (حسب القيمة).
+--   تعديل الحضور (attendance_edit) مش بيدي التسجيل بعد الفعالية؛ ده وقت الفعالية (شغل منفصل).
 
 create or replace function public.record_scan_past(
   p_card_code text,
@@ -62,10 +63,6 @@ begin
   end if;
 
   v_value := coalesce(v_prof.permissions->>'past_scan', 'none');
-  -- صاحب صلاحية تعديل الحضور بيسجل مباشرة زي الأدمن
-  if coalesce(v_prof.permissions->>'attendance_edit', 'none') in ('direct', 'approve') then
-    v_value := 'direct';
-  end if;
   if v_value not in ('direct', 'approve') then
     raise exception 'مش مسموحلك تسجل حضور بعد انتهاء الفعالية';
   end if;
@@ -112,5 +109,95 @@ begin
   returning id into v_req_id;
 
   return jsonb_build_object('type', 'pending', 'request_id', v_req_id, 'kid', v_kid.full_name);
+end;
+$$;
+
+create or replace function public.decide_request(p_id bigint, p_approve boolean)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_req    public.requests;
+  v_kid_id bigint;
+  v_ids    bigint[];
+  v_res    jsonb;
+begin
+  -- الأدمن الأساسي، أو خادم الأدمن (صلاحية admin = direct)
+  if not (public.is_admin() or coalesce(public.my_permission('admin'), 'none') = 'direct') then
+    raise exception 'للأدمن بس';
+  end if;
+
+  select * into v_req from public.requests
+    where id = p_id and status = 'pending'
+    for update;
+  if not found then
+    raise exception 'الطلب ده اتعالج قبل كده';
+  end if;
+
+  if p_approve and v_req.kind = 'add_kid' then
+    if exists (
+      select 1 from public.kids
+      where class_id = (v_req.payload->>'class_id')::bigint
+        and full_name = v_req.payload->>'full_name'
+    ) then
+      raise exception 'الاسم ده موجود قبل كده في الفصل';
+    end if;
+    insert into public.kids (full_name, family_name, class_id)
+    values (
+      v_req.payload->>'full_name',
+      v_req.payload->>'family_name',
+      (v_req.payload->>'class_id')::bigint
+    )
+    returning id into v_kid_id;
+
+  elsif p_approve and v_req.kind = 'edit_kid' then
+    perform public._kid_edit(
+      (v_req.payload->>'kid_id')::bigint,
+      v_req.payload->>'full_name',
+      v_req.payload->>'family_name',
+      nullif(v_req.payload->>'class_id', '')::bigint,
+      v_req.payload->>'phone',
+      v_req.payload->>'birth',
+      'direct'
+    );
+
+  elsif p_approve and v_req.kind = 'adjust_points' then
+    select array_agg(x::bigint) into v_ids
+    from jsonb_array_elements_text(v_req.payload->'kid_ids') x;
+
+    perform public._grant_missed_points(
+      (v_req.payload->>'event_id')::bigint,
+      (v_req.payload->>'service_date')::date,
+      coalesce(v_ids, '{}'),
+      (v_req.payload->>'points')::int
+    );
+
+  elsif p_approve and v_req.kind = 'event_change' then
+    perform public._apply_event_change(
+      v_req.payload->>'action',
+      nullif(v_req.payload->>'event_id', '')::bigint,
+      v_req.payload->'data'
+    );
+
+  elsif p_approve and v_req.kind = 'past_scan' then
+    v_res := public._insert_past_scan(
+      (v_req.payload->>'kid_id')::bigint,
+      (v_req.payload->>'event_id')::bigint,
+      (v_req.payload->>'service_date')::date,
+      (v_req.payload->>'position')::int,
+      v_req.requested_by
+    );
+    if v_res->>'type' <> 'ok' then
+      raise exception 'الحضور ده اتسجل قبل كده';
+    end if;
+  end if;
+
+  update public.requests
+    set status = case when p_approve then 'approved' else 'rejected' end,
+        decided_by = (select auth.uid()),
+        decided_at = now()
+    where id = p_id;
+
+  return jsonb_build_object('type', 'ok', 'kid_id', v_kid_id);
 end;
 $$;
