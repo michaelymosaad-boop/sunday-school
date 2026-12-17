@@ -50,6 +50,23 @@ function writeAltPref(v) {
   }
 }
 
+// زرار تبديل الشكل: أيقونة صغيرة في الزاوية تحت على الشمال
+function LayoutToggle({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="تغيير شكل الصفحة"
+      title="تغيير شكل الصفحة"
+      className="absolute bottom-[1.2%] left-[2.5%] z-20 grid h-[8cqw] w-[8cqw] place-items-center rounded-full border border-[#f1dcb4]/80 bg-[#3b2412]/70 text-[#f7dda6] shadow-md backdrop-blur-sm transition active:scale-95"
+    >
+      <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 7h11l-3-3M17 17H6l3 3" />
+      </svg>
+    </button>
+  );
+}
+
 export default function KidEntry({ onStaff }) {
   const T = useEntryTexts();
   const [code, setCode]       = useState('');
@@ -206,14 +223,7 @@ export default function KidEntry({ onStaff }) {
             style={{ left: '36%', width: '28%', top: '96.6%', height: '2.8%' }}
           />
 
-          <button
-            type="button"
-            onClick={toggleLayout}
-            className="absolute rounded-md bg-black/35 px-1.5 py-0.5 text-[2.4cqw] font-bold text-amber-100"
-            style={{ right: '3%', top: '93.6%' }}
-          >
-            الشكل الأساسي
-          </button>
+          <LayoutToggle onClick={toggleLayout} />
         </div>
       </div>
     );
@@ -241,6 +251,7 @@ export default function KidEntry({ onStaff }) {
         }}
       >
         <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
+        <LayoutToggle onClick={toggleLayout} />
         {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
         {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
         <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
@@ -370,13 +381,6 @@ export default function KidEntry({ onStaff }) {
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
-          <button
-            type="button"
-            onClick={toggleLayout}
-            className="-m-2 p-2 text-[10px] font-bold text-amber-100 underline underline-offset-2 hover:text-white"
-          >
-            شكل تاني
-          </button>
           <button
             type="button"
             onClick={() => setStaffMode(true)}
