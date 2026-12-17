@@ -7,7 +7,6 @@ export const PERM_LABEL = {
   past_scan: 'تسجيل حضور بعد انتهاء الفعالية',
   // صلاحيات أجزاء من شغل الأدمن (لسه متفعلتش: هتتفعل مع الشاشات وقاعدة البيانات)
   kids_manage: 'إدارة المخدومين والفصول (إضافة وتعديل وصور وفصول)',
-  servants_add: 'عرض وإضافة الخدام',
   messages: 'إرسال الرسائل',
   settings_page: 'إعدادات الأدمن (البصمة، الآيات، ترتيب التابات، إعدادات المخدومين)',
 };
@@ -15,7 +14,7 @@ export const PERM_LABEL = {
 // `live` = متفعلة على السيرفر دلوقتي
 export const PERM_LIVE = {
   adjust: true, attendance_edit: true, edit_event: true, reports: true, past_scan: true,
-  kids_manage: true, servants_add: true, messages: true, settings_page: true,
+  kids_manage: true, messages: true, settings_page: true,
 };
 
 // إجراءات الفعاليات اللي الصلاحية بتغطيها (تعديل الفعاليات = واحدة أو أكتر منهم)

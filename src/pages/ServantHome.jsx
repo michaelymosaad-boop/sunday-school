@@ -7,7 +7,7 @@ import AdminSettings from './AdminSettings.jsx';
 import { ServantSummary, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
-import ServantAddServant from '../components/ServantAddServant.jsx';
+import ServantServantsList from '../components/ServantServantsList.jsx';
 import MessagesCenter from '../components/MessagesCenter.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
 import { cacheSet, cacheGet, cachedKidByCode, fetchKidsAndClasses, isTodayOrYesterdayCairo, cairoDay, HOUR } from '../lib/offlineCache.js';
@@ -25,11 +25,7 @@ export default function ServantHome({ profile }) {
   const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
-  // تبويب "الخدام" بيظهر بس لو الأدمن مدّاه صلاحية "عرض وإضافة الخدام" (مباشرة)
-  const canAddServants = profile.permissions?.servants_add === 'direct';
   const canSendMessages = ['direct', 'approve'].includes(profile.permissions?.messages);
-  const tabsList = canAddServants ? [...SERVANT_TABS, { key: 'servants', label: 'الخدام' }] : SERVANT_TABS;
-  const tabOrderFull = canAddServants && !tabOrder.includes('servants') ? [...tabOrder, 'servants'] : tabOrder;
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
   // صلاحية الفعاليات: الإجراءات المسموحة (إضافة / تعديل / حذف)
@@ -57,7 +53,7 @@ export default function ServantHome({ profile }) {
       } />
 
       <nav aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
-        {orderTabs(tabsList, tabOrderFull).map((t) => (
+        {orderTabs(SERVANT_TABS, tabOrder).map((t) => (
           <Tab key={t.key} active={section === t.key} onClick={() => setSection(t.key)}>{t.label}</Tab>
         ))}
       </nav>
@@ -83,7 +79,7 @@ export default function ServantHome({ profile }) {
           </>
         )}
         {section === 'suggest' && <ServantSuggest />}
-        {section === 'servants' && canAddServants && <ServantAddServant />}
+        {section === 'servants' && <ServantServantsList />}
       </main>
       <footer className="no-print mt-auto pt-3 text-center text-sm text-[#f7dda6]">أسرة التربية الكنسية - جميع الحقوق محفوظة</footer>
       </div>

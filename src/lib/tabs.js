@@ -16,6 +16,7 @@ export const SERVANT_TABS = [
   { key: 'home', label: 'الرئيسية' },
   { key: 'events', label: 'الفعاليات' },
   { key: 'people', label: 'المخدومين' },
+  { key: 'servants', label: 'الخدام' },
   { key: 'board', label: 'الترتيب' },
   { key: 'attendance', label: 'تسجيل الحضور' },
   { key: 'badges', label: 'الشارات' },

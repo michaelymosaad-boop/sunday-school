@@ -197,14 +197,10 @@ Deno.serve(async (req: Request) => {
     // ——— اقرأ البيانات ———
     const body = await req.json();
 
-    // الأدمن بيعمل كل حاجة. الخادم بصلاحية "عرض وإضافة الخدام" (مباشرة) بيقدر يضيف خادم جديد بس
+    // الأدمن (الأساسي أو خادم الأدمن) بس اللي يضيف أو يعدّل الخدام
     const isPrimary = profile?.role === 'admin';
     const isAdmin = isPrimary || profile?.permissions?.admin === 'direct'; // خادم بصلاحية أدمن = أدمن داخل البرنامج
-    const canAddServant =
-      profile?.role === 'servant' &&
-      profile?.permissions?.servants_add === 'direct' &&
-      !body.action; // الإنشاء بس، مش تعديل ولا مسح ولا إعادة إرسال
-    if (profErr || !(isAdmin || canAddServant)) {
+    if (profErr || !isAdmin) {
       return new Response(JSON.stringify({ error: 'Forbidden — ليس لديك صلاحية' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
