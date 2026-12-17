@@ -390,42 +390,44 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
 
   return (
     <div className="flex flex-col gap-3">
-      {menu.length > 0 && (
-        <div className="relative self-start">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-expanded={menuOpen}
-            aria-label="خيارات المخدومين"
-            className="grid h-11 w-11 place-items-center rounded-xl border border-[#e9cfa3] bg-white text-2xl font-black text-[#684a2c] hover:bg-[#fff8e4]"
-          >
-            +
-          </button>
-          {menuOpen && (
-            <ul className="absolute start-0 z-10 mt-1 min-w-52 overflow-hidden rounded-xl border border-[#e9cfa3] bg-white shadow-lg">
-              {menu.map((m) => (
-                <li key={m.key}>
-                  <button
-                    type="button"
-                    onClick={() => { setMenuOpen(false); setPanel(m.key); }}
-                    className="w-full px-4 py-3 text-start font-semibold text-[#1d2f52] hover:bg-[#fff8e4]"
-                  >
-                    {m.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="ابحث بالاسم أو كود الدخول"
-        aria-label="بحث عن مخدوم"
-        className="w-full min-w-0 rounded-xl border border-[#e9cfa3] bg-white px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
-      />
+      <div className="flex items-center gap-2">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="ابحث بالاسم أو كود الدخول"
+          aria-label="بحث عن مخدوم"
+          className="min-w-0 flex-1 rounded-xl border border-[#e9cfa3] bg-white px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
+        />
+        {menu.length > 0 && (
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-label="خيارات المخدومين"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-[#e9cfa3] bg-white text-2xl font-black text-[#684a2c] hover:bg-[#fff8e4]"
+            >
+              +
+            </button>
+            {menuOpen && (
+              <ul className="absolute end-0 z-10 mt-1 min-w-52 overflow-hidden rounded-xl border border-[#e9cfa3] bg-white shadow-lg">
+                {menu.map((m) => (
+                  <li key={m.key}>
+                    <button
+                      type="button"
+                      onClick={() => { setMenuOpen(false); setPanel(m.key); }}
+                      className="w-full px-4 py-3 text-start font-semibold text-[#1d2f52] hover:bg-[#fff8e4]"
+                    >
+                      {m.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
       {shown.length === 0 && <p className="text-sm text-slate-500">مفيش مخدومين.</p>}
       <ul className="divide-y divide-[#f1e4c8] overflow-hidden rounded-2xl border border-[#e9cfa3] bg-white">
         {shown.map((k) => (
