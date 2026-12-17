@@ -184,6 +184,12 @@ export function BoardTab({ data, board, meId, onKidClick, showVerse = true, boar
               ))}
             </select>
           )}
+          {/* المخدوم: نفس شكل القايمة بس الفصل ثابت (فصله هو) */}
+          {scope === 'class' && !classNames && activeClass && (
+            <div className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold text-brand-900">
+              {activeClass}
+            </div>
+          )}
         </div>
       )}
 
