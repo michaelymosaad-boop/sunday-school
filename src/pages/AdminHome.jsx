@@ -63,18 +63,18 @@ export default function AdminHome({ profile }) {
               <p className="text-sm font-black leading-snug text-[#f7dda6] sm:text-lg">{branding?.church_name || 'مدارس الأحد'}</p>
               {branding?.service_name && <p className="text-xs font-bold leading-snug text-[#fff8e4] sm:text-sm">{branding.service_name}</p>}
               <p className="text-lg font-black text-white sm:text-2xl">أبطال مدارس الأحد</p>
-              <p className="admin-entry-script text-xl leading-none text-[#f7dda6] sm:text-3xl" dir="ltr">Sunday School Champions</p>
+              <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => supabase.auth.signOut()}
+                  className="justify-self-start rounded-lg border border-[#e9cfa3]/70 px-3 py-1 text-xs font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  خروج
+                </button>
+                <p className="admin-entry-script col-start-2 text-lg leading-none text-[#f7dda6] sm:text-3xl" dir="ltr">Sunday School Champions</p>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-col items-center gap-2">
-              <BrandLogo src={branding?.service_logo_url} alt={branding?.service_name || 'شعار الخدمة'} />
-              <button
-                type="button"
-                onClick={() => supabase.auth.signOut()}
-                className="rounded-lg border border-[#e9cfa3]/70 px-3 py-1 text-xs font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                خروج
-              </button>
-            </div>
+            <BrandLogo src={branding?.service_logo_url} alt={branding?.service_name || 'شعار الخدمة'} />
           </div>
           <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
             <WelcomeBand label="لوحة الأدمن" name={profile.display_name} />
