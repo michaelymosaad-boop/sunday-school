@@ -89,7 +89,10 @@ function Shell({ children, name }) {
   return (
     <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6">
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-md flex-col gap-5">
-        <RoleHeader title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"} />
+        <RoleHeader
+          title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"}
+          onSignOut={name ? () => { window.location.href = window.location.pathname; } : undefined}
+        />
         {children}
       </div>
     </div>

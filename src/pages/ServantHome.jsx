@@ -52,15 +52,7 @@ export default function ServantHome({ profile }) {
       <RoleHeader
         title={<WelcomeBand label="لوحة الخادم" name={profile.display_name} />}
         onSignOut={() => supabase.auth.signOut()}
-      />} action={
-        <button
-          type="button"
-          onClick={() => supabase.auth.signOut()}
-          className="min-h-11 rounded-xl border border-[#e9cfa3]/70 px-4 py-2 text-sm font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          خروج
-        </button>
-      } />
+      />
 
       <nav ref={navRef} aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {orderTabs(SERVANT_TABS, tabOrder).map((t) => (
