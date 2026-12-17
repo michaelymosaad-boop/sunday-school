@@ -75,7 +75,7 @@ export default function KidPublic({ code }) {
 
   return (
     <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
-      <main className="mb-24 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
+      <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
         {tab === 'me' && <MeTab data={data} hideName />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
