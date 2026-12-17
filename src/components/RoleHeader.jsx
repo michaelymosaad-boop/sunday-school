@@ -14,6 +14,7 @@ export default function RoleHeader({ title, action }) {
   const branding = useBranding('login');
   return (
     <header className="no-print flex flex-col items-center gap-4 text-center">
+      {action && <div className="flex w-full justify-end">{action}</div>}
       <div className="flex w-full items-center justify-between gap-3">
         <BrandLogo src={branding?.logo_url} alt={branding?.church_name || 'شعار الكنيسة'} />
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
@@ -27,7 +28,6 @@ export default function RoleHeader({ title, action }) {
       {title && (
         <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
           <h1 className="text-xl font-black text-white sm:text-2xl">{title}</h1>
-          {action}
         </div>
       )}
     </header>
