@@ -6,7 +6,7 @@ export default function WelcomeBand({ label, name }) {
   const rest = parts[1] || '';
   return (
     <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
-      <div className="min-w-0 text-start" style={{ containerType: 'inline-size' }}>
+      <div className="min-w-0 flex-1 text-start" style={{ containerType: 'inline-size' }}>
         <p className="text-sm font-semibold text-[#f7dda6]">{label}</p>
         <p className="text-sm font-bold text-[#fff8e4]">أهلاً بيك في خدمة مدارس الأحد</p>
         {/* اسم ثنائي في سطر واحد، والخط بيصغر تلقائياً على قد عرض المساحة */}
