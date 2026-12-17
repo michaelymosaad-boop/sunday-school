@@ -33,7 +33,7 @@ export function ServantSummary({ onGo, profile }) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <section aria-label="ملخص الخدمة" className="flex flex-col gap-3">
         <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
@@ -49,7 +49,7 @@ export function ServantSummary({ onGo, profile }) {
           type="button"
           aria-expanded={myOpen}
           onClick={() => setMyOpen((o) => !o)}
-          className="flex min-h-11 items-center justify-between rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-4 py-3 text-start text-lg font-black text-[#1d2f52] transition hover:border-[#d4af37]"
+          className="flex min-h-11 items-center justify-between rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] px-4 py-2.5 text-start text-lg font-black text-[#1d2f52] transition hover:border-[#d4af37]"
         >
           <span>بياناتي</span>
           <span aria-hidden="true">{myOpen ? '▴' : '▾'}</span>
@@ -62,10 +62,10 @@ export function ServantSummary({ onGo, profile }) {
 
 // onClick اختياري: الرقم اللي من غير onClick بيتعرض بس من غير ضغط
 function SummaryButton({ label, value, onClick }) {
-  const cls = 'flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-3 text-center sm:p-5';
+  const cls = 'flex flex-col gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-2.5 text-center sm:p-4';
   const inner = (
     <>
-      <span className="text-2xl font-black text-[#1d2f52] sm:text-3xl">{value ?? '…'}</span>
+      <span className="text-xl font-black text-[#1d2f52] sm:text-2xl">{value ?? '…'}</span>
       <span className="text-sm font-semibold text-[#684a2c]">{label}</span>
     </>
   );
