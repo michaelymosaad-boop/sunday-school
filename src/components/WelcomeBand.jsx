@@ -7,7 +7,9 @@ export default function WelcomeBand({ label, name }) {
         <p className="text-sm font-bold text-[#fff8e4]">أهلاً بيك في خدمة مدارس الأحد</p>
         <h1 className="truncate text-2xl font-black text-white sm:text-3xl">أهلاً {name}</h1>
       </div>
-      <img src="/entry/david.png" alt="" aria-hidden="true" className="h-20 w-auto shrink-0 object-contain sm:h-28" />
+      <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#e9cfa3] bg-[#fff8e4] shadow-lg sm:h-28 sm:w-28">
+        <img src="/entry/david.png" alt="" aria-hidden="true" className="h-[88%] w-auto object-contain" />
+      </div>
     </div>
   );
 }
