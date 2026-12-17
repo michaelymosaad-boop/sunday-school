@@ -13,8 +13,8 @@ import { AdminSuggestions } from '../components/ServantPages.jsx';
 import PendingRequests from '../components/PendingRequests.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
-import { useBranding } from '../components/ChurchBranding.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
+import RoleHeader from '../components/RoleHeader.jsx';
 
 export default function AdminHome({ profile }) {
   const [tab, setTab] = useState('home');
@@ -31,7 +31,6 @@ export default function AdminHome({ profile }) {
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
   const [countErr, setCountErr] = useState('');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
-  const branding = useBranding('login');
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -56,28 +55,10 @@ export default function AdminHome({ profile }) {
   return (
     <div className="admin-church-shell flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 sm:gap-5">
-        <header className="no-print flex flex-col items-center gap-4 text-center">
-          <div className="flex w-full items-center justify-between gap-3 relative">
-            <BrandLogo src={branding?.logo_url} alt={branding?.church_name || 'شعار الكنيسة'} />
-            <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <p className="text-sm font-black leading-snug text-[#f7dda6] sm:text-lg">{branding?.church_name || 'مدارس الأحد'}</p>
-              {branding?.service_name && <p className="text-xs font-bold leading-snug text-[#fff8e4] sm:text-sm">{branding.service_name}</p>}
-              <p className="text-lg font-black text-white sm:text-2xl">أبطال مدارس الأحد</p>
-              <p className="admin-entry-script text-lg leading-none text-[#f7dda6] sm:text-3xl" dir="ltr">Sunday School Champions</p>
-            </div>
-            <BrandLogo src={branding?.service_logo_url} alt={branding?.service_name || 'شعار الخدمة'} />
-            <button
-              type="button"
-              onClick={() => supabase.auth.signOut()}
-              className="absolute bottom-0 left-0 rounded-lg border border-[#e9cfa3]/70 px-3 py-1 text-xs font-bold text-[#fff8e4] transition hover:bg-[#e9cfa3] hover:text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              خروج
-            </button>
-          </div>
-          <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
-            <WelcomeBand label="لوحة الأدمن" name={profile.display_name} />
-          </div>
-        </header>
+        <RoleHeader
+          title={<WelcomeBand label="لوحة الأدمن" name={profile.display_name} />}
+          onSignOut={() => supabase.auth.signOut()}
+        />
 
         {!isOnline && (
           <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
@@ -150,15 +131,6 @@ export default function AdminHome({ profile }) {
   );
 }
 
-function BrandLogo({ src, alt }) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-16 sm:w-16">
-      {src && !failed && <img src={src} alt={alt} onError={() => setFailed(true)} className="h-full w-full rounded-full border-2 border-[#e9cfa3] bg-white object-cover shadow-lg" />}
-    </div>
-  );
-}
 
 function Tab({ active, onClick, children }) {
   return (

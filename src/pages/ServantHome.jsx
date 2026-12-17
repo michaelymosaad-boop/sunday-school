@@ -49,7 +49,10 @@ export default function ServantHome({ profile }) {
   return (
     <div className="admin-church-shell church-role-theme flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5">
-      <RoleHeader title={<WelcomeBand label="لوحة الخادم" name={profile.display_name} />} action={
+      <RoleHeader
+        title={<WelcomeBand label="لوحة الخادم" name={profile.display_name} />}
+        onSignOut={() => supabase.auth.signOut()}
+      />} action={
         <button
           type="button"
           onClick={() => supabase.auth.signOut()}
