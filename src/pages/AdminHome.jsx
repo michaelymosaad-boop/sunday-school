@@ -67,9 +67,10 @@ export default function AdminHome({ profile }) {
             <BrandLogo src={branding?.service_logo_url} alt={branding?.service_name || 'شعار الخدمة'} />
           </div>
           <div className="flex w-full items-center justify-between gap-3 border-y border-[#e9cfa3]/40 py-3 text-right">
-            <div>
-              <p className="text-sm font-semibold text-[#f7dda6]">أبطال مدارس الأحد</p>
-              <h1 className="text-2xl font-black text-white sm:text-3xl">لوحة الأدمن</h1>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#f7dda6]">لوحة الأدمن</p>
+              <p className="text-sm font-bold text-[#fff8e4]">أهلاً بيك في خدمة مدارس الأحد</p>
+              <h1 className="text-2xl font-black text-white sm:text-3xl">أهلاً {profile.display_name}</h1>
             </div>
             <button
               type="button"
@@ -97,14 +98,6 @@ export default function AdminHome({ profile }) {
           {tab === 'home' && (
             <div className="flex flex-col gap-6">
               <PendingRequests />
-              <div className="flex items-center justify-between gap-4 border-b border-[#e9cfa3] pb-5">
-                <div className="flex flex-col gap-1">
-                  <p className="text-sm font-bold text-[#806039]">أهلاً بيك في خدمة مدارس الأحد</p>
-                  <h2 className="text-2xl font-black text-[#1d2f52] sm:text-3xl">أهلاً {profile.display_name}</h2>
-                  <p className="text-sm text-slate-600">تابع الخدمة وأدر بياناتها من مكان واحد.</p>
-                </div>
-                <img src="/entry/david.png" alt="" aria-hidden="true" className="h-28 w-auto shrink-0 object-contain sm:h-36" />
-              </div>
               <section aria-label="ملخص الخدمة" className="flex flex-col gap-3">
                 <h3 className="text-lg font-black text-[#1d2f52]">ملخص الخدمة</h3>
                 {countErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{countErr}</p>}
