@@ -21,6 +21,12 @@ const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
 
 export default function ServantHome({ profile }) {
   const [section, setSection] = useState('home');
+  const navRef = useRef(null);
+  // لما القسم يتغيّر، التاب المختار يتحط في نص شريط التابات عشان يبان كامل
+  useEffect(() => {
+    const el = navRef.current?.querySelector('[aria-current="page"]');
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [section]);
   useBackStep('section', section, setSection);
   const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
@@ -52,7 +58,7 @@ export default function ServantHome({ profile }) {
         </button>
       } />
 
-      <nav aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
+      <nav ref={navRef} aria-label="أقسام الخادم" className="no-print flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {orderTabs(SERVANT_TABS, tabOrder).map((t) => (
           <Tab key={t.key} active={section === t.key} onClick={() => setSection(t.key)}>{t.label}</Tab>
         ))}

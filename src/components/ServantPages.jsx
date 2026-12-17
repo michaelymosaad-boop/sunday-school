@@ -1,5 +1,5 @@
 import { useBackStep } from '../lib/useBackStep.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import KidFullProfile from './KidFullProfile.jsx';
 import { EventForm, DEFAULT_TIERS } from './EventForm.jsx';
@@ -292,6 +292,19 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
   const [kids, setKids] = useState(null);
   const [panel, setPanel] = useState(null); // أداة من علامة + مفتوحة (إضافة / تعديل / سحب)
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  // القايمة تقفل لما تدوس أي مكان بره، أو Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   const [classes, setClasses] = useState({});
   const [classList, setClassList] = useState([]);
   const [query, setQuery] = useState('');
@@ -400,7 +413,7 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
           className="min-w-0 flex-1 rounded-xl border border-[#e9cfa3] bg-white px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
         />
         {menu.length > 0 && (
-          <div className="relative shrink-0">
+          <div ref={menuRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
