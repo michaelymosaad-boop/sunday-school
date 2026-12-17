@@ -27,6 +27,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
   const [churchName, setChurchName] = useState('');
   const [serviceName, setServiceName] = useState('');
   const [message, setMessage] = useState('');
+  const [announcements, setAnnouncements] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [serviceLogoUrl, setServiceLogoUrl] = useState('');
   const [color, setColor] = useState(DEFAULT_BRAND_COLOR);
@@ -47,13 +48,14 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
 
   async function load() {
     const [{ data: cs }, { data: vs }] = await Promise.all([
-      supabase.from('church_settings').select('church_name,service_name,message,logo_url,service_logo_url,theme').eq('id', 1).maybeSingle(),
+      supabase.from('church_settings').select('church_name,service_name,message,announcements,logo_url,service_logo_url,theme').eq('id', 1).maybeSingle(),
       supabase.from('verses').select('id,text,reference,sort_order').order('sort_order', { ascending: true }),
     ]);
     if (cs) {
       setChurchName(cs.church_name ?? '');
       setServiceName(cs.service_name ?? '');
       setMessage(cs.message ?? '');
+      setAnnouncements(cs.announcements ?? '');
       setLogoUrl(cs.logo_url ?? '');
       setServiceLogoUrl(cs.service_logo_url ?? '');
       setColor(cs.theme?.color || DEFAULT_BRAND_COLOR);
@@ -88,6 +90,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           church_name: churchName.trim(),
           service_name: serviceName.trim(),
           message: message.trim(),
+          announcements: announcements.trim(),
           logo_url: logoUrl || null,
           service_logo_url: serviceLogoUrl || null,
           theme: { color, showOn, nameFormat, showGlobalRank, texts, textStyles },
@@ -246,6 +249,14 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             rows={2}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+          />
+        </Field>
+        <Field label="إعلانات وتنبيهات الخدمة (كل إعلان في سطر)">
+          <textarea
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            rows={3}
+            value={announcements}
+            onChange={(e) => setAnnouncements(e.target.value)}
           />
         </Field>
         <LogoField label="لوجو الكنيسة" url={logoUrl} onUploaded={setLogoUrl} onRemove={() => setLogoUrl('')} kind="church" />

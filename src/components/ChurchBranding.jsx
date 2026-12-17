@@ -58,7 +58,7 @@ export function useBranding(slot) {
     let active = true;
     supabase
       .from('church_settings')
-      .select('church_name,service_name,logo_url,service_logo_url,theme')
+      .select('church_name,service_name,logo_url,service_logo_url,announcements,theme')
       .eq('id', 1)
       .maybeSingle()
       .then(({ data: row }) => {

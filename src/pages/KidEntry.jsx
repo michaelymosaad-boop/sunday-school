@@ -258,9 +258,19 @@ export default function KidEntry({ onStaff }) {
           </button>
 
           {err && (
-            <p className="absolute inset-x-[10%] text-center text-[2.6cqw] font-bold text-red-600" style={{ top: '86.4%' }}>
+            <p className="absolute inset-x-[10%] text-center text-[2.6cqw] font-bold text-red-600" style={{ top: '83%' }}>
               {err}
             </p>
+          )}
+
+          {/* إعلانات وتنبيهات الخدمة: من الإعدادات، كل سطر إعلان */}
+          {brand?.announcements?.trim() && (
+            <div className="pointer-events-none absolute inset-x-[13%] overflow-hidden rounded-[2.4cqw] border border-[#e9cfa3] bg-[#fffaf0]/95 px-[2cqw] py-[1.2cqw] text-center" style={{ top: '85.6%', height: '6.4%' }}>
+              <p className="text-[2.4cqw] font-bold text-[#7a2a1c]">إعلانات وتنبيهات الخدمة</p>
+              {brand.announcements.split('\n').filter((l) => l.trim()).slice(0, 3).map((line, i) => (
+                <p key={i} className="truncate text-[2.2cqw] text-[#3b2412]">{line.trim()}</p>
+              ))}
+            </div>
           )}
 
           {/* الفوتر ودخول الخدام تحت الصندوق الكريمي */}
