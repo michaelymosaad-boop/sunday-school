@@ -1,5 +1,7 @@
--- نقل الحضور: الخادم اللي معاه صلاحية "تعديل النقط" (adjust) بيقدر ينقل أي حضور زي الأدمن
--- (قبل كده كان بينقل الحضور اللي سجله هو بس)
+-- صلاحية "تعديل الحضور" (attendance_edit): الخادم اللي معاها بيعمل نفس اللي الأدمن بيعمله في الحضور:
+--   نقل الحضور لفعالية تانية، والتراجع عن الحضور، وتغيير ترتيب الحضور (الـ position)
+-- من غير الصلاحية: الخادم بينقل/يتراجع عن حضوره هو بس، وتغيير الترتيب للأدمن بس.
+
 create or replace function public.move_scan(p_scan_id bigint, p_event_id bigint)
 returns jsonb
 language plpgsql security definer set search_path = ''
@@ -20,8 +22,7 @@ begin
     raise exception 'الحضور ده مش موجود';
   end if;
 
-  -- الأدمن، أو اللي معاه صلاحية تعديل النقط (adjust) زي الأدمن في النقل
-  if not public.is_admin() and coalesce(public.my_permission('adjust'), 'none') not in ('direct','approve') then
+  if not (public.is_admin() or coalesce(public.my_permission('attendance_edit'), 'none') in ('direct','approve')) then
     if s.scanned_by is distinct from (select auth.uid()) then
       raise exception 'تقدر تنقل الحضور اللي سجلته إنت بس';
     end if;
@@ -77,5 +78,82 @@ begin
   perform public.check_and_award_badges(s.kid_id);
 
   return jsonb_build_object('type', 'ok', 'position', v_pos, 'points', v_points);
+end;
+$$;
+
+create or replace function public.undo_scan(p_scan_id bigint)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_scan public.scans;
+  v_ver  public.event_versions;
+  v_now  time := (now() at time zone 'Africa/Cairo')::time;
+begin
+  if not public.is_staff() then
+    raise exception 'not allowed';
+  end if;
+
+  select * into v_scan from public.scans where id = p_scan_id;
+  if not found then
+    return jsonb_build_object('type', 'missing');
+  end if;
+
+  if not (public.is_admin() or coalesce(public.my_permission('attendance_edit'), 'none') in ('direct','approve')) and v_scan.scanned_by is distinct from (select auth.uid()) then
+    raise exception 'not your scan';
+  end if;
+
+  select * into v_ver from public.event_version_on(v_scan.event_id, v_scan.service_date);
+  if not public.is_admin()
+     and (v_scan.service_date <> (now() at time zone 'Africa/Cairo')::date
+          or (v_ver.end_time is not null and v_now > v_ver.end_time)) then
+    return jsonb_build_object('type', 'closed');
+  end if;
+
+  delete from public.scans where id = p_scan_id;
+  return jsonb_build_object('type', 'ok');
+end;
+$$;
+
+create or replace function public.admin_set_scan_position(p_scan_id bigint, p_position int)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  s        public.scans;
+  v_ver    public.event_versions;
+  v_points int;
+begin
+  if not (public.is_admin() or coalesce(public.my_permission('attendance_edit'), 'none') in ('direct','approve')) then
+    raise exception 'للأدمن أو صاحب صلاحية تعديل الحضور بس';
+  end if;
+  if p_position not in (1, 2, 3) then
+    raise exception 'الترتيب لازم يكون 1 أو 2 أو 3';
+  end if;
+
+  select * into s from public.scans where id = p_scan_id;
+  if not found then
+    raise exception 'الحضور ده مش موجود';
+  end if;
+
+  select * into v_ver from public.event_version_on(s.event_id, s.service_date);
+  if v_ver.id is null then
+    raise exception 'الفعالية مش معمولة في اليوم ده';
+  end if;
+
+  select (t->>'points')::int into v_points
+  from jsonb_array_elements(v_ver.tiers) t
+  where (t->>'position')::int = p_position
+  limit 1;
+  if v_points is null then
+    raise exception 'الترتيب ده مش معرّف للفعالية دي';
+  end if;
+
+  update public.scans
+  set position = p_position, points = v_points, manual_position = true
+  where id = p_scan_id;
+
+  perform public.check_and_award_badges(s.kid_id);
+
+  return jsonb_build_object('type', 'ok', 'position', p_position, 'points', v_points);
 end;
 $$;

@@ -1026,8 +1026,8 @@ function SummaryTab({ event, profile, ended, date }) {
   const [moveScan, setMoveScan] = useState(null);
 
   const canBonus = profile.role === 'admin' || ['direct', 'approve'].includes(profile.permissions?.adjust);
-  const canMoveAny = profile.role === 'admin' || ['direct', 'approve'].includes(profile.permissions?.adjust);
-  const canMove = (s) => !ended && (canMoveAny || s.scanned_by === profile.id);
+  const canAttEdit = profile.role === 'admin' || ['direct', 'approve'].includes(profile.permissions?.attendance_edit);
+  const canMove = (s) => !ended && (canAttEdit || s.scanned_by === profile.id);
 
   const load = useCallback(async () => {
     const [sc, k, c] = await Promise.all([
@@ -1135,7 +1135,7 @@ function SummaryTab({ event, profile, ended, date }) {
         {shown.length === 0 && <li className="p-4 text-center text-sm text-slate-400">لسه مفيش تسجيلات</li>}
         {shown.map((s) => {
           const t = s.scan_id ? tierOf(s.position) : { label: 'فروق', cls: 'bg-emerald-100 text-emerald-700' };
-          const isMine = s.scanned_by === profile.id || profile.role === 'admin';
+          const isMine = s.scanned_by === profile.id || canAttEdit;
           const canUndo = !!s.scan_id && isMine && !ended;
           return (
             <li key={s.kid_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
@@ -1153,7 +1153,7 @@ function SummaryTab({ event, profile, ended, date }) {
                   فروق · {s.bonus_points}
                 </span>
               )}
-              {s.scan_id && profile.role === 'admin' && (
+              {s.scan_id && canAttEdit && (
                 <select
                   disabled={busy}
                   value={s.position}

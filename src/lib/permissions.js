@@ -1,6 +1,7 @@
 // صلاحيات الخدام الإضافية (مشتركة بين شاشة الخدام وشاشة الصلاحيات في الإعدادات)
 export const PERM_LABEL = {
   adjust: 'تعديل النقط',
+  attendance_edit: 'تعديل الحضور (نقل وتراجع وترتيب) زي الأدمن',
   edit_event: 'تعديل الفعاليات',
   reports: 'سحب بيانات المخدومين',
   past_scan: 'تسجيل حضور بعد انتهاء الفعالية',
@@ -13,7 +14,7 @@ export const PERM_LABEL = {
 
 // `live` = متفعلة على السيرفر دلوقتي
 export const PERM_LIVE = {
-  adjust: true, edit_event: true, reports: true, past_scan: true,
+  adjust: true, attendance_edit: true, edit_event: true, reports: true, past_scan: true,
   kids_manage: true, servants_add: true, messages: true, settings_page: true,
 };
 
