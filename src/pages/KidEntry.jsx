@@ -162,10 +162,10 @@ export default function KidEntry({ onStaff }) {
 
           {/* الشعارات من الإعدادات: الخدمة على الشمال، الكنيسة على اليمين */}
           {brand?.service_logo_url && (
-            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain" />
+            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain mix-blend-multiply" />
           )}
           {brand?.logo_url && (
-            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain" />
+            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3.5%] top-[8.6%] h-[15%] w-[17.5%] rounded-full object-contain mix-blend-multiply" />
           )}
 
           {/* الكلام من الإعدادات بنفس شكل التصميم */}
@@ -174,7 +174,7 @@ export default function KidEntry({ onStaff }) {
               {churchName}
             </p>
           </div>
-          <div className="pointer-events-none absolute inset-x-[20%] flex flex-col items-center text-center" style={{ top: '14.6%', height: '11%' }}>
+          <div className="pointer-events-none absolute inset-x-[20%] flex flex-col items-center text-center" style={{ top: '19.6%', height: '8%' }}>
             {serviceName && (
               <p className="text-[4.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]">
                 {serviceName}
@@ -196,7 +196,7 @@ export default function KidEntry({ onStaff }) {
 
           {/* الفوتر من الإعدادات */}
           <p
-            className="pointer-events-none absolute inset-x-0 text-center text-[2.7cqw] font-semibold text-[#6b5a3e]"
+            className="pointer-events-none absolute inset-x-0 text-center text-[2.7cqw] font-bold text-[#3b2412] [text-shadow:0_0_0.8cqw_#fff,0_0_0.4cqw_#fff]"
             style={{ top: '95%' }}
           >
             {T.footer_text}
@@ -247,6 +247,13 @@ export default function KidEntry({ onStaff }) {
             </p>
           )}
 
+          {/* لوح خشب تحت الكلام (التصميم الأصلي فيه لافتة هنا) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute rounded-[3cqw] border-2 border-[#8a5a2a] bg-gradient-to-b from-[#e7b87a] via-[#cf9a5c] to-[#b07a40] shadow-[0_0.8cqw_2cqw_rgba(60,30,8,.35)]"
+            style={{ left: '22%', width: '56%', top: '86.6%', height: '7.6%' }}
+          />
+
           {/* زرار الدخول بالكود السريع (QR) على اللافتة المعلقة */}
           <button
             type="button"
@@ -255,7 +262,7 @@ export default function KidEntry({ onStaff }) {
             className="absolute flex items-center justify-center rounded-[3cqw] bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
             style={{ left: '24.5%', width: '52.5%', top: '88%', height: '5.4%' }}
           >
-            <span className="text-[3.6cqw] font-extrabold text-[#3b2412] [text-shadow:0_0.2cqw_0_#f7dda6]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
+            <span className="text-[3.6cqw] font-extrabold text-[#3b2412]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
           </button>
 
           {/* دخول الخدام: كلمة "دخول الخدام" اللي تحت */}
@@ -263,7 +270,7 @@ export default function KidEntry({ onStaff }) {
             type="button"
             onClick={() => setStaffMode(true)}
             aria-label={T.staff_open_button}
-            className="absolute grid place-items-center bg-transparent text-[2.4cqw] font-semibold text-[#6b5a3e] underline underline-offset-2"
+            className="absolute grid place-items-center bg-transparent text-[2.6cqw] font-bold text-[#3b2412] underline underline-offset-2 [text-shadow:0_0_0.8cqw_#fff]"
             style={{ left: '30%', width: '40%', top: '97.4%', height: '2.4%' }}
           >
             {T.staff_open_button}
