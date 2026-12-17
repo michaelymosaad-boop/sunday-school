@@ -2,7 +2,6 @@ import { useBackStep } from '../lib/useBackStep.js';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import KidFullProfile from './KidFullProfile.jsx';
-import PasskeySettings from './PasskeySettings.jsx';
 import { EventForm, DEFAULT_TIERS } from './EventForm.jsx';
 import SettingsGroup, { SettingsAccordion } from './SettingsGroup.jsx';
 import { TabOrderSettings } from './TabOrder.jsx';
@@ -107,7 +106,6 @@ export function ServantMyData({ profile }) {
         <p className="text-sm font-bold text-[#684a2c]">نقطك</p>
         <p className="text-lg font-black text-[#1d2f52]">جاري التفعيل</p>
       </div>
-      <PasskeySettings />
     </div>
   );
 }
