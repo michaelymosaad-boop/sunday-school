@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useBranding, useEntryTexts } from '../components/ChurchBranding.jsx';
 import { styleOf } from '../lib/entryTexts.js';
