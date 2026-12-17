@@ -88,14 +88,15 @@ export default function KidPublic({ code }) {
 /* ——— القالب العام + التنقل السفلي ——— */
 function Shell({ children, name }) {
   return (
-    <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-6">
-      <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-md flex-col gap-5">
+    <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-4">
+      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] max-w-md flex-col gap-3">
         <RoleHeader
           title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"}
           onSignOut={name ? () => { window.location.href = window.location.pathname; } : undefined}
         />
         {children}
-        <AppFooter />
+        {/* مسافة تحت عشان الفوتر ما يتغطّاش بشريط التنقل اللي تحت */}
+        <div className="mb-24"><AppFooter /></div>
       </div>
     </div>
   );

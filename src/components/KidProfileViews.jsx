@@ -42,11 +42,11 @@ export function withRanks(rowsSortedDesc) {
 /* ——— بيانات المخدوم (إنت مين) ——— */
 export function MeTab({ data, hideName = false }) {
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow">
+    <section className="flex flex-col items-center gap-2 rounded-2xl bg-white p-4 text-center shadow">
       {data.photo ? (
-        <img src={data.photo} alt={data.name} className="h-28 w-28 rounded-full object-cover" />
+        <img src={data.photo} alt={data.name} className="h-20 w-20 rounded-full object-cover" />
       ) : (
-        <div className="grid h-28 w-28 place-items-center rounded-full bg-brand-100 text-3xl font-extrabold text-brand-700">
+        <div className="grid h-20 w-20 place-items-center rounded-full bg-brand-100 text-2xl font-extrabold text-brand-700">
           {data.name.charAt(0)}
         </div>
       )}
