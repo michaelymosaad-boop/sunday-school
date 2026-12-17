@@ -1,9 +1,9 @@
 // ترحيب موحّد للأدمن والخادم والمخدوم: الكلام من اليمين، وصورة الولد على الشمال
 export default function WelcomeBand({ label, name }) {
-  // الاسم على سطرين: أول كلمة لوحدها مع "أهلاً"، والباقي في سطر تاني
+  // اسم ثنائي بس: أول اسمين، الأول مع "أهلاً" والتاني في سطر تاني
   const parts = (name || '').trim().split(/\s+/);
   const first = parts[0] || '';
-  const rest = parts.slice(1).join(' ');
+  const rest = parts[1] || '';
   return (
     <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
       <div className="min-w-0 text-start">
