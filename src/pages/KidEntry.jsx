@@ -60,24 +60,6 @@ export default function KidEntry({ onStaff }) {
   const codeRef = useRef(null);
   // زرار التغيير موجود للشكل الجاي (لسه مفيش شكل تاني)
   const toggleLayout = () => {};
-  // آية اليوم المتجددة: بتتغير كل يوم من جدول الآيات (نفس الجدول اللي في الإعدادات)
-  const [dayVerse, setDayVerse] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    supabase
-      .from('verses')
-      .select('text,reference')
-      .order('sort_order', { ascending: true })
-      .then(({ data }) => {
-        if (!alive || !data?.length) return;
-        const start = new Date(new Date().getFullYear(), 0, 0);
-        const day = Math.floor((Date.now() - start) / 86400000);
-        setDayVerse(data[day % data.length]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
   const brand = useBranding('login');
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
@@ -147,130 +129,168 @@ export default function KidEntry({ onStaff }) {
 
   // الشكل الجديد: صورة القوس فيها مساحات فاضية، والكلام والزراير فوقها
   return (
-      <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
-        <style>{ENTRY_FONTS}</style>
-        <div
-          className="relative overflow-hidden"
-          style={{
-            width: 'min(100vw, calc(100dvh * 672 / 1475))',
-            aspectRatio: '672 / 1475',
-            containerType: 'inline-size',
-            fontFamily: SANS,
-          }}
-        >
-          <img src="/entry/entry-arch.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+    <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
+      <style>{ENTRY_FONTS}</style>
+      {/* الخلفية: صورة الكاتدرائية ملية الشاشة كلها (على اللابتوب الجانبين بيتملوا بيها) */}
+      <img
+        src="/entry/cathedral.jpg"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#22150d]/15" />
+      <div
+        className="relative overflow-hidden"
+        style={{
+          width: 'min(100vw, calc(100dvh * 698 / 1439))',
+          aspectRatio: '698 / 1439',
+          containerType: 'inline-size',
+          fontFamily: SANS,
+        }}
+      >
+        <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
+        <LayoutToggle onClick={toggleLayout} />
+        {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
+        {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
+        <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-boy-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        <img src="/entry/layer-icons-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
-          {/* اسم الكنيسة والخدمة (أعلى اللوح الخشب) */}
-          <p className="pointer-events-none absolute inset-x-[8%] text-center text-[3.4cqw] font-bold text-[#4b2e14]" style={{ top: '50.8%' }}>
+        {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
+          <span className="absolute inset-x-0 whitespace-nowrap text-[3.25cqw] font-bold" style={{ top: '3.3%', ...goldText }}>
             {churchName}
-          </p>
+          </span>
           {serviceName && (
-            <p className="pointer-events-none absolute inset-x-[8%] text-center text-[3cqw] font-semibold text-[#6b4a22]" style={{ top: '53%' }}>
+            <span className="absolute inset-x-0 whitespace-nowrap text-[3.36cqw] font-bold" style={{ top: '6%', ...goldText }}>
               {serviceName}
-            </p>
+            </span>
           )}
-
-          {/* آية اليوم على الشريط الكريمي فوق */}
-          {dayVerse && (
-            <div className="pointer-events-none absolute inset-x-[25%] flex flex-col items-center justify-center text-center" style={{ top: '54.4%', height: '5.2%' }}>
-              <p className="text-[2.4cqw] font-bold text-[#7a4a1c]">آية اليوم المتجددة</p>
-              <p className="text-[2.6cqw] font-semibold leading-snug text-[#3b2412]">«{dayVerse.text}»{dayVerse.reference ? ` (${dayVerse.reference})` : ''}</p>
-            </div>
-          )}
-
-          {/* عنوان التطبيق + الترحيب والنقط داخل القوس الأبيض */}
-          <h2 className="pointer-events-none absolute inset-x-[12%] text-center text-[4.6cqw] font-black leading-none text-[#7a2a1c]" style={{ top: '61.2%' }}>
+          <span className="absolute inset-x-0 whitespace-nowrap text-[4cqw] font-black" style={{ top: '8.7%', ...whiteText }}>
             {T.kid_app_title}
-          </h2>
-          <h3 className="pointer-events-none absolute inset-x-[14%] text-center text-[4cqw] font-black leading-tight text-[#3b2412]" style={{ top: '65%' }}>
-            {T.kid_title}
-          </h3>
-          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[3cqw] font-semibold text-[#5a3a17]" style={{ top: '68.6%' }}>
-            {T.welcome_message}
-          </p>
-          <p className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] text-[#5a3a17]" style={{ top: '70.6%' }}>
-            {T.kid_points_label} {T.kid_points_list}
-          </p>
-
-          {/* بوكس الكود اليدوي */}
-          <label htmlFor="kid-code-alt" className="pointer-events-none absolute inset-x-[14%] text-center text-[2.8cqw] font-bold text-[#3b2412]" style={{ top: '72.4%' }}>
-            {T.kid_code_label}
-          </label>
-          <div
-            className="absolute flex items-center rounded-[2.6cqw] border-2 border-[#c9a46a] bg-[#fffaf0] px-[1.4cqw]"
-            style={{ left: '24%', width: '52%', top: '74%', height: '4%' }}
+          </span>
+          <span
+            className="absolute inset-x-0 whitespace-nowrap text-[5.46cqw] leading-none"
+            style={{ top: '11.7%', fontFamily: "'GreatVibesEntry', cursive", ...goldText }}
           >
-            <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1cqw] ${!code && !focused ? 'invisible' : ''}`}>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <span key={i} className="grid place-items-center rounded-[1.2cqw] border border-[#e9cfa3] bg-white text-[4cqw] font-bold text-[#1d2f52]">
-                  {code[i] ?? ''}
-                </span>
-              ))}
-            </div>
-            {!code && !focused && (
-              <span className="pointer-events-none absolute inset-0 grid place-items-center text-[2.6cqw] text-[#7a5a2e]">
-                {T.kid_code_placeholder}
+            Sunday School Champions
+          </span>
+        </div>
+
+        {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
+        {/* تجربة: الكارت الأبيض اتشال (لو محتاجه رجّعه بالـ revert) */}
+
+        <h2
+          className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
+          style={{ top: '49%', ...styleOf(T._style, 'kid_title') }}
+        >
+          {T.kid_title}
+        </h2>
+
+        {/* كل سطر ليه حجم وخط خاصين بيه (من الإعدادات)، ومفيش سطر بيورث من سطر تاني */}
+        <p
+          className={LINE_CLS}
+          style={{ top: '52.6%', ...styleOf(T._style, 'welcome_message') }}
+        >
+          {T.welcome_message}
+        </p>
+        <p
+          className={LINE_CLS}
+          style={{ top: '55.4%', ...styleOf(T._style, 'kid_points_label') }}
+        >
+          {T.kid_points_label}
+        </p>
+        <p
+          className={LINE_CLS}
+          style={{ top: '57.6%', ...styleOf(T._style, 'kid_points_list') }}
+        >
+          {T.kid_points_list}
+        </p>
+
+        <label
+          htmlFor="kid-code"
+          className={LINE_CLS}
+          style={{ top: '69.2%', ...styleOf(T._style, 'kid_code_label') }}
+        >
+          {T.kid_code_label}
+        </label>
+
+        {/* خانات الكود: 6 خانات، الحقل الحقيقي شفاف فوقهم عشان الكيبورد يفتح على الموبايل */}
+        <div
+          className="absolute flex items-center rounded-[2.6cqw] border border-slate-200 bg-slate-50 px-[1.4cqw]"
+          style={{ left: '24%', width: '52.3%', top: '71.2%', height: '4.6%' }}
+        >
+          <div dir="ltr" className={`grid h-full w-full grid-cols-6 gap-[1cqw] py-[1.2cqw] ${!code && !focused ? 'invisible' : ''}`}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span
+                key={i}
+                className="grid place-items-center rounded-[1.2cqw] border border-slate-200 bg-white text-[4.2cqw] font-bold text-sky-950"
+              >
+                {code[i] ?? ''}
               </span>
-            )}
-            <input
-              id="kid-code-alt"
-              ref={codeRef}
-              dir="ltr"
-              className="absolute inset-0 h-full w-full cursor-text opacity-0"
-              value={code}
-              maxLength={6}
-              autoCapitalize="characters"
-              autoComplete="off"
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onChange={onCodeChange}
-              aria-label="كود الدخول"
-            />
+            ))}
           </div>
+          {!code && !focused && (
+            <span className="pointer-events-none absolute inset-0 grid place-items-center text-[2.6cqw] text-stone-400">
+              {T.kid_code_placeholder}
+            </span>
+          )}
+          <input
+            id="kid-code"
+            ref={codeRef}
+            dir="ltr"
+            className="absolute inset-0 h-full w-full cursor-text opacity-0"
+            value={code}
+            maxLength={6}
+            autoCapitalize="characters"
+            autoComplete="off"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onChange={onCodeChange}
+            aria-label="كود الدخول"
+          />
+        </div>
 
-          {/* زرار الـ QR على الشريط الذهبي */}
-          <button
-            type="button"
-            onClick={() => setScanning(true)}
-            className="absolute flex items-center justify-center rounded-full bg-transparent text-[3.6cqw] font-extrabold text-[#3b2412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
-            style={{ left: '24%', width: '52%', top: '78.8%', height: '4%' }}
-            aria-label={T.kid_qr_button}
+        {err && (
+          <p
+            className="absolute inset-x-[10%] text-center text-[2.3cqw] font-bold text-red-600"
+            style={{ top: '76.2%' }}
           >
-            <span style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
-          </button>
+            {err}
+          </p>
+        )}
 
-          {err && (
-            <p className="absolute inset-x-[10%] text-center text-[2.6cqw] font-bold text-red-600" style={{ top: '83%' }}>
-              {err}
-            </p>
-          )}
 
-          {/* إعلانات وتنبيهات الخدمة: من الإعدادات، كل سطر إعلان */}
-          {brand?.announcements?.trim() && (
-            <div className="pointer-events-none absolute inset-x-[13%] overflow-hidden rounded-[2.4cqw] border border-[#e9cfa3] bg-[#fffaf0]/95 px-[2cqw] py-[1.2cqw] text-center" style={{ top: '85.6%', height: '6.4%' }}>
-              <p className="text-[2.4cqw] font-bold text-[#7a2a1c]">إعلانات وتنبيهات الخدمة</p>
-              {brand.announcements.split('\n').filter((l) => l.trim()).slice(0, 3).map((line, i) => (
-                <p key={i} className="truncate text-[2.2cqw] text-[#3b2412]">{line.trim()}</p>
-              ))}
-            </div>
-          )}
+          {/* زرار الدخول بالكاميرا (QR): بيفتح الكاميرا، بنفس الشكل البيج اللي في الشاشة المتفق عليها */}
+        <button
+          type="button"
+          onClick={() => setScanning(true)}
+          className="absolute flex items-center justify-center gap-[1.6cqw] rounded-[3cqw] border border-[#f1dcb4]/70 bg-gradient-to-b from-[#e9cfa3] via-[#cfa878] to-[#a9804e] font-extrabold text-[#3b2412] shadow-[0_0.8cqw_0_#7a5a32,0_1.6cqw_3cqw_rgba(60,36,18,.25)] transition active:translate-y-[0.4cqw] active:shadow-[0_0.3cqw_0_#7a5a32]"
+          style={{ left: '24%', width: '52.3%', top: '78.4%', height: '4.3%' }}
+        >
+          <svg className="h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7z" />
+          </svg>
+          <span className="text-[3.3cqw]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
+        </button>
 
-          {/* الفوتر ودخول الخدام تحت الصندوق الكريمي */}
-          <p className="pointer-events-none absolute inset-x-0 text-center text-[2.6cqw] font-semibold text-[#5a3a17]" style={{ top: '93.2%' }}>
-            {T.footer_text}
+        {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
+        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '93.4%' }}>
+          <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+            <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
           <button
             type="button"
             onClick={() => setStaffMode(true)}
-            className="absolute bg-transparent text-[2.4cqw] font-semibold text-[#5a3a17] underline underline-offset-2"
-            style={{ left: '34%', width: '32%', top: '96%', height: '2.4%' }}
+            className="-m-3 p-3 text-[8px] text-white/80 underline underline-offset-2 hover:text-white"
           >
             {T.staff_open_button}
           </button>
-
-          <LayoutToggle onClick={toggleLayout} />
+        </footer>
         </div>
       </div>
+    </div>
   );
 }
 
