@@ -169,17 +169,32 @@ export default function KidEntry({ onStaff }) {
             <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3%] top-[8%] h-[9%] w-[15%] object-contain mix-blend-multiply" />
           )}
 
-          {/* اسم الكنيسة فوق اللوح: السطر الأول الاسم، والكلمة الأخيرة (مثلاً بالعصافرة) في السطر اللي بعده */}
-          {churchName && (() => {
-            const words = churchName.trim().split(/\s+/);
-            const last = words.length > 1 ? words.pop() : '';
-            return (
-              <div className="pointer-events-none absolute inset-x-[12%] text-center font-black leading-[1.15] text-[#1f3a68] [text-shadow:0_0_0.6cqw_#fff,0_0.3cqw_0_#fff,0.3cqw_0_0_#fff,-0.3cqw_0_0_#fff,0_-0.3cqw_0_#fff]" style={{ top: '4.2%' }}>
-                <p className="text-[4.6cqw]">{words.join(' ')}</p>
-                {last && <p className="text-[4.6cqw]">{last}</p>}
-              </div>
-            );
-          })()}
+          {/* اسم الكنيسة مكتوب على نص دايرة فوق اللوح */}
+          {churchName && (
+            <svg
+              viewBox="0 0 400 170"
+              className="pointer-events-none absolute"
+              style={{ left: '20%', width: '60%', top: '2.6%', height: 'auto', aspectRatio: '400 / 170', overflow: 'visible' }}
+              aria-label={churchName}
+            >
+              <defs>
+                <path id="church-arc" d="M 22 150 A 178 178 0 0 1 378 150" fill="none" />
+              </defs>
+              <text
+                fontFamily={SANS}
+                fontWeight="900"
+                fontSize="30"
+                fill="#1f3a68"
+                stroke="#ffffff"
+                strokeWidth="7"
+                strokeLinejoin="round"
+                paintOrder="stroke"
+                textAnchor="middle"
+              >
+                <textPath href="#church-arc" startOffset="50%">{churchName}</textPath>
+              </text>
+            </svg>
+          )}
           {serviceName && (
             <p className="pointer-events-none absolute inset-x-[22%] text-center text-[5.4cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]" style={{ top: '17.4%' }}>
               {serviceName}
