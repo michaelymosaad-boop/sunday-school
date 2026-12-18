@@ -161,14 +161,6 @@ export default function KidEntry({ onStaff }) {
         >
           <img src="/entry/entry-scene.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
-          {/* الشعارات من الإعدادات: الخدمة على الشمال، الكنيسة على اليمين */}
-          {brand?.service_logo_url && (
-            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3%] top-[8.5%] h-[7%] w-[14%] object-contain mix-blend-multiply" />
-          )}
-          {brand?.logo_url && (
-            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3%] top-[8.5%] h-[7%] w-[14%] object-contain mix-blend-multiply" />
-          )}
-
           {/* اسم الكنيسة فوق اللوح: السطر الأول الاسم، والكلمة الأخيرة (مثلاً بالعصافرة) في السطر اللي بعده */}
           {churchName && (() => {
             const words = churchName.trim().split(/\s+/);
@@ -180,26 +172,6 @@ export default function KidEntry({ onStaff }) {
               </div>
             );
           })()}
-          {serviceName && (
-            <p className="pointer-events-none absolute inset-x-[30%] text-center text-[4.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0.6cqw_rgba(60,30,8,.6)]" style={{ top: '19.6%' }}>
-              {serviceName}
-            </p>
-          )}
-
-          {/* عنوان التطبيق والترحيب تحت اللوح */}
-          <h2 className="pointer-events-none absolute inset-x-[8%] text-center text-[6.4cqw] font-black leading-none text-[#b1262c] [text-shadow:0_0.3cqw_0_#fff,0_-0.3cqw_0_#fff,0.3cqw_0_0_#fff,-0.3cqw_0_0_#fff]" style={{ top: '30%' }}>
-            {T.kid_app_title}
-          </h2>
-          <p className="pointer-events-none absolute inset-x-[8%] text-center text-[5cqw] leading-none text-[#8b5a1c] [text-shadow:0_0.2cqw_0_#fff3d6]" style={{ top: '35%', fontFamily: "'GreatVibesEntry', cursive" }}>
-            Sunday School Champions
-          </p>
-          <h3 className="pointer-events-none absolute inset-x-[10%] text-center text-[4cqw] font-black text-[#3b2412] [text-shadow:0_0_1cqw_#fff,0_0_0.5cqw_#fff]" style={{ top: '62%' }}>
-            {T.kid_title}
-          </h3>
-          <p className="pointer-events-none absolute inset-x-[10%] text-center text-[2.8cqw] font-semibold text-[#3b2412] [text-shadow:0_0_1cqw_#fff]" style={{ top: '65.4%' }}>
-            {T.welcome_message}
-          </p>
-
           {/* بوكس الكود اليدوي فوق اللوح الخشب السفلي */}
           <label htmlFor="kid-code-scene" className="pointer-events-none absolute inset-x-[22%] text-center text-[2.6cqw] font-bold text-[#3b2412] [text-shadow:0_0_0.8cqw_#fff]" style={{ top: '80.2%' }}>
             {T.kid_code_label}
