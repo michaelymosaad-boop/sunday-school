@@ -226,13 +226,13 @@ export default function KidEntry({ onStaff }) {
           </button>
 
           {/* الفوتر ودخول الخدام تحت اللوح */}
-          <p className="pointer-events-none absolute inset-x-0 text-center text-[2.6cqw] font-bold text-[#3b2412] [text-shadow:0_0_0.8cqw_#fff]" style={{ top: '94.4%' }}>
+          <p className="pointer-events-none absolute inset-x-0 text-center text-[2.6cqw] font-bold text-[#f8ecd0] [text-shadow:0_0.2cqw_0.6cqw_rgba(30,18,8,.85)]" style={{ top: '94.4%' }}>
             {T.footer_text}
           </p>
           <button
             type="button"
             onClick={() => setStaffMode(true)}
-            className="absolute bg-transparent text-[2.4cqw] font-bold text-[#3b2412] underline underline-offset-2 [text-shadow:0_0_0.8cqw_#fff]"
+            className="absolute bg-transparent text-[2.4cqw] font-bold text-[#f8ecd0] underline underline-offset-2 [text-shadow:0_0.2cqw_0.6cqw_rgba(30,18,8,.85)]"
             style={{ left: '34%', width: '32%', top: '96.8%', height: '2.4%' }}
           >
             {T.staff_open_button}
