@@ -169,10 +169,17 @@ export default function KidEntry({ onStaff }) {
             <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3%] top-[8.5%] h-[7%] w-[14%] object-contain mix-blend-multiply" />
           )}
 
-          {/* اسم الكنيسة والخدمة جوه اللوح الخشب */}
-          <p className="pointer-events-none absolute inset-x-[30%] text-center text-[3.2cqw] font-black leading-tight text-[#4b2e14]" style={{ top: '16%' }}>
-            {churchName}
-          </p>
+          {/* اسم الكنيسة فوق اللوح: السطر الأول الاسم، والكلمة الأخيرة (مثلاً بالعصافرة) في السطر اللي بعده */}
+          {churchName && (() => {
+            const words = churchName.trim().split(/\s+/);
+            const last = words.length > 1 ? words.pop() : '';
+            return (
+              <div className="pointer-events-none absolute inset-x-[12%] text-center font-black leading-[1.15] text-[#1f3a68] [text-shadow:0_0_0.6cqw_#fff,0_0.3cqw_0_#fff,0.3cqw_0_0_#fff,-0.3cqw_0_0_#fff,0_-0.3cqw_0_#fff]" style={{ top: '4.2%' }}>
+                <p className="text-[4.6cqw]">{words.join(' ')}</p>
+                {last && <p className="text-[4.6cqw]">{last}</p>}
+              </div>
+            );
+          })()}
           {serviceName && (
             <p className="pointer-events-none absolute inset-x-[30%] text-center text-[4.2cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0.6cqw_rgba(60,30,8,.6)]" style={{ top: '19.6%' }}>
               {serviceName}
