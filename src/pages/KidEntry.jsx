@@ -161,6 +161,14 @@ export default function KidEntry({ onStaff }) {
         >
           <img src="/entry/entry-scene.jpg" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
+          {/* الشعارات من الإعدادات: الخدمة على الشمال، الكنيسة على اليمين */}
+          {brand?.service_logo_url && (
+            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute left-[3%] top-[8%] h-[9%] w-[15%] object-contain mix-blend-multiply" />
+          )}
+          {brand?.logo_url && (
+            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute right-[3%] top-[8%] h-[9%] w-[15%] object-contain mix-blend-multiply" />
+          )}
+
           {/* اسم الكنيسة فوق اللوح: السطر الأول الاسم، والكلمة الأخيرة (مثلاً بالعصافرة) في السطر اللي بعده */}
           {churchName && (() => {
             const words = churchName.trim().split(/\s+/);
@@ -172,6 +180,11 @@ export default function KidEntry({ onStaff }) {
               </div>
             );
           })()}
+          {serviceName && (
+            <p className="pointer-events-none absolute inset-x-[22%] text-center text-[5.4cqw] font-black leading-tight text-white [text-shadow:0_0.3cqw_0_#6b3d12,0_-0.3cqw_0_#6b3d12,0.3cqw_0_0_#6b3d12,-0.3cqw_0_0_#6b3d12,0_0.6cqw_1cqw_rgba(60,30,8,.45)]" style={{ top: '17.4%' }}>
+              {serviceName}
+            </p>
+          )}
           {/* بوكس الكود اليدوي فوق اللوح الخشب السفلي */}
           <label htmlFor="kid-code-scene" className="pointer-events-none absolute inset-x-[22%] text-center text-[2.6cqw] font-bold text-[#3b2412] [text-shadow:0_0_0.8cqw_#fff]" style={{ top: '80.2%' }}>
             {T.kid_code_label}
