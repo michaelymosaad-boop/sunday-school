@@ -4,11 +4,11 @@ import { supabase, loadProfile } from './lib/supabase.js';
 import { loadAndApplyTheme } from './lib/theme.js';
 import ChangePassword from './pages/ChangePassword.jsx';
 import { SetNewPassword } from './components/PasswordRecovery.jsx';
-import KidPublic from './pages/KidPublic.jsx';
 import KidEntry from './pages/KidEntry.jsx';
 
 // الأدمن والخادم فيهم مكتبات تقيلة (Excel، QR) مش لازمة للمخدوم لما بيسحب كارته،
 // فبنأجل تحميلهم لحد ما حد فعلاً يدخل كأدمن أو خادم. كده صفحة المخدوم بتفتح بسرعة.
+const KidPublic = lazy(() => import('./pages/KidPublic.jsx'));
 const AdminHome = lazy(() => import('./pages/AdminHome.jsx'));
 const ServantHome = lazy(() => import('./pages/ServantHome.jsx'));
 
@@ -76,7 +76,13 @@ export default function App() {
 
   // دخول المخدوم: الـ QR بيفتح الموقع بالشكل ده ?k=الكود
   const kidCode = new URLSearchParams(window.location.search).get('k');
-  if (kidCode) return <KidPublic code={kidCode} />;
+  if (kidCode) {
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <KidPublic code={kidCode} />
+      </Suspense>
+    );
+  }
 
   if (recovery) {
     return <SetNewPassword onDone={() => { setRecovery(false); refresh(); }} />;

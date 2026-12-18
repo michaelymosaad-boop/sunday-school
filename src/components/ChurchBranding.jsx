@@ -128,3 +128,31 @@ export function useEntryTexts() {
   // _style: أحجام وخطوط كل نص
   return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
 }
+
+// شاشة الدخول كلها في طلب واحد لجدول الإعدادات (بدل طلبين: النصوص والهوية).
+// brand: undefined وهو بيحمّل، null لو الهوية مش مفعّلة في شاشة الدخول.
+export function useEntryPage() {
+  const [row, setRow] = useState(undefined);
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from('church_settings')
+      .select('church_name,service_name,logo_url,service_logo_url,message,theme')
+      .eq('id', 1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setRow(data ?? {});
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (row === undefined) return { T: mergeEntryTexts(undefined), brand: undefined };
+  const texts = mergeEntryTexts(row?.theme?.texts);
+  const identityMsg = (row?.message ?? '').trim();
+  if (identityMsg) texts.welcome_message = identityMsg;
+  const T = { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
+  const showOn = Array.isArray(row?.theme?.showOn) ? row.theme.showOn : [];
+  const brand = showOn.includes('login') ? row : null;
+  return { T, brand };
+}

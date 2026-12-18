@@ -22,6 +22,9 @@ function withTimeout(promise, ms) {
 }
 
 export async function loadProfile() {
+  // الزائر اللي مش داخل (صفحة الدخول للمخدوم): من غير جلسة بنرجع فاضي من غير طلب شبكة ولا خطأ في الكونسول
+  const { data: sess } = await supabase.auth.getSession();
+  if (!sess?.session) return null;
   const { data: userData, error: userErr } = await withTimeout(supabase.auth.getUser(), 6000);
   if (userErr) throw userErr;
   if (!userData?.user) return null;

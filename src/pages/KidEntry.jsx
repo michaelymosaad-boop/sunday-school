@@ -1,15 +1,17 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { useBranding, useEntryTexts } from '../components/ChurchBranding.jsx';
+import { useEntryPage } from '../components/ChurchBranding.jsx';
 import { styleOf } from '../lib/entryTexts.js';
 
-// كل أسطر شاشة الدخول (الترحيب، النقاط، الفعاليات، الكود) بنفس المقاس والشكل، والإعدادات بتغيّر بس لو الأدمن اختار حاجة
-const LINE_CLS = 'absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600';
-import ServantActivate from '../components/ServantActivate.jsx';
-import { ForgotPassword } from '../components/PasswordRecovery.jsx';
-
-// مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما حد يدوس على "امسح بالكاميرا" فعلاً
+// مكتبة قراءة QR تقيلة، وشاشات الخادم (تفعيل ونسيان الباسورد) بتتحمل لما تتطلب بس
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
+const ServantActivate = lazy(() => import('../components/ServantActivate.jsx'));
+const ForgotPassword = lazy(() =>
+  import('../components/PasswordRecovery.jsx').then((m) => ({ default: m.ForgotPassword }))
+);
+
+// كل أسطر شاشة الدخول بنفس المقاس والشكل
+const LINE_CLS = 'absolute inset-x-[6%] whitespace-nowrap text-center text-[2.7cqw] font-semibold leading-snug text-stone-600';
 
 // نقش هندسي خفيف بالذهبي (معين متشابك) في خلفية شاشة الكاميرا
 const PATTERN =
@@ -30,9 +32,6 @@ const ENTRY_FONTS = `
 const SANS = "'CairoEntry','Cairo',system-ui,sans-serif";
 
 
-// شاشة الدخول: الصورة الكاملة للتصميم (كاتدرائية + داود + الكارت + الأيقونات + اللوجوهات)،
-// والكلام والخانات والزرار فوقها بنسب ثابتة من التصميم.
-// الحجم كله بوحدة cqw (نسبة من عرض التصميم)، فبيكبر ويصغر مع الشاشة.
 // زرار تبديل الشكل: أيقونة صغيرة في الزاوية تحت على الشمال
 function LayoutToggle({ onClick }) {
   return (
@@ -50,7 +49,7 @@ function LayoutToggle({ onClick }) {
   );
 }
 
-// الصفحة التانية (المشهد بالحبل): بتتحفظ على الجهاز، والزرار تحت على الشمال بيبدل بينها وبين الأساسية
+// الشكل المختار (الأساسي أو المشهد بالحبل) بيتحفظ على الجهاز
 const ENTRY_LAYOUT_KEY = 'entry_layout';
 function readAltPref() {
   try {
@@ -68,17 +67,15 @@ function writeAltPref(v) {
 }
 
 export default function KidEntry({ onStaff }) {
-  const T = useEntryTexts();
   const [code, setCode]       = useState('');
   const [err, setErr]         = useState('');
   const [scanning, setScanning] = useState(false);
   const [staffMode, setStaffMode] = useState(false);
   const [focused, setFocused] = useState(false);
   const codeRef = useRef(null);
-  // زرار التغيير موجود للشكل الجاي (لسه مفيش شكل تاني)
-  const [alt, setAlt] = useState(readAltPref);
-  const toggleLayout = () => setAlt((v) => { writeAltPref(!v); return !v; });
-  const brand = useBranding('login');
+  const [sceneLayout, setSceneLayout] = useState(readAltPref);
+  const toggleLayout = () => setSceneLayout((v) => { writeAltPref(!v); return !v; });
+  const { T, brand } = useEntryPage();
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
 
@@ -95,26 +92,41 @@ export default function KidEntry({ onStaff }) {
     setCode(v);
     setErr('');
     if (v.length !== 6) return;
-    const { data, error } = await supabase.rpc('kid_lookup', { p_code: v });
-    if (error) return setErr('حصلت مشكلة، جرّب تاني');
-    if (data?.found) {
+    // لو migration 0058 لسه متشغلتش، بنرجع لـ kid_lookup عشان الدخول ما يقفش
+    let exists = null;
+    const { data, error } = await supabase.rpc('kid_code_exists', { p_code: v });
+    if (!error && typeof data === 'boolean') {
+      exists = data;
+    } else {
+      const fallback = await supabase.rpc('kid_lookup', { p_code: v });
+      if (fallback.error) return setErr('حصلت مشكلة، جرّب تاني');
+      exists = !!fallback.data?.found;
+    }
+    if (exists) {
       window.location.href = `${window.location.pathname}?k=${encodeURIComponent(v)}`;
     } else {
       setErr('الكود خطأ استخدم الكاميرا');
     }
   }
 
+  // الـ QR ممكن يتقري من أي حاجة: بنقبل بس لينك من نفس الموقع، أي لينك تاني بنرفضه
   function onScanned(text) {
-    if (text.startsWith('http')) {
-      window.location.href = text;
-      return;
+    if (/^https?:\/\//i.test(text)) {
+      try {
+        const u = new URL(text);
+        if (u.origin === window.location.origin) {
+          window.location.href = u.href;
+          return;
+        }
+      } catch { /* لينك مش سليم */ }
+      return setErr('الكارت ده مش بتاع الخدمة دي');
     }
     openKid(text);
   }
 
   /* ——— خادم / أدمن: فورم يوزر+باسورد ——— */
   if (staffMode) {
-    return <StaffLogin onCancel={() => setStaffMode(false)} onDone={onStaff} />;
+    return <StaffLogin T={T} onCancel={() => setStaffMode(false)} onDone={onStaff} />;
   }
 
   /* ——— الكاميرا للـ QR ——— */
@@ -146,7 +158,7 @@ export default function KidEntry({ onStaff }) {
   };
 
   // الشكل الجديد: صورة القوس فيها مساحات فاضية، والكلام والزراير فوقها
-  if (alt) {
+  if (sceneLayout) {
     return (
       <div className="relative flex min-h-[100dvh] items-start justify-center overflow-hidden bg-[#22150d]">
         <style>{ENTRY_FONTS}</style>
@@ -293,10 +305,11 @@ export default function KidEntry({ onStaff }) {
       <style>{ENTRY_FONTS}</style>
       {/* الخلفية: صورة الكاتدرائية ملية الشاشة كلها (على اللابتوب الجانبين بيتملوا بيها) */}
       <img
-        src="/entry/cathedral.jpg"
+        src="/entry/cathedral.webp"
         alt=""
         aria-hidden="true"
         draggable={false}
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#22150d]/15" />
@@ -311,11 +324,15 @@ export default function KidEntry({ onStaff }) {
       >
         <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
         <LayoutToggle onClick={toggleLayout} />
-        {/* صورة التصميم مع قص المساحة الفارغة أسفلها */}
-        {/* الطبقات: الخلفية (القوس)، وبعدين الشخصية والإنجيل والصليب، وبعدين الشعارين والأيقونات */}
-        <img src="/entry/layer-bg-v3.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
-        <img src="/entry/layer-boy-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
-        <img src="/entry/layer-icons-v2.webp" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
+        {/* الصورة الكلاسيكية كاملة (القوس + الولد والإنجيل + الأيقونات + اللوجوهات)، طبقة واحدة عشان تحميل أسرع */}
+        <img
+          src="/entry/classic-entry.webp"
+          alt=""
+          draggable={false}
+          fetchPriority="high"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill"
+        />
 
         {/* العنوان فوق (اسم الكنيسة والخدمة من الإعدادات) */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-full text-center">
@@ -337,9 +354,6 @@ export default function KidEntry({ onStaff }) {
             Sunday School Champions
           </span>
         </div>
-
-        {/* الكارت: بنغطي الكلام القديم اللي في الصورة وبنكتب مكانه (عشان يفضل قابل للتعديل) */}
-        {/* تجربة: الكارت الأبيض اتشال (لو محتاجه رجّعه بالـ revert) */}
 
         <h2
           className="absolute inset-x-[10%] text-center text-[5.2cqw] font-black leading-none text-[#1d2f52]"
@@ -367,6 +381,17 @@ export default function KidEntry({ onStaff }) {
         >
           {T.kid_points_list}
         </p>
+
+        {/* اللوحة الذهبي (مكان تحت النقاط وفوق الكود): إطار للكلام، فاضية لحد دلوقتي */}
+        <img
+          src="/entry/board.webp"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+          className="pointer-events-none absolute select-none"
+          style={{ left: '22%', width: '56%', top: '59.6%' }}
+        />
 
         <label
           htmlFor="kid-code"
@@ -455,8 +480,7 @@ export default function KidEntry({ onStaff }) {
 }
 
 /* ——— فورم الخادم/الأدمن ——— */
-function StaffLogin({ onCancel, onDone }) {
-  const T = useEntryTexts();
+function StaffLogin({ T, onCancel, onDone }) {
   const [email, setEmail]   = useState('');
   const [pass, setPass]     = useState('');
   const [err, setErr]       = useState('');
@@ -465,11 +489,19 @@ function StaffLogin({ onCancel, onDone }) {
   const [forgot, setForgot] = useState(false);
 
   if (forgot) {
-    return <ForgotPassword onBack={() => setForgot(false)} />;
+    return (
+      <Suspense fallback={null}>
+        <ForgotPassword onBack={() => setForgot(false)} />
+      </Suspense>
+    );
   }
 
   if (activating) {
-    return <ServantActivate onCancel={() => setActivating(false)} onDone={onDone} />;
+    return (
+      <Suspense fallback={null}>
+        <ServantActivate onCancel={() => setActivating(false)} onDone={onDone} />
+      </Suspense>
+    );
   }
 
   // دخول بالبصمة (اختياري): لو الخادم سجّل بصمة من حسابه قبل كده
