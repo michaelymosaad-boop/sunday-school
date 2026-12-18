@@ -48,14 +48,16 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
 
   async function load() {
     const [{ data: cs }, { data: vs }] = await Promise.all([
-      supabase.from('church_settings').select('church_name,service_name,message,announcements,logo_url,service_logo_url,theme').eq('id', 1).maybeSingle(),
+      supabase.from('church_settings').select('church_name,service_name,message,logo_url,service_logo_url,theme').eq('id', 1).maybeSingle(),
       supabase.from('verses').select('id,text,reference,sort_order').order('sort_order', { ascending: true }),
     ]);
+    // الإعلانات عمود مستقل: لو الـ migration لسه متشغلتش بنتجاهل الخطأ ومش بنوقف الصفحة
+    const { data: ann, error: annErr } = await supabase.from('church_settings').select('announcements').eq('id', 1).maybeSingle();
+    if (!annErr && ann) setAnnouncements(ann.announcements ?? '');
     if (cs) {
       setChurchName(cs.church_name ?? '');
       setServiceName(cs.service_name ?? '');
       setMessage(cs.message ?? '');
-      setAnnouncements(cs.announcements ?? '');
       setLogoUrl(cs.logo_url ?? '');
       setServiceLogoUrl(cs.service_logo_url ?? '');
       setColor(cs.theme?.color || DEFAULT_BRAND_COLOR);
@@ -90,13 +92,17 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           church_name: churchName.trim(),
           service_name: serviceName.trim(),
           message: message.trim(),
-          announcements: announcements.trim(),
           logo_url: logoUrl || null,
           service_logo_url: serviceLogoUrl || null,
           theme: { color, showOn, nameFormat, showGlobalRank, texts, textStyles },
         })
         .eq('id', 1);
       if (error) throw error;
+      const { error: annErr } = await supabase
+        .from('church_settings')
+        .update({ announcements: announcements.trim() })
+        .eq('id', 1);
+      if (annErr) throw annErr;
       setSaved('اتحفظ ✅');
     } catch (e) {
       setErr(e.message);
