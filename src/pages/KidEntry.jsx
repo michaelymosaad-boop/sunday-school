@@ -398,15 +398,16 @@ export default function KidEntry({ onStaff }) {
         <div className="pointer-events-none absolute" style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%' }}>
           <p
             className="absolute whitespace-nowrap leading-tight"
-            style={{ top: '1.5mm', right: '1.5mm', ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
+            style={{ top: '9%', right: '9%', ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
           >
             {boards.verse.header}
           </p>
+          <div className="absolute" style={{ top: '33%', left: '10%', right: '10%', height: '1px', background: 'linear-gradient(to left, transparent, rgba(120,84,40,0.75) 20%, rgba(120,84,40,0.75) 80%, transparent)' }} />
           <FitText
             className="absolute leading-snug"
             text={verse ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}` : boards.verse.fallbackText}
             style={{
-              top: '30%',
+              top: '40%',
               bottom: '1.5mm',
               left: '1.5mm',
               right: '1.5mm',
@@ -501,11 +502,12 @@ export default function KidEntry({ onStaff }) {
         >
           <p
             className="absolute whitespace-nowrap leading-tight"
-            style={{ top: '1.5mm', right: '1.5mm', ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}
+            style={{ top: '9%', right: '9%', ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}
           >
             {boards.ann.headerIcon ? `${boards.ann.headerIcon} ` : ''}{boards.ann.header}
           </p>
-          <div className="absolute flex flex-col justify-center" style={{ top: '30%', bottom: '1.5mm', left: '1.5mm', right: '1.5mm' }}>
+          <div className="absolute" style={{ top: '33%', left: '10%', right: '10%', height: '1px', background: 'linear-gradient(to left, transparent, rgba(120,84,40,0.75) 20%, rgba(120,84,40,0.75) 80%, transparent)' }} />
+          <div className="absolute flex flex-col justify-center" style={{ top: '40%', bottom: '1.5mm', left: '1.5mm', right: '1.5mm' }}>
             {boards.ann.lines.map((ln, i) => (
               <p key={i} className="leading-snug" style={boardTextStyle(boards.ann.line_style, 1.9)}>
                 {ln.icon ? `${ln.icon} ` : ''}{ln.text}
