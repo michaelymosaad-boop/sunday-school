@@ -398,7 +398,7 @@ export default function KidEntry({ onStaff }) {
         <div className="pointer-events-none absolute" style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%' }}>
           <p
             className="absolute whitespace-nowrap leading-tight"
-            style={{ top: '9%', right: '9%', ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
+            style={{ top: '9%', right: '17%', ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
           >
             {boards.verse.header}
           </p>
