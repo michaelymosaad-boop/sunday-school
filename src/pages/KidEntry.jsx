@@ -395,13 +395,19 @@ export default function KidEntry({ onStaff }) {
         />
         {/* آية اليوم على اللوحة: الكلام والتنسيق من الإعدادات، والآية من ملف الآيات (لو مفيش لليوم بتتعرض الافتراضي) */}
         <div
-          className="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden px-[6%] text-center"
+          className="pointer-events-none absolute overflow-hidden"
           style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%' }}
         >
-          <p className="leading-tight" style={{ ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}>
+          <p
+            className="absolute right-[13%] top-[12%] whitespace-nowrap leading-tight"
+            style={{ ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
+          >
             {boards.verse.header}
           </p>
-          <p className="leading-snug" style={{ ...boardTextStyle(boards.verse.text_style, 2.4), fontWeight: 600 }}>
+          <p
+            className="absolute inset-x-[8%] top-[46%] -translate-y-1/2 leading-snug"
+            style={{ ...boardTextStyle(boards.verse.text_style, 2.4), fontWeight: 600 }}
+          >
             {verse
               ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}`
               : boards.verse.fallbackText}
@@ -477,12 +483,12 @@ export default function KidEntry({ onStaff }) {
 
         {/* بورد الإعلانات (فوق الفوتر): الإطار الذهبي بيتمط، والكلام والتنسيق من الإعدادات */}
         <div
-          className="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden text-center"
+          className="pointer-events-none absolute overflow-hidden text-center"
           style={{
             left: '24%',
             width: '52.3%',
-            top: '83.6%',
-            height: '9.8%',
+            top: '83.2%',
+            height: '11%',
             borderStyle: 'solid',
             borderWidth: '1.6cqw',
             borderImageSource: "url('/entry/card-frame.webp')",
@@ -491,14 +497,19 @@ export default function KidEntry({ onStaff }) {
             borderImageRepeat: 'stretch',
           }}
         >
-          <p className="leading-tight" style={{ ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}>
+          <p
+            className="absolute right-[9%] top-[8%] whitespace-nowrap leading-tight"
+            style={{ ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}
+          >
             {boards.ann.headerIcon ? `${boards.ann.headerIcon} ` : ''}{boards.ann.header}
           </p>
-          {boards.ann.lines.map((ln, i) => (
-            <p key={i} className="leading-snug" style={{ ...boardTextStyle(boards.ann.line_style, 1.9), width: '100%' }}>
-              {ln.icon ? `${ln.icon} ` : ''}{ln.text}
-            </p>
-          ))}
+          <div className="absolute inset-x-[5%] top-[60%] flex -translate-y-1/2 flex-col items-center">
+            {boards.ann.lines.map((ln, i) => (
+              <p key={i} className="leading-snug" style={{ ...boardTextStyle(boards.ann.line_style, 1.9), width: '100%' }}>
+                {ln.icon ? `${ln.icon} ` : ''}{ln.text}
+              </p>
+            ))}
+          </div>
         </div>
 
         {/* الفوتر */}
