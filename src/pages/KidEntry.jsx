@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useEntryPage } from '../components/ChurchBranding.jsx';
 import { styleOf } from '../lib/entryTexts.js';
@@ -78,6 +78,14 @@ export default function KidEntry({ onStaff }) {
   const [sceneLayout, setSceneLayout] = useState(readAltPref);
   const toggleLayout = () => setSceneLayout((v) => { writeAltPref(!v); return !v; });
   const { T, brand, verse, boards } = useEntryPage();
+  // الكلام والعناصر اللي من الإعدادات بتفضل مخفية لحد ما الإعدادات تتحمّل، عشان متظهرش نسخة افتراضية وبعدين تتغير.
+  // لو الشبكة بطيئة جداً (4 ثواني) بتظهر على أي حال.
+  const [slowLoad, setSlowLoad] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlowLoad(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  const stageReady = brand !== undefined || slowLoad;
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
 
@@ -324,7 +332,7 @@ export default function KidEntry({ onStaff }) {
           fontFamily: SANS,
         }}
       >
-        <div className="absolute inset-x-0 top-0" style={{ height: '100%' }}>
+        <div className="absolute inset-x-0 top-0" style={{ height: '100%', opacity: stageReady ? 1 : 0, transition: 'opacity .25s ease' }}>
         <LayoutToggle onClick={toggleLayout} />
         {/* الصورة الكلاسيكية كاملة (القوس + الولد والإنجيل + الأيقونات + اللوجوهات)، طبقة واحدة عشان تحميل أسرع */}
         <img
