@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import { useEntryPage } from '../components/ChurchBranding.jsx';
 import { styleOf } from '../lib/entryTexts.js';
 import { boardTextStyle } from '../lib/entryBoards.js';
+import FitText from '../components/FitText.jsx';
 
 // مكتبة قراءة QR تقيلة، وشاشات الخادم (تفعيل ونسيان الباسورد) بتتحمل لما تتطلب بس
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -393,25 +394,26 @@ export default function KidEntry({ onStaff }) {
           className="pointer-events-none absolute select-none"
           style={{ left: '22%', width: '56%', top: '59.6%' }}
         />
-        {/* آية اليوم على اللوحة: الكلام والتنسيق من الإعدادات، والآية من ملف الآيات (لو مفيش لليوم بتتعرض الافتراضي) */}
-        <div
-          className="pointer-events-none absolute overflow-hidden"
-          style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%' }}
-        >
+        {/* آية اليوم: الهيدر جوه الهامش في الركن اليمين فوق، والآية في باقي المساحة (هامش 1.5 مللي من كل الجهات) */}
+        <div className="pointer-events-none absolute" style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%' }}>
           <p
-            className="absolute right-[13%] top-[12%] whitespace-nowrap leading-tight"
-            style={{ ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
+            className="absolute whitespace-nowrap leading-tight"
+            style={{ top: '1.5mm', right: '1.5mm', ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}
           >
             {boards.verse.header}
           </p>
-          <p
-            className="absolute inset-x-[8%] top-[46%] -translate-y-1/2 leading-snug"
-            style={{ ...boardTextStyle(boards.verse.text_style, 2.4), fontWeight: 600 }}
-          >
-            {verse
-              ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}`
-              : boards.verse.fallbackText}
-          </p>
+          <FitText
+            className="absolute leading-snug"
+            text={verse ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}` : boards.verse.fallbackText}
+            style={{
+              top: '30%',
+              bottom: '1.5mm',
+              left: '1.5mm',
+              right: '1.5mm',
+              ...boardTextStyle(boards.verse.text_style, 2.4),
+              fontWeight: 600,
+            }}
+          />
         </div>
 
         <label
@@ -481,9 +483,9 @@ export default function KidEntry({ onStaff }) {
           <span className="text-[3.3cqw]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
         </button>
 
-        {/* بورد الإعلانات (فوق الفوتر): الإطار الذهبي بيتمط، والكلام والتنسيق من الإعدادات */}
+        {/* بورد الإعلانات (فوق الفوتر): الإطار الذهبي بيتمط، الهيدر جوه الهامش فوق، والأسطر تحته وبتلف عادي */}
         <div
-          className="pointer-events-none absolute overflow-hidden text-center"
+          className="pointer-events-none absolute text-center"
           style={{
             left: '24%',
             width: '52.3%',
@@ -498,14 +500,14 @@ export default function KidEntry({ onStaff }) {
           }}
         >
           <p
-            className="absolute right-[9%] top-[8%] whitespace-nowrap leading-tight"
-            style={{ ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}
+            className="absolute whitespace-nowrap leading-tight"
+            style={{ top: '1.5mm', right: '1.5mm', ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}
           >
             {boards.ann.headerIcon ? `${boards.ann.headerIcon} ` : ''}{boards.ann.header}
           </p>
-          <div className="absolute inset-x-[5%] top-[60%] flex -translate-y-1/2 flex-col items-center">
+          <div className="absolute flex flex-col justify-center" style={{ top: '30%', bottom: '1.5mm', left: '1.5mm', right: '1.5mm' }}>
             {boards.ann.lines.map((ln, i) => (
-              <p key={i} className="leading-snug" style={{ ...boardTextStyle(boards.ann.line_style, 1.9), width: '100%' }}>
+              <p key={i} className="leading-snug" style={boardTextStyle(boards.ann.line_style, 1.9)}>
                 {ln.icon ? `${ln.icon} ` : ''}{ln.text}
               </p>
             ))}
