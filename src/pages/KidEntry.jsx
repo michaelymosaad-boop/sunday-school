@@ -478,19 +478,31 @@ export default function KidEntry({ onStaff }) {
           }}
         />
 
-        {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
-        <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '93.4%' }}>
+        {/* الفوتر */}
+        <footer className="absolute inset-x-0 flex flex-col items-center text-center" style={{ top: '93.4%' }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
-          <button
-            type="button"
-            onClick={() => setStaffMode(true)}
-            className="-m-3 p-3 text-[8px] text-white/80 underline underline-offset-2 hover:text-white"
-          >
-            {T.staff_open_button}
-          </button>
         </footer>
+
+        {/* زرار الخدام: شكل خادم واقف تحت على اليمين، والكلمة تحته */}
+        <button
+          type="button"
+          onClick={() => setStaffMode(true)}
+          aria-label="دخول الخدام والأدمن"
+          title="دخول الخدام والأدمن"
+          className="absolute flex flex-col items-center gap-[0.3cqw] text-[#f7dda6] transition active:scale-95"
+          style={{ right: '4%', top: '87.6%', width: '13cqw' }}
+        >
+          <svg viewBox="0 0 40 64" className="h-[12cqw] w-[7.8cqw] drop-shadow-[0_1px_2px_rgba(45,18,0,.7)]" aria-hidden="true">
+            <circle cx="20" cy="8" r="6.5" fill="#f7dda6" stroke="#5a3414" strokeWidth="1.6" />
+            <path d="M12 17 H28 L31 40 H9 Z" fill="#fff8e4" stroke="#5a3414" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d="M13 22 L6 38 M27 22 L34 38" fill="none" stroke="#5a3414" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M9 40 H31 L30 62 H22 L20 48 L18 62 H10 Z" fill="#e9cfa3" stroke="#5a3414" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d="M18 17 L20 27 L22 17" fill="none" stroke="#cd9440" strokeWidth="1.8" />
+          </svg>
+          <span className="whitespace-nowrap text-[2.4cqw] font-bold" style={{ textShadow: '0 1px 2px rgba(45,18,0,.9)' }}>الخدام</span>
+        </button>
         </div>
       </div>
     </div>
