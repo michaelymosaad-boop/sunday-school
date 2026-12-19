@@ -460,6 +460,24 @@ export default function KidEntry({ onStaff }) {
           <span className="text-[3.3cqw]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
         </button>
 
+        {/* كارت ذهبي فاضي فوق الفوتر: الإطار بيتمط بـ border-image عشان ياخد أي مقاس من غير ما الزوايا تتشوه */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute"
+          style={{
+            left: '26%',
+            width: '53%',
+            top: '84.4%',
+            height: '9%',
+            borderStyle: 'solid',
+            borderWidth: '1.6cqw',
+            borderImageSource: "url('/entry/card-frame.webp')",
+            borderImageSlice: '40 fill',
+            borderImageWidth: '1.6cqw',
+            borderImageRepeat: 'stretch',
+          }}
+        />
+
         {/* الفوتر + دخول الخدام: مسافة تحت الزرار مساوية للمسافة فوق الكارت */}
         <footer className="absolute inset-x-0 flex flex-col items-center gap-[0.6cqw] text-center" style={{ top: '93.4%' }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
