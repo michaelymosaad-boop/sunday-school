@@ -479,7 +479,7 @@ export default function KidEntry({ onStaff }) {
         />
 
         {/* الفوتر */}
-        <footer className="absolute inset-x-0 flex flex-col items-center text-center" style={{ top: '93.4%' }}>
+        <footer className="absolute inset-x-0 flex flex-col items-center text-center" style={{ top: '96.8%' }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
@@ -492,7 +492,7 @@ export default function KidEntry({ onStaff }) {
           aria-label="دخول الخدام والأدمن"
           title="دخول الخدام والأدمن"
           className="absolute flex flex-col items-center gap-[0.3cqw] text-[#f7dda6] transition active:scale-95"
-          style={{ right: '4%', top: '87.6%', width: '13cqw' }}
+          style={{ right: '4%', bottom: '1.2%', width: '13cqw' }}
         >
           <svg viewBox="0 0 40 64" className="h-[12cqw] w-[7.8cqw] drop-shadow-[0_1px_2px_rgba(45,18,0,.7)]" aria-hidden="true">
             <circle cx="20" cy="8" r="6.5" fill="#f7dda6" stroke="#5a3414" strokeWidth="1.6" />
