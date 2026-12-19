@@ -133,9 +133,29 @@ export function useEntryTexts() {
 
 // شاشة الدخول كلها: الإعدادات في طلب، والآيات اليومية في طلب مستقل (عمود جديد، والخطأ فيه ما يوقفش الصفحة)
 // brand: undefined وهو بيحمّل، null لو الهوية مش مفعّلة في شاشة الدخول. verse: آية النهارده أو null
+// آخر إعدادات اتحمّلت على الجهاز دا: بتتعرض فوراً عند الزيارة الجاية، والشبكة بتحدّثها بعد كدا.
+// (localStorage ممكن يفشل في بعض المتصفحات، فكل قراءة/كتابة جوه try)
+const ROW_CACHE = 'entry_page_row_v1';
+const VERSES_CACHE = 'entry_page_verses_v1';
+function readCache(key) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function writeCache(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* تجاهل */
+  }
+}
+
 export function useEntryPage() {
-  const [row, setRow] = useState(undefined);
-  const [verses, setVerses] = useState(undefined);
+  const [row, setRow] = useState(() => readCache(ROW_CACHE));
+  const [verses, setVerses] = useState(() => readCache(VERSES_CACHE));
   useEffect(() => {
     let active = true;
     supabase
@@ -144,7 +164,9 @@ export function useEntryPage() {
       .eq('id', 1)
       .maybeSingle()
       .then(({ data }) => {
-        if (active) setRow(data ?? {});
+        const next = data ?? {};
+        writeCache(ROW_CACHE, next);
+        if (active) setRow(next);
       });
     supabase
       .from('church_settings')
@@ -152,7 +174,9 @@ export function useEntryPage() {
       .eq('id', 1)
       .maybeSingle()
       .then(({ data, error }) => {
-        if (active) setVerses(!error && data?.entry_verses && typeof data.entry_verses === 'object' ? data.entry_verses : {});
+        const next = !error && data?.entry_verses && typeof data.entry_verses === 'object' ? data.entry_verses : {};
+        if (!error) writeCache(VERSES_CACHE, next);
+        if (active) setVerses(next);
       });
     return () => {
       active = false;
