@@ -465,10 +465,10 @@ export default function KidEntry({ onStaff }) {
           aria-hidden="true"
           className="pointer-events-none absolute"
           style={{
-            left: '26%',
-            width: '53%',
-            top: '84.4%',
-            height: '9%',
+            left: '24%',
+            width: '52.3%',
+            top: '84.6%',
+            height: '7.5%',
             borderStyle: 'solid',
             borderWidth: '1.6cqw',
             borderImageSource: "url('/entry/card-frame.webp')",
