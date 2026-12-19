@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { mergeEntryTexts, mergeEntryStyles } from '../lib/entryTexts.js';
 import { todayKeyCairo } from '../lib/dailyVerses.js';
+import { mergeBoards } from '../lib/entryBoards.js';
 
 // بتجيب هوية الكنيسة (الاسم، اسم الخدمة، الشعار) وتعرضها بس في الأماكن
 // اللي الأدمن فعّلها من شاشة الإعدادات (theme.showOn: ['login','board']).
@@ -157,7 +158,7 @@ export function useEntryPage() {
       active = false;
     };
   }, []);
-  if (row === undefined) return { T: mergeEntryTexts(undefined), brand: undefined, verse: null };
+  if (row === undefined) return { T: mergeEntryTexts(undefined), brand: undefined, verse: null, boards: mergeBoards(null) };
   const texts = mergeEntryTexts(row?.theme?.texts);
   const identityMsg = (row?.message ?? '').trim();
   if (identityMsg) texts.welcome_message = identityMsg;
@@ -165,5 +166,6 @@ export function useEntryPage() {
   const showOn = Array.isArray(row?.theme?.showOn) ? row.theme.showOn : [];
   const brand = showOn.includes('login') ? row : null;
   const verse = verses?.[todayKeyCairo()] ?? null;
-  return { T, brand, verse };
+  const boards = mergeBoards(row?.theme?.boards);
+  return { T, brand, verse, boards };
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useEntryPage } from '../components/ChurchBranding.jsx';
 import { styleOf } from '../lib/entryTexts.js';
+import { boardTextStyle } from '../lib/entryBoards.js';
 
 // مكتبة قراءة QR تقيلة، وشاشات الخادم (تفعيل ونسيان الباسورد) بتتحمل لما تتطلب بس
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -75,7 +76,7 @@ export default function KidEntry({ onStaff }) {
   const codeRef = useRef(null);
   const [sceneLayout, setSceneLayout] = useState(readAltPref);
   const toggleLayout = () => setSceneLayout((v) => { writeAltPref(!v); return !v; });
-  const { T, brand, verse } = useEntryPage();
+  const { T, brand, verse, boards } = useEntryPage();
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
 
@@ -392,14 +393,18 @@ export default function KidEntry({ onStaff }) {
           className="pointer-events-none absolute select-none"
           style={{ left: '22%', width: '56%', top: '59.6%' }}
         />
-        {/* آية اليوم على اللوحة: من الإعدادات (ملف الآيات)، ولو مفيش آية لليوم بتتعرض الآية الافتراضية */}
+        {/* آية اليوم على اللوحة: الكلام والتنسيق من الإعدادات، والآية من ملف الآيات (لو مفيش لليوم بتتعرض الافتراضي) */}
         <div
           className="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden px-[6%] text-center"
-          style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%', fontFamily: SANS }}
+          style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%' }}
         >
-          <p className="text-[2.2cqw] font-bold leading-tight" style={{ color: '#3b332c' }}>آية اليوم</p>
-          <p className="text-[2.4cqw] font-semibold leading-snug" style={{ color: '#2b2118' }}>
-            {verse ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}` : '«أَمَّا أَنَا وَبَيْتِي فَنَعْبُدُ الرَّبَّ» (يش ٢٤: ١٥)'}
+          <p className="leading-tight" style={{ ...boardTextStyle(boards.verse.header_style, 2.2), fontWeight: 700 }}>
+            {boards.verse.header}
+          </p>
+          <p className="leading-snug" style={{ ...boardTextStyle(boards.verse.text_style, 2.4), fontWeight: 600 }}>
+            {verse
+              ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}`
+              : boards.verse.fallbackText}
           </p>
         </div>
 
@@ -470,15 +475,14 @@ export default function KidEntry({ onStaff }) {
           <span className="text-[3.3cqw]" style={styleOf(T._style, 'kid_qr_button')}>{T.kid_qr_button}</span>
         </button>
 
-        {/* كارت ذهبي فاضي فوق الفوتر: الإطار بيتمط بـ border-image عشان ياخد أي مقاس من غير ما الزوايا تتشوه */}
+        {/* بورد الإعلانات (فوق الفوتر): الإطار الذهبي بيتمط، والكلام والتنسيق من الإعدادات */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute"
+          className="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden text-center"
           style={{
             left: '24%',
             width: '52.3%',
-            top: '84.6%',
-            height: '7.5%',
+            top: '83.6%',
+            height: '9.8%',
             borderStyle: 'solid',
             borderWidth: '1.6cqw',
             borderImageSource: "url('/entry/card-frame.webp')",
@@ -486,7 +490,16 @@ export default function KidEntry({ onStaff }) {
             borderImageWidth: '1.6cqw',
             borderImageRepeat: 'stretch',
           }}
-        />
+        >
+          <p className="leading-tight" style={{ ...boardTextStyle(boards.ann.header_style, 2.1), fontWeight: 700 }}>
+            {boards.ann.headerIcon ? `${boards.ann.headerIcon} ` : ''}{boards.ann.header}
+          </p>
+          {boards.ann.lines.map((ln, i) => (
+            <p key={i} className="leading-snug" style={{ ...boardTextStyle(boards.ann.line_style, 1.9), width: '100%' }}>
+              {ln.icon ? `${ln.icon} ` : ''}{ln.text}
+            </p>
+          ))}
+        </div>
 
         {/* الفوتر */}
         <footer className="absolute inset-x-0 flex flex-col items-center text-center" style={{ top: '96.8%' }}>

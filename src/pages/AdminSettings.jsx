@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
 import { downloadVersesTemplate, parseVersesWorkbook, todayKeyCairo } from '../lib/dailyVerses.js';
+import { ALIGN_CHOICES, FONT_CHOICES, ICON_CHOICES, MAX_ANN_LINES, mergeBoards } from '../lib/entryBoards.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
 import PasskeySettings from '../components/PasskeySettings.jsx';
@@ -28,7 +29,6 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
   const [churchName, setChurchName] = useState('');
   const [serviceName, setServiceName] = useState('');
   const [message, setMessage] = useState('');
-  const [announcements, setAnnouncements] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [serviceLogoUrl, setServiceLogoUrl] = useState('');
   const [color, setColor] = useState(DEFAULT_BRAND_COLOR);
@@ -36,12 +36,15 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
   const [nameFormat, setNameFormat] = useState('full');   // 'full' | 'short'
   const [showGlobalRank, setShowGlobalRank] = useState(true);
   const [texts, setTexts] = useState({}); // نصوص شاشة الدخول (فاضي = الافتراضي)
+  const [boards, setBoards] = useState(() => mergeBoards(null)); // بوردات شاشة الدخول: آية اليوم + الإعلانات
   const [textStyles, setTextStyles] = useState({}); // حجم وخط كل نص: { key: { size, font } }
   const [entryVerses, setEntryVerses] = useState({}); // آيات شاشة الدخول اليومية: { 'YYYY-MM-DD': { text, ref } }
   const [verseMsg, setVerseMsg] = useState('');
   const [savingVerses, setSavingVerses] = useState(false);
   const [templateYear, setTemplateYear] = useState(() => Number(todayKeyCairo().slice(0, 4)) + 1);
 
+  // الأدمن الأساسي بس: نصوص الشاشة والبوردات والهوية (خادم الأدمن يرفع الآيات بس)
+  const primary = !servant && isPrimaryAdmin(profile);
   const [verses, setVerses] = useState([]);
   const [newVerseText, setNewVerseText] = useState('');
   const [newVerseRef, setNewVerseRef] = useState('');
@@ -57,8 +60,6 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       supabase.from('verses').select('id,text,reference,sort_order').order('sort_order', { ascending: true }),
     ]);
     // الإعلانات عمود مستقل: لو الـ migration لسه متشغلتش بنتجاهل الخطأ ومش بنوقف الصفحة
-    const { data: ann, error: annErr } = await supabase.from('church_settings').select('announcements').eq('id', 1).maybeSingle();
-    if (!annErr && ann) setAnnouncements(ann.announcements ?? '');
     // آيات الدخول: عمود مستقل برضه، ولو الـ migration لسه متشغلتش بنتجاهل الخطأ
     const { data: ev, error: evErr } = await supabase.from('church_settings').select('entry_verses').eq('id', 1).maybeSingle();
     if (!evErr && ev) setEntryVerses(ev.entry_verses && typeof ev.entry_verses === 'object' ? ev.entry_verses : {});
@@ -74,6 +75,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       setShowGlobalRank(cs.theme?.showGlobalRank ?? true);
       setTexts(cs.theme?.texts && typeof cs.theme.texts === 'object' ? cs.theme.texts : {});
       setTextStyles(cs.theme?.textStyles && typeof cs.theme.textStyles === 'object' ? cs.theme.textStyles : {});
+      setBoards(mergeBoards(cs.theme?.boards));
     }
     setVerses(vs ?? []);
     setLoaded(true);
@@ -102,15 +104,10 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           message: message.trim(),
           logo_url: logoUrl || null,
           service_logo_url: serviceLogoUrl || null,
-          theme: { color, showOn, nameFormat, showGlobalRank, texts, textStyles },
+          theme: { color, showOn, nameFormat, showGlobalRank, texts, textStyles, boards },
         })
         .eq('id', 1);
       if (error) throw error;
-      const { error: annErr } = await supabase
-        .from('church_settings')
-        .update({ announcements: announcements.trim() })
-        .eq('id', 1);
-      if (annErr) throw annErr;
       setSaved('اتحفظ ✅');
     } catch (e) {
       setErr(e.message);
@@ -265,14 +262,6 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             onChange={(e) => setMessage(e.target.value)}
           />
         </Field>
-        <Field label="إعلانات وتنبيهات الخدمة (كل إعلان في سطر)">
-          <textarea
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            rows={3}
-            value={announcements}
-            onChange={(e) => setAnnouncements(e.target.value)}
-          />
-        </Field>
         <LogoField label="لوجو الكنيسة" url={logoUrl} onUploaded={setLogoUrl} onRemove={() => setLogoUrl('')} kind="church" />
         <LogoField
           label="لوجو الخدمة (بيظهر فوق على الشمال في شاشة الدخول)"
@@ -301,6 +290,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
       </SettingsGroup>
 
 
+            {primary && (<>
             <SettingsGroup title="نصوص شاشة الدخول">
         <div className="space-y-4">
           <p className="text-sm text-slate-500">سيب الخانة فاضية عشان النص يرجع للأصلي.</p>
@@ -361,6 +351,59 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
           <SaveRow onSave={() => save('texts')} saving={saving} message={savedWhere === 'texts' ? saved : ''} />
         </div>
       </SettingsGroup>
+
+      <SettingsGroup title="بوردات شاشة الدخول">
+        <div className="space-y-3">
+          <p className="text-sm text-slate-500">الكلام والتنسيق (الألوان والخطوط والمحاذاة والحجم) لكل بورد. الحجم بالنسبة للأصلي (100% = المقاس الأصلي).</p>
+          <details className="rounded-xl border border-slate-200 p-3">
+            <summary className="cursor-pointer font-bold text-[#684a2c]">بورد آية اليوم (فوق)</summary>
+            <div className="mt-3 space-y-3">
+              <Field label="الهيدر">
+                <input className="w-full rounded-xl border border-slate-300 px-3 py-2" value={boards.verse.header} onChange={(e) => setBoards((b) => ({ ...b, verse: { ...b.verse, header: e.target.value } }))} />
+              </Field>
+              <Field label="الكلام لو مفيش آية لليوم">
+                <textarea className="w-full rounded-xl border border-slate-300 px-3 py-2" rows={2} value={boards.verse.fallbackText} onChange={(e) => setBoards((b) => ({ ...b, verse: { ...b.verse, fallbackText: e.target.value } }))} />
+              </Field>
+              <StyleFields title="تنسيق الهيدر" value={boards.verse.header_style} onChange={(v) => setBoards((b) => ({ ...b, verse: { ...b.verse, header_style: v } }))} />
+              <StyleFields title="تنسيق الآية" value={boards.verse.text_style} onChange={(v) => setBoards((b) => ({ ...b, verse: { ...b.verse, text_style: v } }))} />
+            </div>
+          </details>
+          <details className="rounded-xl border border-slate-200 p-3">
+            <summary className="cursor-pointer font-bold text-[#684a2c]">بورد الإعلانات (تحت)</summary>
+            <div className="mt-3 space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <Field label="الهيدر">
+                  <input className="w-full rounded-xl border border-slate-300 px-3 py-2" value={boards.ann.header} onChange={(e) => setBoards((b) => ({ ...b, ann: { ...b.ann, header: e.target.value } }))} />
+                </Field>
+                <Field label="أيقونة الهيدر">
+                  <IconSelect value={boards.ann.headerIcon} onChange={(v) => setBoards((b) => ({ ...b, ann: { ...b.ann, headerIcon: v } }))} />
+                </Field>
+              </div>
+              <StyleFields title="تنسيق الهيدر" value={boards.ann.header_style} onChange={(v) => setBoards((b) => ({ ...b, ann: { ...b.ann, header_style: v } }))} />
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-[#684a2c]">الأسطر (من 1 لـ {MAX_ANN_LINES})</p>
+                {boards.ann.lines.map((ln, i) => (
+                  <div key={i} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 p-2">
+                    <IconSelect value={ln.icon} onChange={(v) => setBoards((b) => ({ ...b, ann: { ...b.ann, lines: b.ann.lines.map((x, j) => (j === i ? { ...x, icon: v } : x)) } }))} />
+                    <input
+                      className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2"
+                      value={ln.text}
+                      onChange={(e) => setBoards((b) => ({ ...b, ann: { ...b.ann, lines: b.ann.lines.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) } }))}
+                    />
+                    <button type="button" className="rounded-lg border border-red-300 px-2 py-1 text-sm text-red-700" onClick={() => setBoards((b) => ({ ...b, ann: { ...b.ann, lines: b.ann.lines.filter((_, j) => j !== i) } }))}>امسح</button>
+                  </div>
+                ))}
+                {boards.ann.lines.length < MAX_ANN_LINES && (
+                  <button type="button" className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-[#684a2c]" onClick={() => setBoards((b) => ({ ...b, ann: { ...b.ann, lines: [...b.ann.lines, { icon: '', text: '' }] } }))}>+ سطر جديد</button>
+                )}
+              </div>
+              <StyleFields title="تنسيق الأسطر" value={boards.ann.line_style} onChange={(v) => setBoards((b) => ({ ...b, ann: { ...b.ann, line_style: v } }))} />
+            </div>
+          </details>
+          <SaveRow onSave={() => save('boards')} saving={saving} message={savedWhere === 'boards' ? saved : ''} />
+        </div>
+      </SettingsGroup>
+      </>)}
 
       <SettingsGroup title="آيات شاشة الدخول اليومية">
         <div className="space-y-3">
@@ -617,5 +660,44 @@ function Field({ label, children }) {
       <span className="font-semibold text-slate-600">{label}</span>
       {children}
     </label>
+  );
+}
+
+// تنسيق نص: محاذاة ولون وخط وحجم (نسبة من الأصلي)
+function StyleFields({ title, value, onChange }) {
+  const v = { align: 'center', color: '#000000', font: 'Cairo', size: 100, ...value };
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-xl bg-slate-50 p-2">
+      <p className="w-full text-xs font-bold text-slate-600">{title}</p>
+      <label className="flex flex-col text-xs text-slate-600">
+        المحاذاة
+        <select className="rounded-lg border border-slate-300 px-2 py-1 text-sm" value={v.align} onChange={(e) => onChange({ ...v, align: e.target.value })}>
+          {ALIGN_CHOICES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col text-xs text-slate-600">
+        اللون
+        <input type="color" className="h-9 w-14 rounded-lg border border-slate-300" value={v.color} onChange={(e) => onChange({ ...v, color: e.target.value })} />
+      </label>
+      <label className="flex flex-col text-xs text-slate-600">
+        الخط
+        <select className="rounded-lg border border-slate-300 px-2 py-1 text-sm" value={v.font} onChange={(e) => onChange({ ...v, font: e.target.value })}>
+          {FONT_CHOICES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col text-xs text-slate-600">
+        الحجم {v.size}%
+        <input type="range" min={60} max={160} step={5} className="w-32" value={v.size} onChange={(e) => onChange({ ...v, size: Number(e.target.value) })} />
+      </label>
+    </div>
+  );
+}
+
+// اختيار أيقونة (إيموجي)
+function IconSelect({ value, onChange }) {
+  return (
+    <select className="rounded-xl border border-slate-300 px-2 py-2 text-sm" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      {ICON_CHOICES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
+    </select>
   );
 }
