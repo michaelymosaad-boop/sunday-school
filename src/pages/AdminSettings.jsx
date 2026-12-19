@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { DEFAULT_BRAND_COLOR } from '../lib/theme.js';
+import { downloadVersesTemplate, parseVersesWorkbook, todayKeyCairo } from '../lib/dailyVerses.js';
 import AdminPeriods from '../components/AdminPeriods.jsx';
 import AdminKids from './AdminKids.jsx';
 import PasskeySettings from '../components/PasskeySettings.jsx';
@@ -36,6 +37,10 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
   const [showGlobalRank, setShowGlobalRank] = useState(true);
   const [texts, setTexts] = useState({}); // نصوص شاشة الدخول (فاضي = الافتراضي)
   const [textStyles, setTextStyles] = useState({}); // حجم وخط كل نص: { key: { size, font } }
+  const [entryVerses, setEntryVerses] = useState({}); // آيات شاشة الدخول اليومية: { 'YYYY-MM-DD': { text, ref } }
+  const [verseMsg, setVerseMsg] = useState('');
+  const [savingVerses, setSavingVerses] = useState(false);
+  const [templateYear, setTemplateYear] = useState(() => Number(todayKeyCairo().slice(0, 4)) + 1);
 
   const [verses, setVerses] = useState([]);
   const [newVerseText, setNewVerseText] = useState('');
@@ -54,6 +59,9 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
     // الإعلانات عمود مستقل: لو الـ migration لسه متشغلتش بنتجاهل الخطأ ومش بنوقف الصفحة
     const { data: ann, error: annErr } = await supabase.from('church_settings').select('announcements').eq('id', 1).maybeSingle();
     if (!annErr && ann) setAnnouncements(ann.announcements ?? '');
+    // آيات الدخول: عمود مستقل برضه، ولو الـ migration لسه متشغلتش بنتجاهل الخطأ
+    const { data: ev, error: evErr } = await supabase.from('church_settings').select('entry_verses').eq('id', 1).maybeSingle();
+    if (!evErr && ev) setEntryVerses(ev.entry_verses && typeof ev.entry_verses === 'object' ? ev.entry_verses : {});
     if (cs) {
       setChurchName(cs.church_name ?? '');
       setServiceName(cs.service_name ?? '');
@@ -351,6 +359,116 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             </div>
           ))}
           <SaveRow onSave={() => save('texts')} saving={saving} message={savedWhere === 'texts' ? saved : ''} />
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup title="آيات شاشة الدخول اليومية">
+        <div className="space-y-3">
+          <p className="text-sm text-slate-500">
+            حمّل القالب، املا الآية والشاهد لكل يوم (التاريخ بالشكل YYYY-MM-DD)، وارفعه تاني. الآية بتتعرض على شاشة الدخول حسب تاريخ النهارده بتوقيت مصر.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1 text-sm text-slate-600">
+              السنة
+              <input
+                type="number"
+                className="w-24 rounded-lg border border-slate-300 px-2 py-1"
+                value={templateYear}
+                onChange={(e) => setTemplateYear(Number(e.target.value))}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => downloadVersesTemplate(templateYear)}
+              disabled={!templateYear || templateYear < 2000}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[#684a2c] hover:bg-slate-50 disabled:opacity-50"
+            >
+              تحميل القالب
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[#684a2c] hover:bg-slate-50">
+              رفع ملف الآيات
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="sr-only"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  try {
+                    const r = parseVersesWorkbook(await f.arrayBuffer());
+                    if (r.count === 0) {
+                      setVerseMsg('مالقيتش آيات في الملف. اتأكد إن أسماء الأعمدة: التاريخ، الآية، الشاهد.');
+                      return;
+                    }
+                    setEntryVerses(r.map);
+                    setVerseMsg(
+                      `اتقرا ${r.count} يوم${r.skipped ? ` (اتتجاهل ${r.skipped} صف ناقص أو تاريخه غلط)` : ''}. اضغط "احفظ الآيات" عشان تتحفظ.`
+                    );
+                  } catch {
+                    setVerseMsg('الملف مش مقروء، جرّب تاني.');
+                  }
+                }}
+              />
+            </label>
+            <span className="text-sm text-slate-600">
+              {Object.keys(entryVerses).length} يوم محفوظ
+            </span>
+          </div>
+          {(() => {
+            const today = entryVerses[todayKeyCairo()];
+            return (
+              <p className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                آية النهارده: {today ? `«${today.text}» ${today.ref ? `(${today.ref})` : ''}` : 'مفيش آية لتاريخ النهارده'}
+              </p>
+            );
+          })()}
+          {verseMsg && <p className="text-sm text-slate-600">{verseMsg}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={savingVerses}
+              onClick={async () => {
+                setSavingVerses(true);
+                setVerseMsg('');
+                try {
+                  const { error } = await supabase.from('church_settings').update({ entry_verses: entryVerses }).eq('id', 1);
+                  if (error) throw error;
+                  setVerseMsg('اتحفظت الآيات ✅');
+                } catch (e) {
+                  setVerseMsg(`ما اتحفظتش: ${e.message}`);
+                } finally {
+                  setSavingVerses(false);
+                }
+              }}
+              className="rounded-xl bg-[#e9cfa3] px-4 py-2 text-sm font-bold text-[#3b2412] disabled:opacity-50"
+            >
+              {savingVerses ? '...' : 'احفظ الآيات'}
+            </button>
+            <button
+              type="button"
+              disabled={savingVerses || Object.keys(entryVerses).length === 0}
+              onClick={async () => {
+                if (!window.confirm('تمسح كل آيات شاشة الدخول؟')) return;
+                setEntryVerses({});
+                setSavingVerses(true);
+                try {
+                  const { error } = await supabase.from('church_settings').update({ entry_verses: {} }).eq('id', 1);
+                  if (error) throw error;
+                  setVerseMsg('اتمسحت كل الآيات ✅');
+                } catch (e) {
+                  setVerseMsg(`ما اتمسحتش: ${e.message}`);
+                } finally {
+                  setSavingVerses(false);
+                }
+              }}
+              className="rounded-xl border border-red-300 px-4 py-2 text-sm font-bold text-red-700 disabled:opacity-50"
+            >
+              امسح الكل
+            </button>
+          </div>
         </div>
       </SettingsGroup>
 

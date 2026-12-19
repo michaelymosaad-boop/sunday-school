@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { mergeEntryTexts, mergeEntryStyles } from '../lib/entryTexts.js';
+import { todayKeyCairo } from '../lib/dailyVerses.js';
 
 // بتجيب هوية الكنيسة (الاسم، اسم الخدمة، الشعار) وتعرضها بس في الأماكن
 // اللي الأدمن فعّلها من شاشة الإعدادات (theme.showOn: ['login','board']).
@@ -129,10 +130,11 @@ export function useEntryTexts() {
   return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
 }
 
-// شاشة الدخول كلها في طلب واحد لجدول الإعدادات (بدل طلبين: النصوص والهوية).
-// brand: undefined وهو بيحمّل، null لو الهوية مش مفعّلة في شاشة الدخول.
+// شاشة الدخول كلها: الإعدادات في طلب، والآيات اليومية في طلب مستقل (عمود جديد، والخطأ فيه ما يوقفش الصفحة)
+// brand: undefined وهو بيحمّل، null لو الهوية مش مفعّلة في شاشة الدخول. verse: آية النهارده أو null
 export function useEntryPage() {
   const [row, setRow] = useState(undefined);
+  const [verses, setVerses] = useState(undefined);
   useEffect(() => {
     let active = true;
     supabase
@@ -143,16 +145,25 @@ export function useEntryPage() {
       .then(({ data }) => {
         if (active) setRow(data ?? {});
       });
+    supabase
+      .from('church_settings')
+      .select('entry_verses')
+      .eq('id', 1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (active) setVerses(!error && data?.entry_verses && typeof data.entry_verses === 'object' ? data.entry_verses : {});
+      });
     return () => {
       active = false;
     };
   }, []);
-  if (row === undefined) return { T: mergeEntryTexts(undefined), brand: undefined };
+  if (row === undefined) return { T: mergeEntryTexts(undefined), brand: undefined, verse: null };
   const texts = mergeEntryTexts(row?.theme?.texts);
   const identityMsg = (row?.message ?? '').trim();
   if (identityMsg) texts.welcome_message = identityMsg;
   const T = { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
   const showOn = Array.isArray(row?.theme?.showOn) ? row.theme.showOn : [];
   const brand = showOn.includes('login') ? row : null;
-  return { T, brand };
+  const verse = verses?.[todayKeyCairo()] ?? null;
+  return { T, brand, verse };
 }

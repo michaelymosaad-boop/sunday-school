@@ -75,7 +75,7 @@ export default function KidEntry({ onStaff }) {
   const codeRef = useRef(null);
   const [sceneLayout, setSceneLayout] = useState(readAltPref);
   const toggleLayout = () => setSceneLayout((v) => { writeAltPref(!v); return !v; });
-  const { T, brand } = useEntryPage();
+  const { T, brand, verse } = useEntryPage();
   const churchName = brand?.church_name || 'مدارس الأحد';
   const serviceName = brand?.service_name || '';
 
@@ -392,6 +392,16 @@ export default function KidEntry({ onStaff }) {
           className="pointer-events-none absolute select-none"
           style={{ left: '22%', width: '56%', top: '59.6%' }}
         />
+        {/* آية اليوم على اللوحة: من الإعدادات (ملف الآيات)، ولو مفيش آية لليوم بتتعرض الآية الافتراضية */}
+        <div
+          className="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden px-[6%] text-center"
+          style={{ left: '22%', width: '56%', top: '59.6%', height: '8.8%', fontFamily: SANS }}
+        >
+          <p className="text-[2.2cqw] font-bold leading-tight" style={{ color: '#3b332c' }}>آية اليوم</p>
+          <p className="text-[2.4cqw] font-semibold leading-snug" style={{ color: '#2b2118' }}>
+            {verse ? `«${verse.text}»${verse.ref ? ` (${verse.ref})` : ''}` : '«أَمَّا أَنَا وَبَيْتِي فَنَعْبُدُ الرَّبَّ» (يش ٢٤: ١٥)'}
+          </p>
+        </div>
 
         <label
           htmlFor="kid-code"
