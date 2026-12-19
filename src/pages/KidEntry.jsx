@@ -494,13 +494,13 @@ export default function KidEntry({ onStaff }) {
           className="absolute flex flex-col items-center gap-[0.3cqw] text-[#f7dda6] transition active:scale-95"
           style={{ right: '4%', bottom: '1.2%', width: '13cqw' }}
         >
-          <svg viewBox="0 0 40 64" className="h-[12cqw] w-[7.8cqw] drop-shadow-[0_1px_2px_rgba(45,18,0,.7)]" aria-hidden="true">
-            <circle cx="20" cy="8" r="6.5" fill="#f7dda6" stroke="#5a3414" strokeWidth="1.6" />
-            <path d="M12 17 H28 L31 40 H9 Z" fill="#fff8e4" stroke="#5a3414" strokeWidth="1.6" strokeLinejoin="round" />
-            <path d="M13 22 L6 38 M27 22 L34 38" fill="none" stroke="#5a3414" strokeWidth="2.6" strokeLinecap="round" />
-            <path d="M9 40 H31 L30 62 H22 L20 48 L18 62 H10 Z" fill="#e9cfa3" stroke="#5a3414" strokeWidth="1.6" strokeLinejoin="round" />
-            <path d="M18 17 L20 27 L22 17" fill="none" stroke="#cd9440" strokeWidth="1.8" />
-          </svg>
+          <img
+            src="/entry/servant.webp"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="h-[12cqw] w-auto select-none drop-shadow-[0_1px_2px_rgba(45,18,0,.7)]"
+          />
           <span className="whitespace-nowrap text-[2.4cqw] font-bold" style={{ textShadow: '0 1px 2px rgba(45,18,0,.9)' }}>الخدام</span>
         </button>
         </div>
