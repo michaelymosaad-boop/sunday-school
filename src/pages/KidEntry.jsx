@@ -492,14 +492,14 @@ export default function KidEntry({ onStaff }) {
           aria-label="دخول الخدام والأدمن"
           title="دخول الخدام والأدمن"
           className="absolute flex flex-col items-center gap-[0.3cqw] text-[#f7dda6] transition active:scale-95"
-          style={{ right: '4%', bottom: '1.2%', width: '13cqw' }}
+          style={{ right: '2%', bottom: '1.2%', width: '13cqw' }}
         >
           <img
             src="/entry/servant.webp"
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="h-[12cqw] w-auto select-none drop-shadow-[0_1px_2px_rgba(45,18,0,.7)]"
+            className="h-[12.36cqw] w-auto select-none drop-shadow-[0_1px_2px_rgba(45,18,0,.7)]"
           />
           <span className="whitespace-nowrap text-[2.4cqw] font-bold" style={{ textShadow: '0 1px 2px rgba(45,18,0,.9)' }}>الخدام</span>
         </button>
