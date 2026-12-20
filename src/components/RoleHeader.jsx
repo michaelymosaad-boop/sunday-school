@@ -12,7 +12,7 @@ function BrandLogo({ src, alt }) {
 
 // الهيدر الموحّد لكل شاشات اليوزر (أدمن وخادم ومخدوم)
 // onSignOut: لو موجود بيظهر زرار خروج على اليمين جنب سطر "Sunday School Champions"
-export default function RoleHeader({ title, onSignOut }) {
+export default function RoleHeader({ title, onSignOut, endSlot }) {
   const branding = useBranding('login');
   return (
     <header className="no-print flex flex-col items-center gap-4 text-center">
@@ -36,8 +36,9 @@ export default function RoleHeader({ title, onSignOut }) {
         )}
       </div>
       {title && (
-        <div className="flex w-full items-center border-y border-[#e9cfa3]/40 py-3 text-right">
+        <div className="relative flex w-full items-center border-y border-[#e9cfa3]/40 py-3 text-right">
           {typeof title === 'string' ? <h1 className="text-xl font-black text-white sm:text-2xl">{title}</h1> : title}
+          {endSlot && <div className="absolute left-4">{endSlot}</div>}
         </div>
       )}
     </header>

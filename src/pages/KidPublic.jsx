@@ -76,8 +76,7 @@ export default function KidPublic({ code }) {
   }
 
   return (
-    <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
-      <div className="px-1"><KidBell code={code} /></div>
+    <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />} bell={<KidBell code={code} />}>
       <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
         {tab === 'home' && <KidSummary data={data} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
@@ -221,13 +220,14 @@ function DataRow({ label, value }) {
 }
 
 /* ——— القالب العام + التنقل السفلي ——— */
-function Shell({ children, name, nav }) {
+function Shell({ children, name, nav, bell }) {
   return (
     <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-4">
       <div className="mx-auto flex min-h-[calc(100dvh-2rem)] max-w-md flex-col gap-3">
         <RoleHeader
           title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"}
           onSignOut={name ? () => { window.location.href = window.location.pathname; } : undefined}
+          endSlot={bell}
         />
         {nav}
         {children}
