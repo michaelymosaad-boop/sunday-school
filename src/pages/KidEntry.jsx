@@ -532,10 +532,12 @@ export default function KidEntry({ onStaff }) {
         </div>
 
         {/* الفوتر */}
-        <footer className="absolute inset-x-0 flex flex-col items-center text-center" style={{ top: '96.8%' }}>
+        <footer className="absolute inset-x-0 flex flex-col items-center text-center" style={{ top: '95.6%' }}>
           <p className="text-xs text-amber-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             <span style={styleOf(T._style, 'footer_text')}>{T.footer_text}</span>
           </p>
+          {/* نفس سطر حقوق النشر اللي في باقي الشاشات (AppFooter) */}
+          <p className="text-[10px] text-amber-100/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">&copy; 2026 جميع الحقوق محفوظة</p>
         </footer>
 
         {/* زرار الخدام: شكل خادم واقف تحت على اليمين، والكلمة تحته */}
