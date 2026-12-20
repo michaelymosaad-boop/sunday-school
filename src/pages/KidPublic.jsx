@@ -5,6 +5,7 @@ import { BoardTab, PointsTab, DEFAULT_STAR_LEVELS } from '../components/KidProfi
 import RoleHeader from '../components/RoleHeader.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
 import AppFooter from '../components/AppFooter.jsx';
+import KidBell from '../components/KidBell.jsx';
 
 export default function KidPublic({ code }) {
   const [data, setData] = useState(null);
@@ -76,6 +77,7 @@ export default function KidPublic({ code }) {
 
   return (
     <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />}>
+      <div className="px-1"><KidBell code={code} /></div>
       <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
         {tab === 'home' && <KidSummary data={data} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
