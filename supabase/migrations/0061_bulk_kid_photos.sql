@@ -19,7 +19,7 @@ drop policy if exists kid_photos_any_staff_insert on storage.objects;
 create policy kid_photos_any_staff_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'kid-photos' and name like 'kids/%' and public.is_staff());
 
--- 3) التأكد من الأكواد قبل الرفع: بيرجّع كل كود، ولقى مخدوم ولا لأ، واسمه، وهل عنده صورة
+-- 3) التأكد من الأكواد قبل الرفع (الكود القصير أو كود الكارت): بيرجّع كل كود، ولقى مخدوم ولا لأ، واسمه، وهل عنده صورة
 create or replace function public.staff_find_kids_by_codes(p_codes text[])
 returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -36,7 +36,7 @@ begin
       'has_photo', (k.photo_url is not null and k.photo_url <> '')
     ))
     from unnest(p_codes) as c(code)
-    left join public.kids k on lower(k.card_code) = lower(c.code)
+    left join public.kids k on lower(k.card_code) = lower(c.code) or upper(k.short_code) = upper(c.code)
   ), '[]'::jsonb);
 end;
 $$;
@@ -56,7 +56,9 @@ begin
     raise exception 'لينك الصورة مش صح';
   end if;
 
-  select * into v_kid from public.kids where lower(card_code) = lower(trim(p_code));
+  select * into v_kid from public.kids
+    where lower(card_code) = lower(trim(p_code)) or upper(short_code) = upper(trim(p_code))
+    limit 1;
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'not_found');
   end if;

@@ -9,6 +9,7 @@ import { withRanks } from '../components/KidProfileViews.jsx';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidFullProfile from '../components/KidFullProfile.jsx';
 import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
+import { downloadKidsTemplate, exportKidsFile, readKidsFile, importKidsRows } from '../lib/kidsExcel.js';
 import BulkKidPhotos from '../components/BulkKidPhotos.jsx';
 
 const EVENT_ACTION_LABEL = { add: 'إضافة فعالية', edit: 'تعديل فعالية', delete: 'حذف فعالية' };
@@ -417,21 +418,14 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
     });
   }
 
-  // تصدير المخدومين اللي ظاهرين (حسب الفلتر) لإكسيل: الاسم + الأسرة + الفصل + الكود
-  function exportKids() {
-    const rows = visibleKids.map((k) => ({
-      [COL.name]: k.full_name,
-      [COL.cls]: className(k.class_id),
-      'الكود': k.short_code,
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 32 }, { wch: 22 }, { wch: 18 }, { wch: 12 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
+  // تصدير المخدومين اللي ظاهرين، بنفس ملف الخدام (فيه التليفون وتاريخ الميلاد)
+  async function exportKids() {
+    const { data: det } = await supabase.from('kid_details').select('kid_id,phone,birth_date');
+    const byKid = new Map((det ?? []).map((d) => [d.kid_id, d]));
+    const list = visibleKids.map((k) => ({ ...k, class_name: className(k.class_id), phone: byKid.get(k.id)?.phone ?? '', birth_date: byKid.get(k.id)?.birth_date ?? '' }));
     const scope = filterClass ? safeFileName(className(Number(filterClass))) : 'كل الفصول';
-    const date = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `المخدومين - ${scope} - ${date}.xlsx`);
-    setMsg(`اتصدّر ${rows.length} مخدوم`);
+    exportKidsFile(list, `المخدومين - ${scope} - ${new Date().toISOString().slice(0, 10)}.xlsx`);
+    setMsg(`اتصدّر ${list.length} مخدوم`);
   }
 
   // عمليات جماعية على المختارين
@@ -505,36 +499,9 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   // الاستيراد: الملف بيتقري هنا، وكل صف بيتبعت للسيرفر يفك الـ QR من لينك الكارت
   function importFile(file) {
     run(async () => {
-      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
-      const rows = raw
-        .map((r) => ({
-          name: readCol(r, COL.name),
-          family: readCol(r, COL.family),
-          cls: readCol(r, COL.cls),
-          cardUrl: readCol(r, COL.card),
-          photoUrl: readCol(r, COL.photo),
-          birth: readCol(r, COL.birth),
-          phone: readCol(r, COL.phone) || readCol(r, 'رقم التليفون'),
-          phoneColumnPresent: Object.keys(r).some((key) => [norm(COL.phone), norm('رقم التليفون'), norm('رقم واتساب')].includes(norm(key))),
-        }))
-        .filter((r) => r.name || r.cls || r.cardUrl);
+      const rows = await readKidsFile(file);
       if (!rows.length) throw new Error('الملف فاضي أو أسماء الأعمدة غلط');
-
-      const total = { added: 0, updated: 0, skipped: [], errors: [], warnings: [] };
-      for (let i = 0; i < rows.length; i += 10) {
-        setMsg(`بيتم الاستيراد... ${Math.min(i + 10, rows.length)} من ${rows.length}`);
-        const { data, error } = await supabase.functions.invoke('import-kids', {
-          body: { rows: rows.slice(i, i + 10) },
-        });
-        if (error) throw error;
-        total.added += data.added;
-        total.updated += data.updated ?? 0;
-        total.skipped.push(...data.skipped);
-        total.errors.push(...data.errors);
-        total.warnings.push(...(data.warnings ?? []));
-      }
-
+      const total = await importKidsRows(rows, setMsg);
       setMsg(`تم إضافة ${total.added} مخدوم وتحديث بيانات ${total.updated} موجودين. تم تجاهل ${total.skipped.length}.`);
       const problems = [...total.errors, ...total.warnings];
       if (problems.length) setErr(`ملاحظات (${problems.length}):\n` + problems.join('\n'));
@@ -543,15 +510,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   }
 
   function downloadTemplate() {
-    const ws = XLSX.utils.aoa_to_sheet([
-      [COL.name, COL.cls, COL.card, COL.photo, COL.birth, COL.phone],
-      ['مينا جورج إبراهيم', 'الصف الرابع', 'https://drive.google.com/file/d/ID-الكارت/view', 'https://drive.google.com/file/d/ID-الصورة/view', '2014-05-12', '01000000000'],
-      ['فادي سمير نجيب', 'الصف الرابع', '', 'https://drive.google.com/file/d/ID-الصورة/view', '', ''],
-    ]);
-    ws['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 55 }, { wch: 55 }, { wch: 14 }, { wch: 16 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
-    XLSX.writeFile(wb, 'قالب-المخدومين.xlsx');
+    downloadKidsTemplate();
   }
 
   return (

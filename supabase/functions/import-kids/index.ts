@@ -78,16 +78,16 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-  // 1) لازم يكون أدمن
+  // 1) لازم يكون مسجّل دخول (أدمن أو خادم)
   const userClient = createClient(url, anon, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   });
-  const { data: isAdmin } = await userClient.rpc('is_admin');
-  if (!isAdmin) return json({ error: 'للأدمن بس' }, 403);
+  const { data: isStaff } = await userClient.rpc('is_staff');
+  if (!isStaff) return json({ error: 'لازم تكون مسجّل دخول كخادم أو أدمن' }, 403);
 
   const admin = createClient(url, serviceKey);
   const body = await req.json();
-  const rows: Array<{ name: string; family?: string; cls: string; cardUrl: string; photoUrl?: string; birth?: string; phone?: string }> =
+  const rows: Array<{ code?: string; name: string; family?: string; cls: string; cardUrl: string; photoUrl?: string; birth?: string; phone?: string }> =
     body.rows ?? [];
 
   // نفس قاعدة الاسم الثلاثي اللي في kidRules.js و is_full_name في SQL
@@ -107,7 +107,8 @@ Deno.serve(async (req) => {
   const classId = new Map((allClasses ?? []).map((c) => [c.name, c.id]));
 
   // 3) الكودات والأسماء الموجودة قبل كده
-  const { data: existing } = await admin.from('kids').select('id,full_name,class_id,card_code');
+  const { data: existing } = await admin.from('kids').select('id,full_name,class_id,card_code,short_code');
+  const shortToId = new Map((existing ?? []).map((k) => [String(k.short_code ?? '').toUpperCase(), k.id as number]));
   const codes = new Set((existing ?? []).map((k) => k.card_code));
   const names = new Set((existing ?? []).map((k) => `${k.class_id}|${k.full_name}`));
   const nameToId = new Map((existing ?? []).map((k) => [`${k.class_id}|${k.full_name}`, k.id as number]));
@@ -116,6 +117,29 @@ Deno.serve(async (req) => {
   for (const [i, r] of rows.entries()) {
     const label = `صف ${i + 1} (${r.name ?? ''})`;
     try {
+      // لو الصف فيه الكود القصير: بنحدّث المخدوم اللي بيه (الاسم والفصل مش بيتغيروا بالكود)
+      const shortCode = String(r.code ?? '').trim().toUpperCase();
+      if (shortCode) {
+        const kidId = shortToId.get(shortCode);
+        if (kidId === undefined) {
+          report.errors.push(`${label}: الكود ${shortCode} مش موجود`);
+          continue;
+        }
+        const family = (r.family ?? '').trim().replace(/\s+/g, ' ');
+        if (family) {
+          const { error: fErr } = await admin.from('kids').update({ family_name: family }).eq('id', kidId);
+          if (fErr) throw fErr;
+        }
+        const details: Record<string, unknown> = { kid_id: kidId };
+        if (r.phone) details.phone = r.phone;
+        if (r.birth) details.birth_date = r.birth;
+        if (Object.keys(details).length > 1) {
+          const { error: dErr } = await admin.from('kid_details').upsert(details, { onConflict: 'kid_id' });
+          if (dErr) throw dErr;
+        }
+        report.updated++;
+        continue;
+      }
       const name = (r.name ?? '').trim().replace(/\s+/g, ' ');
       const cls = (r.cls ?? '').trim();
       if (!name || !cls) {

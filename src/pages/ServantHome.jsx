@@ -19,6 +19,7 @@ import RoleHeader from '../components/RoleHeader.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
 import AppFooter from '../components/AppFooter.jsx';
 import BulkKidPhotos from '../components/BulkKidPhotos.jsx';
+import KidsFileTools from '../components/KidsFileTools.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -48,7 +49,7 @@ export default function ServantHome({ profile }) {
   const peopleMenu = [
     canAddKids && { key: 'add', label: 'إضافة مخدومين', node: <ServantAddKids profile={profile} /> },
     canEdit && { key: 'edit', label: 'تعديل البيانات', node: <ServantEditKids profile={profile} /> },
-    canExport && { key: 'export', label: 'سحب البيانات', node: <ServantKidsExport /> },
+    { key: 'file', label: 'ملف المخدومين (إكسيل)', node: <KidsFileTools /> },
     { key: 'photos', label: 'رفع صور المخدومين', node: <BulkKidPhotos /> },
   ].filter(Boolean);
 
