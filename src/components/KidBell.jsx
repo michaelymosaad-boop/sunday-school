@@ -119,7 +119,7 @@ export default function KidBell({ code }) {
         type="button"
         onClick={openList}
         aria-label="الإشعارات"
-        className="relative grid h-11 w-11 place-items-center rounded-full border border-[#e9cfa3]/70 bg-[#fff8e4]/10 text-xl text-white shadow"
+        className="relative grid h-8 w-8 place-items-center rounded-full border border-[#e9cfa3]/70 bg-[#fff8e4]/10 text-base text-white shadow"
       >
         🔔
         {count > 0 && (
