@@ -633,6 +633,9 @@ function StaffLogin({ T, onCancel, onDone }) {
 
           {typeof window !== 'undefined' && window.PublicKeyCredential && (
             <div className="flex flex-col items-center gap-2">
+              {/* داود على الشمال، زرار البصمة في النص، وصورة الخادم على اليمين (dir=ltr عشان الترتيب يبقى ثابت) */}
+              <div dir="ltr" className="flex items-center justify-center gap-4">
+                <img src="/entry/david.png" alt="" aria-hidden="true" draggable={false} className="pointer-events-none h-20 w-auto select-none object-contain" style={{ transform: 'scaleX(-1)' }} />
               <button
                 type="button"
                 onClick={passkeyLogin}
@@ -653,6 +656,8 @@ function StaffLogin({ T, onCancel, onDone }) {
                   <path d="M9 12a3 3 0 0 1 6 0c0 .24-.009.476-.026.71" />
                 </svg>
               </button>
+                <img src="/entry/servant.webp" alt="" aria-hidden="true" draggable={false} className="pointer-events-none h-20 w-auto select-none object-contain" />
+              </div>
               <span className="text-sm font-bold text-[#684a2c]" style={styleOf(T._style, 'staff_fingerprint')}>{loading ? 'جاري التحقق...' : T.staff_fingerprint}</span>
             </div>
           )}
