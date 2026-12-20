@@ -336,7 +336,7 @@ export default function KidEntry({ onStaff }) {
         <LayoutToggle onClick={toggleLayout} />
         {/* الصورة الكلاسيكية كاملة (القوس + الولد والإنجيل + الأيقونات + اللوجوهات)، طبقة واحدة عشان تحميل أسرع */}
         <img
-          src="/entry/classic-entry.webp"
+          src="/entry/classic-entry-clean.webp"
           alt=""
           draggable={false}
           fetchPriority="high"
@@ -363,6 +363,13 @@ export default function KidEntry({ onStaff }) {
           >
             Sunday School Champions
           </span>
+          {/* لوجوهات الكنيسة والخدمة من الإعدادات: نفس حجم ودايرة شاشة الخادم، في النص بين اسم الكنيسة و Sunday School */}
+          {brand?.logo_url && (
+            <img src={brand.logo_url} alt="" draggable={false} className="pointer-events-none absolute h-[15cqw] w-[15cqw] rounded-full bg-white object-cover shadow-lg ring-2 ring-[#d4af37]" style={{ right: '4%', top: '6.5%' }} />
+          )}
+          {brand?.service_logo_url && (
+            <img src={brand.service_logo_url} alt="" draggable={false} className="pointer-events-none absolute h-[15cqw] w-[15cqw] rounded-full bg-white object-cover shadow-lg ring-2 ring-[#d4af37]" style={{ left: '4%', top: '6.5%' }} />
+          )}
         </div>
 
         <h2
