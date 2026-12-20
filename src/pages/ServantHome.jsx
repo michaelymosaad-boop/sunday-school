@@ -759,7 +759,7 @@ export function AttendanceConsole({ profile }) {
             </p>
           )}
 
-          {tab === 'camera' && (!ended || canLate) && <CameraTab eventId={selEvent} recordScan={lateMode ? recordPast : offlineSync.recordScan} />}
+          {tab === 'camera' && (!ended || canLate) && <CameraTab eventId={selEvent} eventName={event?.name ?? ''} recordScan={lateMode ? recordPast : offlineSync.recordScan} />}
           {tab === 'list' && (!ended || canLate) && <ListTab eventId={selEvent} recordScan={lateMode ? recordPast : offlineSync.recordScan} />}
           {tab === 'summary' && <SummaryTab event={event} profile={profile} ended={ended} date={selDate} />}
         </>
@@ -788,15 +788,23 @@ function describe(data, fallbackName) {
 }
 
 /* ——— مسح بالكاميرا (متواصل) ——— */
-function CameraTab({ eventId, recordScan }) {
-  // نحدّث قايمة المخدومين في الكاش من بدري، علشان لو مفيش نت وقت المسح نعرف اسم المخدوم
+// الكاميرا بتفضل مفتوحة. كل كارت بيتسجّل فوراً، ونتيجته بتظهر لحظات فوق. تحت: قايمة اللي اتسجّل من الخادم ده في الجلسة (الأحدث الأول).
+function CameraTab({ eventId, eventName, recordScan }) {
   useEffect(() => { fetchKidsAndClasses(supabase); }, []);
   const [open, setOpen] = useState(false);
-  const [round, setRound] = useState(0); // بنغيّره عشان الكاميرا تفتح من جديد بعد كل مسح
-  const [result, setResult] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [session, setSession] = useState([]); // [{key, name, points}] الأحدث الأول
   const eventRef = useRef(eventId);
   eventRef.current = eventId;
   const busyRef = useRef(false);
+  const toastTimer = useRef(null);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const showToast = useCallback((t) => {
+    setToast(t);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2200);
+  }, []);
 
   const onResult = useCallback(async (text) => {
     if (busyRef.current) return;
@@ -809,58 +817,87 @@ function CameraTab({ eventId, recordScan }) {
         if (k) code = k;
       } catch { /* مش لينك، نستخدم النص زي ما هو */ }
 
+      const kid = cachedKidByCode(code)?.full_name;
       const data = await recordScan({
         card_code: code,
         event_id: Number(eventRef.current),
-        kid_name: cachedKidByCode(code)?.full_name,
+        kid_name: kid,
       });
       if (data?.type === 'offline_queued') {
-        setResult({ ok: true, text: `📶 محفوظ محلياً — هيتسجّل لما الاتصال يرجع` });
+        showToast({ ok: true, text: '📶 محفوظ محلياً — هيتسجّل لما الاتصال يرجع' });
       } else {
-        setResult(describe(data));
+        const r = describe(data, kid);
+        showToast(r);
+        // بنضيف للقايمة بس اللي اتسجّل فعلاً أو مستني موافقة
+        if (r.ok && (data?.type === 'success' || data?.type === 'pending' || !data?.type)) {
+          setSession((s) => [
+            { key: `${Date.now()}-${code}`, name: data?.kid || kid || '', points: data?.points ?? 0 },
+            ...s,
+          ]);
+        }
       }
     } catch (e) {
-      setResult({ ok: false, text: friendlyError(e) });
+      showToast({ ok: false, text: friendlyError(e) });
     }
-    // نسيب النتيجة ثانيتين وبعدين نرجّع الكاميرا للمسح التالي
-    setTimeout(() => {
-      setResult(null);
-      busyRef.current = false;
-      setRound((r) => r + 1);
-    }, 2000);
-  }, []);
+    // تهدئة قصيرة عشان نفس الكارت ما يتسجلش مرتين من غير قصد
+    setTimeout(() => { busyRef.current = false; }, 1500);
+  }, [recordScan, showToast]);
 
   if (!open) {
     return (
-      <button
-        onClick={() => setOpen(true)}
-        className="w-full rounded-2xl bg-amber-400 py-4 text-lg font-extrabold text-amber-950 shadow"
-      >
-        📷 افتح الكاميرا
-      </button>
+      <div className="space-y-3">
+        <button
+          onClick={() => setOpen(true)}
+          className="w-full rounded-2xl bg-amber-400 py-4 text-lg font-extrabold text-amber-950 shadow"
+        >
+          📷 {session.length ? 'افتح الكاميرا تاني' : 'افتح الكاميرا'}
+        </button>
+        {session.length > 0 && <SessionList rows={session} />}
+      </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      {result ? (
-        <p
-          className={`rounded-2xl p-6 text-center text-lg font-extrabold ${
-            result.ok ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'
-          }`}
-        >
-          {result.text}
-        </p>
-      ) : (
+      <div className="relative">
         <Suspense fallback={<p className="text-slate-500">جاري فتح الكاميرا...</p>}>
-          <QrScanner key={round} onResult={onResult} onClose={() => setOpen(false)} />
+          <QrScanner variant="servant" eventName={eventName} onResult={onResult} onClose={() => setOpen(false)}>
+            <div className="flex items-center justify-between gap-2 rounded-b-2xl bg-slate-800 p-3">
+              <span className="text-sm font-semibold text-slate-200">المسجّلين في الجلسة: {session.length}</span>
+              <button onClick={() => setOpen(false)} className="rounded-xl bg-red-600 px-5 py-2 font-extrabold text-white">
+                إنهاء
+              </button>
+            </div>
+          </QrScanner>
         </Suspense>
-      )}
-      {result && (
-        <button onClick={() => setOpen(false)} className="w-full rounded-xl bg-slate-200 py-2 font-semibold">
-          إغلاق الكاميرا
-        </button>
-      )}
+        {toast && (
+          <p
+            className={`pointer-events-none absolute inset-x-3 top-14 z-30 rounded-2xl p-3 text-center text-base font-extrabold shadow-lg ${
+              toast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+            }`}
+          >
+            {toast.text}
+          </p>
+        )}
+      </div>
+      {session.length > 0 && <SessionList rows={session} />}
+    </div>
+  );
+}
+
+// قايمة الجلسة: اسم المخدوم + النقط، الأحدث الأول
+function SessionList({ rows }) {
+  return (
+    <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+      <h3 className="mb-2 text-sm font-extrabold text-slate-700">المسجّلين من خلالك</h3>
+      <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
+        {rows.map((r) => (
+          <li key={r.key} className="flex items-center justify-between py-2 text-sm">
+            <span className="font-semibold text-slate-800">{r.name || 'مخدوم'}</span>
+            <span className="font-extrabold text-amber-600">{r.points} نقطة</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
