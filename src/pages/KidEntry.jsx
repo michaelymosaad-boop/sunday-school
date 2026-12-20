@@ -136,7 +136,7 @@ export default function KidEntry({ onStaff }) {
 
   /* ——— خادم / أدمن: فورم يوزر+باسورد ——— */
   if (staffMode) {
-    return <StaffLogin T={T} onCancel={() => setStaffMode(false)} onDone={onStaff} />;
+    return <StaffLogin T={T} brand={brand} onCancel={() => setStaffMode(false)} onDone={onStaff} />;
   }
 
   /* ——— الكاميرا للـ QR ——— */
@@ -556,7 +556,7 @@ export default function KidEntry({ onStaff }) {
 }
 
 /* ——— فورم الخادم/الأدمن ——— */
-function StaffLogin({ T, onCancel, onDone }) {
+function StaffLogin({ T, brand, onCancel, onDone }) {
   const [email, setEmail]   = useState('');
   const [pass, setPass]     = useState('');
   const [err, setErr]       = useState('');
@@ -624,9 +624,18 @@ function StaffLogin({ T, onCancel, onDone }) {
   return (
     <div className="admin-church-shell flex min-h-[100dvh] items-center justify-center px-4 py-6">
       <div className="flex w-full max-w-sm flex-col items-center gap-4">
-        <header className="text-center text-[#f7dda6]">
-          <p className="text-lg font-black text-[#fff8e4]" style={styleOf(T._style, 'staff_app_title')}>{T.staff_app_title}</p>
-          <p className="admin-entry-script text-2xl leading-none" dir="ltr">Sunday School Champions</p>
+        <header className="flex w-full items-center justify-between gap-3 text-center text-[#f7dda6]">
+          {/* لوجو الكنيسة على اليمين، لوجو الخدمة على الشمال (زي شاشة الدخول الرئيسية) */}
+          <div className="grid w-16 place-items-center">
+            {brand?.logo_url && <img src={brand.logo_url} alt="" draggable={false} className="h-16 w-16 rounded-full bg-white object-cover ring-2 ring-[#d4af37] shadow-lg" />}
+          </div>
+          <div className="flex flex-col items-center">
+            <p className="text-lg font-black text-[#fff8e4]" style={styleOf(T._style, 'staff_app_title')}>{T.staff_app_title}</p>
+            <p className="admin-entry-script text-2xl leading-none" dir="ltr">Sunday School Champions</p>
+          </div>
+          <div className="grid w-16 place-items-center">
+            {brand?.service_logo_url && <img src={brand.service_logo_url} alt="" draggable={false} className="h-16 w-16 rounded-full bg-white object-cover ring-2 ring-[#d4af37] shadow-lg" />}
+          </div>
         </header>
         <div className="flex w-full flex-col gap-4 rounded-3xl border border-[#e9cfa3] bg-white p-5 text-[#1d2f52] shadow-2xl sm:p-7">
           <h1 className="text-center text-xl font-black" style={styleOf(T._style, 'staff_title')}>{T.staff_title}</h1>
