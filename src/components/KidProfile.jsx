@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import KidPhotoViewer from './KidPhotoViewer.jsx';
+import ErrorBoundary from './ErrorBoundary.jsx';
 import { signPhotoUrl } from '../lib/photos.js';
 
 // ملف المخدوم: صورته وبياناته وترتيبه، والكود، وحضوره. الإجراءات في قايمة صغيرة (⋯)
@@ -137,14 +138,16 @@ export default function KidProfile({
       </div>
 
       {viewPhoto && (
-        <KidPhotoViewer
-          kid={{ ...kid, photo_url: photo }}
-          onClose={() => setViewPhoto(false)}
-          onSaved={(id, url) => {
-            setPhoto(url);
-            onPhotoSaved?.(id, url);
-          }}
-        />
+        <ErrorBoundary inline onClose={() => setViewPhoto(false)}>
+          <KidPhotoViewer
+            kid={{ ...kid, photo_url: photo }}
+            onClose={() => setViewPhoto(false)}
+            onSaved={(id, url) => {
+              setPhoto(url);
+              onPhotoSaved?.(id, url);
+            }}
+          />
+        </ErrorBoundary>
       )}
     </div>
   );
