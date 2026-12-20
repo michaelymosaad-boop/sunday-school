@@ -255,14 +255,6 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             placeholder="مثال: مدارس الأحد"
           />
         </Field>
-        <Field label="رسالة ترحيبية (تحت عنوان شاشة الدخول، نفس الخانة اللي في نصوص شاشة الدخول)">
-          <textarea
-            className="w-full rounded-xl border border-slate-300 px-3 py-2"
-            rows={2}
-            value={texts.welcome_message ?? ''}
-            onChange={(e) => setTexts((t) => ({ ...t, welcome_message: e.target.value }))}
-          />
-        </Field>
         <LogoField label="لوجو الكنيسة" url={logoUrl} onUploaded={setLogoUrl} onRemove={() => setLogoUrl('')} kind="church" />
         <LogoField
           label="لوجو الخدمة (بيظهر فوق على الشمال في شاشة الدخول)"
