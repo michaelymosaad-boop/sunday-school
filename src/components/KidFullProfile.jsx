@@ -37,6 +37,7 @@ export default function KidFullProfile({
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoErr, setPhotoErr] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false); // تأكيد مسح الصورة قبل التنفيذ
 
   // لو الصفحة جاية من الخادم (من غير نقط/ترتيب في الـ props) نأخذهم من الـ RPC
   const pts = points ?? profile?.points ?? null;
