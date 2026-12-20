@@ -8,8 +8,8 @@ export default class ErrorBoundary extends Component {
     this.state = { failed: false };
   }
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error) {
+    return { failed: true, message: String(error?.message || error || '') };
   }
 
   componentDidCatch(error, info) {
@@ -37,6 +37,7 @@ export default class ErrorBoundary extends Component {
       <div className="grid min-h-[100dvh] place-items-center bg-slate-50 p-6 text-center" dir="rtl">
         <div className="space-y-3">
           <p className="text-lg font-bold text-slate-800">حصلت مشكلة في الصفحة</p>
+          <p className="break-all text-xs text-slate-500" dir="ltr">{this.state.message}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
