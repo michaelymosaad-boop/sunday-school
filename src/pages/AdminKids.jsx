@@ -9,6 +9,7 @@ import { withRanks } from '../components/KidProfileViews.jsx';
 import { isFullName, normalizeName, FULL_NAME_MSG } from '../lib/kidRules.js';
 import KidFullProfile from '../components/KidFullProfile.jsx';
 import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
+import BulkKidPhotos from '../components/BulkKidPhotos.jsx';
 
 const EVENT_ACTION_LABEL = { add: 'إضافة فعالية', edit: 'تعديل فعالية', delete: 'حذف فعالية' };
 
@@ -558,6 +559,8 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       {msg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{msg}</p>}
       {err && <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">{err}</p>}
       {downloadProgress && <p className="text-sm font-semibold text-brand-700" aria-live="polite">{downloadProgress}</p>}
+
+      {section === 'kids' && <BulkKidPhotos />}
 
       {section === 'setup' && (
         <>
