@@ -225,9 +225,8 @@ function Shell({ children, name, nav, bell }) {
     <div className="admin-church-shell church-role-theme min-h-[100dvh] px-4 py-4">
       <div className="mx-auto flex min-h-[calc(100dvh-2rem)] max-w-md flex-col gap-3">
         <RoleHeader
-          title={name ? <WelcomeBand label="صفحة المخدوم" name={name} /> : "صفحة المخدوم"}
+          title={name ? <WelcomeBand label="صفحة المخدوم" name={name} bell={bell} /> : "صفحة المخدوم"}
           onSignOut={name ? () => { window.location.href = window.location.pathname; } : undefined}
-          endSlot={bell}
         />
         {nav}
         {children}

@@ -1,5 +1,5 @@
 // ترحيب موحّد للأدمن والخادم والمخدوم: الكلام من اليمين، وصورة الولد على الشمال
-export default function WelcomeBand({ label, name }) {
+export default function WelcomeBand({ label, name, bell }) {
   // اسم ثنائي بس: أول اسمين
   const parts = (name || '').trim().split(/\s+/);
   const first = parts[0] || '';
@@ -17,6 +17,7 @@ export default function WelcomeBand({ label, name }) {
           أهلاً {first}{rest ? ` ${rest}` : ''}
         </h1>
       </div>
+      {bell && <div className="flex shrink-0 self-start pt-1">{bell}</div>}
       <div className="relative grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-full border-2 border-[#e9cfa3] bg-white shadow-lg sm:h-24 sm:w-24">
         <img src="/entry/david.png" alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 h-[150%] w-auto max-w-none object-contain" style={{ transform: 'scaleX(-1)' }} />
       </div>
