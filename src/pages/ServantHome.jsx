@@ -7,6 +7,7 @@ import AdminSettings from './AdminSettings.jsx';
 import { ServantSummary, ServantEvents, ServantPeople, ServantSuggest, ServantSettings, ComingSoon } from '../components/ServantPages.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
+import { useTabSwipe } from '../lib/useTabSwipe.js';
 import ServantServantsList from '../components/ServantServantsList.jsx';
 import MessagesCenter from '../components/MessagesCenter.jsx';
 import { useOfflineSync } from '../lib/useOfflineSync.js';
@@ -31,6 +32,8 @@ export default function ServantHome({ profile }) {
   }, [section]);
   useBackStep('section', section, setSection);
   const [tabOrder, setTabOrder] = useTabOrder('servant', SERVANT_TABS, profile.tab_order?.servant);
+  // سحب الشاشة بين الأقسام (بنفس ترتيب الشريط الظاهر)
+  useTabSwipe(orderTabs(SERVANT_TABS, tabOrder).map((t) => t.key), section, setSection);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
   const canSendMessages = ['direct', 'approve'].includes(profile.permissions?.messages);

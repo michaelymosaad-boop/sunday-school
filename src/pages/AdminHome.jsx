@@ -13,6 +13,7 @@ import { AdminSuggestions } from '../components/ServantPages.jsx';
 import PendingRequests from '../components/PendingRequests.jsx';
 import { useTabOrder, orderTabs } from '../components/TabOrder.jsx';
 import { ADMIN_TABS } from '../lib/tabs.js';
+import { useTabSwipe } from '../lib/useTabSwipe.js';
 import WelcomeBand from '../components/WelcomeBand.jsx';
 import RoleHeader from '../components/RoleHeader.jsx';
 import AppFooter from '../components/AppFooter.jsx';
@@ -27,6 +28,8 @@ export default function AdminHome({ profile }) {
   }, [tab]);
   useBackStep('tab', tab, setTab);
   const [tabOrder, setTabOrder] = useTabOrder('admin', ADMIN_TABS, profile.tab_order?.admin);
+  // سحب الشاشة بين التابات (بنفس ترتيب الشريط الظاهر)
+  useTabSwipe(orderTabs(ADMIN_TABS, tabOrder).map((t) => t.key), tab, (k) => { setSettingsFocus(null); setTab(k); });
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب مباشرة
   const [settingsFocus, setSettingsFocus] = useState(null); // قسم بيتفتح جوه الإعدادات (مثلاً الفصول)
   const [counts, setCounts] = useState({ kids: null, classes: null, events: null });
