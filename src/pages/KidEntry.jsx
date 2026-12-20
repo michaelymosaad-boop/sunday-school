@@ -637,8 +637,9 @@ function StaffLogin({ T, onCancel, onDone }) {
                 type="button"
                 onClick={passkeyLogin}
                 disabled={loading}
+                aria-busy={loading}
                 aria-label="دخول بالبصمة"
-                className="grid h-20 w-20 place-items-center rounded-full border-2 border-[#cfa878] bg-[#fff8e4] text-[#684a2c] shadow transition hover:bg-[#e9cfa3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806039] disabled:opacity-50"
+                className={`grid h-20 w-20 place-items-center rounded-full border-2 border-[#cfa878] bg-[#fff8e4] text-[#684a2c] shadow transition hover:bg-[#e9cfa3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806039] disabled:opacity-50 ${loading ? 'animate-pulse ring-4 ring-[#e9cfa3]' : ''}`}
               >
                 <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
@@ -652,7 +653,7 @@ function StaffLogin({ T, onCancel, onDone }) {
                   <path d="M9 12a3 3 0 0 1 6 0c0 .24-.009.476-.026.71" />
                 </svg>
               </button>
-              <span className="text-sm font-bold text-[#684a2c]" style={styleOf(T._style, 'staff_fingerprint')}>{T.staff_fingerprint}</span>
+              <span className="text-sm font-bold text-[#684a2c]" style={styleOf(T._style, 'staff_fingerprint')}>{loading ? 'جاري التحقق...' : T.staff_fingerprint}</span>
             </div>
           )}
 

@@ -33,6 +33,15 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   async function refresh() {
+    // الشاشة بتفتح على طول بآخر بروفايل محفوظ لنفس المستخدم، والتحديث بيحصل في الخلفية
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const cached = getCachedProfile();
+      if (sess?.session && cached?.id && cached.id === sess.session.user.id) {
+        setProfile(cached);
+        setReady(true);
+      }
+    } catch { /* عادي */ }
     try {
       const p = await loadProfile();
       setProfile(p);
