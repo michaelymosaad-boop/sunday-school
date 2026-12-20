@@ -28,7 +28,6 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
 
   const [churchName, setChurchName] = useState('');
   const [serviceName, setServiceName] = useState('');
-  const [message, setMessage] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [serviceLogoUrl, setServiceLogoUrl] = useState('');
   const [color, setColor] = useState(DEFAULT_BRAND_COLOR);
@@ -66,14 +65,16 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
     if (cs) {
       setChurchName(cs.church_name ?? '');
       setServiceName(cs.service_name ?? '');
-      setMessage(cs.message ?? '');
       setLogoUrl(cs.logo_url ?? '');
       setServiceLogoUrl(cs.service_logo_url ?? '');
       setColor(cs.theme?.color || DEFAULT_BRAND_COLOR);
       setShowOn(Array.isArray(cs.theme?.showOn) ? cs.theme.showOn : []);
       setNameFormat(cs.theme?.nameFormat ?? 'full');
       setShowGlobalRank(cs.theme?.showGlobalRank ?? true);
-      setTexts(cs.theme?.texts && typeof cs.theme.texts === 'object' ? cs.theme.texts : {});
+      const savedTexts = cs.theme?.texts && typeof cs.theme.texts === 'object' ? { ...cs.theme.texts } : {};
+      // الرسالة الترحيبية القديمة (من بيانات الكنيسة) بتتنقل للنص الموحد أول مرة
+      if (!('welcome_message' in savedTexts) && (cs.message ?? '').trim()) savedTexts.welcome_message = cs.message.trim();
+      setTexts(savedTexts);
       setTextStyles(cs.theme?.textStyles && typeof cs.theme.textStyles === 'object' ? cs.theme.textStyles : {});
       setBoards(mergeBoards(cs.theme?.boards));
     }
@@ -101,7 +102,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
         .update({
           church_name: churchName.trim(),
           service_name: serviceName.trim(),
-          message: message.trim(),
+          message: (texts.welcome_message ?? '').trim(),
           logo_url: logoUrl || null,
           service_logo_url: serviceLogoUrl || null,
           theme: { color, showOn, nameFormat, showGlobalRank, texts, textStyles, boards },
@@ -254,12 +255,12 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             placeholder="مثال: مدارس الأحد"
           />
         </Field>
-        <Field label="رسالة ترحيبية (اختياري)">
+        <Field label="رسالة ترحيبية (تحت عنوان شاشة الدخول، نفس الخانة اللي في نصوص شاشة الدخول)">
           <textarea
             className="w-full rounded-xl border border-slate-300 px-3 py-2"
             rows={2}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            value={texts.welcome_message ?? ''}
+            onChange={(e) => setTexts((t) => ({ ...t, welcome_message: e.target.value }))}
           />
         </Field>
         <LogoField label="لوجو الكنيسة" url={logoUrl} onUploaded={setLogoUrl} onRemove={() => setLogoUrl('')} kind="church" />
@@ -293,7 +294,7 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
             {primary && (<>
             <SettingsGroup title="نصوص شاشة الدخول">
         <div className="space-y-4">
-          <p className="text-sm text-slate-500">سيب الخانة فاضية عشان النص يرجع للأصلي.</p>
+          <p className="text-sm text-slate-500">الخانة الفاضية معناها النص مش هيظهر على الشاشة. زرار "إيقاف" بيخفي النص من غير ما يتمسح.</p>
           <p className="text-sm text-slate-500">حجم الخط بالبيكسل (الافتراضي = المقاس الأصلي اللي في الشاشة).</p>
           {ENTRY_TEXT_GROUPS.map((g) => (
             <div key={g.title} className="space-y-2">
@@ -304,14 +305,21 @@ export default function AdminSettings({ tabOrder, setTabOrder, profile, focus = 
                     <Field label={it.label}>
                       <input
                         className="w-full rounded-xl border border-slate-300 px-3 py-2"
-                        value={texts[it.key] ?? ''}
+                        value={it.key in texts ? texts[it.key] : it.def}
                         placeholder={it.def}
                         onChange={(e) => setTexts((t) => ({ ...t, [it.key]: e.target.value }))}
                       />
                     </Field>
                   )}
                   {it.styleOnly && <p className="text-xs font-semibold text-slate-600">{it.label}</p>}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTextStyles((ts) => ({ ...ts, [it.key]: { ...ts[it.key], off: !ts[it.key]?.off } }))}
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${textStyles[it.key]?.off ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}
+                    >
+                      {textStyles[it.key]?.off ? 'موقوف (مش بيظهر)' : 'فعال'}
+                    </button>
                     <label className="flex items-center gap-1 text-xs text-slate-600">
                       الحجم
                       <select

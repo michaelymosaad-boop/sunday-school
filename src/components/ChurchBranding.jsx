@@ -123,12 +123,9 @@ export function useEntryTexts() {
       active = false;
     };
   }, []);
-  const texts = mergeEntryTexts(row?.theme?.texts);
-  // الرسالة الترحيبية: لو الأدمن كاتبها في الهوية (رسالة ترحيبية) بتتعرض هي، ولو فاضية بيتعرض نص الشاشة
-  const identityMsg = (row?.message ?? '').trim();
-  if (identityMsg) texts.welcome_message = identityMsg;
+  const styles = mergeEntryStyles(row?.theme?.textStyles);
   // _style: أحجام وخطوط كل نص
-  return { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
+  return { ...mergeEntryTexts(row?.theme?.texts, styles, row?.message), _style: styles };
 }
 
 // شاشة الدخول كلها: الإعدادات في طلب، والآيات اليومية في طلب مستقل (عمود جديد، والخطأ فيه ما يوقفش الصفحة)
@@ -183,10 +180,8 @@ export function useEntryPage() {
     };
   }, []);
   if (row === undefined) return { T: mergeEntryTexts(undefined), brand: undefined, verse: null, boards: mergeBoards(null) };
-  const texts = mergeEntryTexts(row?.theme?.texts);
-  const identityMsg = (row?.message ?? '').trim();
-  if (identityMsg) texts.welcome_message = identityMsg;
-  const T = { ...texts, _style: mergeEntryStyles(row?.theme?.textStyles) };
+  const styles = mergeEntryStyles(row?.theme?.textStyles);
+  const T = { ...mergeEntryTexts(row?.theme?.texts, styles, row?.message), _style: styles };
   const showOn = Array.isArray(row?.theme?.showOn) ? row.theme.showOn : [];
   const brand = showOn.includes('login') ? row : null;
   const verse = verses?.[todayKeyCairo()] ?? null;

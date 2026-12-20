@@ -41,12 +41,23 @@ export const DEFAULT_ENTRY_TEXTS = Object.fromEntries(
   ENTRY_TEXT_GROUPS.flatMap((g) => g.items.map((i) => [i.key, i.def]))
 );
 
-// بيدمج اللي الأدمن حفظه مع الافتراضي: أي نص فاضي بيرجع للافتراضي
-export function mergeEntryTexts(saved) {
+// بيدمج اللي الأدمن حفظه مع الافتراضي.
+// - النص اللي مش متسجل خالص → بياخد الافتراضي.
+// - النص اللي اتمسح (فاضي) → مش بيظهر خالص.
+// - النص اللي الأدمن وقفه (styles[key].off) → مش بيظهر، من غير ما يتمسح.
+// legacyWelcome: الرسالة الترحيبية القديمة (من بيانات الكنيسة) لو النص الموحد لسه متسجلش.
+export function mergeEntryTexts(saved, styles, legacyWelcome) {
   const out = { ...DEFAULT_ENTRY_TEXTS };
   if (saved && typeof saved === 'object') {
     for (const k of Object.keys(DEFAULT_ENTRY_TEXTS)) {
-      if (typeof saved[k] === 'string' && saved[k].trim()) out[k] = saved[k];
+      if (typeof saved[k] === 'string') out[k] = saved[k];
+    }
+  }
+  const hasWelcome = saved && typeof saved === 'object' && typeof saved.welcome_message === 'string';
+  if (!hasWelcome && typeof legacyWelcome === 'string' && legacyWelcome.trim()) out.welcome_message = legacyWelcome.trim();
+  if (styles && typeof styles === 'object') {
+    for (const k of Object.keys(DEFAULT_ENTRY_TEXTS)) {
+      if (styles[k]?.off) out[k] = '';
     }
   }
   return out;
