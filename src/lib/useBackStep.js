@@ -5,11 +5,16 @@ import { useEffect, useRef } from 'react';
 export function useBackStep(key, value, setValue) {
   const last = useRef(value);
 
-  // أول مرة: نسجّل القيمة الحالية في الخطوة دي (من غير ما نزوّد التاريخ)
+  // أول مرة: لو الصفحة اتعملها ريفريش، نرجّع القيمة اللي كانت محفوظة في التاريخ (من غير ما نزوّد التاريخ).
+  // ولو مفيش قيمة محفوظة، نسجّل القيمة الحالية.
   useEffect(() => {
     try {
-      if (!(key in (history.state ?? {}))) {
-        history.replaceState({ ...(history.state ?? {}), [key]: value }, '');
+      const st = history.state ?? {};
+      if (key in st) {
+        last.current = st[key];
+        if (st[key] !== value) setValue(st[key]);
+      } else {
+        history.replaceState({ ...st, [key]: value }, '');
       }
     } catch { /* مفيش تاريخ، عادي */ }
 
