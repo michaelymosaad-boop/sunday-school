@@ -639,6 +639,9 @@ function StaffLogin({ T, brand, onCancel, onDone }) {
             {brand?.logo_url && <img src={brand.logo_url} alt="" draggable={false} className="h-16 w-16 rounded-full bg-white object-cover ring-2 ring-[#d4af37] shadow-lg" />}
           </div>
           <div className="flex flex-col items-center">
+            {brand?.church_name && (
+              <p className="mb-1 text-sm font-black tracking-wide text-[#f7dda6] drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{brand.church_name}</p>
+            )}
             <p className="text-lg font-black text-[#fff8e4]" style={styleOf(T._style, 'staff_app_title')}>{T.staff_app_title}</p>
             <p className="admin-entry-script text-2xl leading-none" dir="ltr">Sunday School Champions</p>
           </div>
