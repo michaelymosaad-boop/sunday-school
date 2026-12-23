@@ -35,6 +35,14 @@ export default function KidFullProfile({
   const [rawPhoto, setRawPhoto] = useState(null); // لينك الصورة زي ما هو في قاعدة البيانات
   const [photo, setPhoto] = useState(null); // لينك للعرض (موقّت لو الـ bucket خاص)
   const [photoOpen, setPhotoOpen] = useState(false);
+  // الرقم بيتقرأ مباشرة من kid_details وقت فتح الملف، عشان ما يعتمدش على قايمة اتحمّلت قبل كده
+  const [livePhone, setLivePhone] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    supabase.from('kid_details').select('phone').eq('kid_id', kid.id).maybeSingle()
+      .then(({ data }) => { if (alive) setLivePhone(data?.phone ?? ''); });
+    return () => { alive = false; };
+  }, [kid.id]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoErr, setPhotoErr] = useState('');
   const [confirmClear, setConfirmClear] = useState(false); // تأكيد مسح الصورة قبل التنفيذ
@@ -261,7 +269,7 @@ export default function KidFullProfile({
             <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-sm">
               <dt className="text-[#806039]">الفصل</dt><dd className="min-w-0 break-words font-semibold">{className || '—'}</dd>
               <dt className="text-[#806039]">الأسرة</dt><dd className="min-w-0 break-words font-semibold leading-snug">{familyName || '—'}</dd>
-              <dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="text-start font-semibold">{phone || '—'}</dd>
+              <dt className="text-[#806039]">الرقم</dt><dd dir="ltr" className="text-start font-semibold">{(livePhone ?? phone) || '—'}</dd>
             </dl>
           </div>
           <button
