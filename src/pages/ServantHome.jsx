@@ -19,6 +19,7 @@ import RoleHeader from '../components/RoleHeader.jsx';
 import WelcomeBand from '../components/WelcomeBand.jsx';
 import AppFooter from '../components/AppFooter.jsx';
 import BulkKidPhotos from '../components/BulkKidPhotos.jsx';
+import { CameraIcon } from '../components/MenuHintItem.jsx';
 import KidsFileTools from '../components/KidsFileTools.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
@@ -50,7 +51,14 @@ export default function ServantHome({ profile }) {
     canAddKids && { key: 'add', label: 'إضافة مخدومين', node: <ServantAddKids profile={profile} /> },
     canEdit && { key: 'edit', label: 'تعديل البيانات', node: <ServantEditKids profile={profile} /> },
     { key: 'file', label: 'ملف المخدومين (إكسيل)', node: <KidsFileTools /> },
-    { key: 'photos', label: 'رفع صور المخدومين', node: <BulkKidPhotos /> },
+    {
+      key: 'photos',
+      label: 'رفع صور المخدومين',
+      node: <BulkKidPhotos />,
+      icon: <CameraIcon />,
+      actionLabel: 'افتح شاشة الرفع',
+      hint: 'ارفع صور المخدومين مرة واحدة. اسم كل صورة لازم يكون كود الكارت أو الكود القصير، مثلاً 4821.jpg. الصورة بتتصغر تلقائياً قبل الرفع.',
+    },
   ].filter(Boolean);
 
   return (

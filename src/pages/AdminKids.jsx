@@ -11,6 +11,7 @@ import KidFullProfile from '../components/KidFullProfile.jsx';
 import { signPhotoUrls, uploadKidPhoto } from '../lib/photos.js';
 import { downloadKidsTemplate, exportKidsFile, readKidsFile, importKidsRows } from '../lib/kidsExcel.js';
 import BulkKidPhotos from '../components/BulkKidPhotos.jsx';
+import MenuHintItem, { CameraIcon } from '../components/MenuHintItem.jsx';
 
 const EVENT_ACTION_LABEL = { add: 'إضافة فعالية', edit: 'تعديل فعالية', delete: 'حذف فعالية' };
 
@@ -123,6 +124,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
   const [points, setPoints] = useState({}); // kid_id -> مجموع النقط
   const [showManual, setShowManual] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showPhotos, setShowPhotos] = useState(false);
   // المنيو بيقفل لما المستخدم يدوس في أي حتة تانية في الشاشة، أو يضغط Escape
   const menuRef = useRef(null);
   useEffect(() => {
@@ -519,7 +521,21 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
       {err && <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">{err}</p>}
       {downloadProgress && <p className="text-sm font-semibold text-brand-700" aria-live="polite">{downloadProgress}</p>}
 
-      {section === 'kids' && <BulkKidPhotos />}
+      {showPhotos && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" onClick={() => setShowPhotos(false)}>
+          <div className="relative mt-8 w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setShowPhotos(false)}
+              aria-label="إغلاق"
+              className="absolute end-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-[#fff8e4] font-bold text-[#684a2c]"
+            >
+              ×
+            </button>
+            <BulkKidPhotos />
+          </div>
+        </div>
+      )}
 
       {section === 'setup' && (
         <>
@@ -720,6 +736,13 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
                     <button type="button" onClick={() => { setMenuOpen(false); exportKids(); }} disabled={visibleKids.length === 0} className="px-4 py-3 text-start hover:bg-[#fff8e4] disabled:opacity-50">
                       تصدير Excel
                     </button>
+                    <MenuHintItem
+                      label="رفع صور المخدومين"
+                      icon={<CameraIcon />}
+                      actionLabel="افتح شاشة الرفع"
+                      hint="ارفع صور المخدومين مرة واحدة. اسم كل صورة لازم يكون كود الكارت أو الكود القصير، مثلاً 4821.jpg. الصورة بتتصغر تلقائياً قبل الرفع."
+                      onOpen={() => { setMenuOpen(false); setShowPhotos(true); }}
+                    />
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); downloadQrZip(visibleKids, filterClass ? className(Number(filterClass)) : 'كل الفصول'); }}

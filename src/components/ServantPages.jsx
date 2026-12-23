@@ -6,6 +6,7 @@ import { EventForm, DEFAULT_TIERS } from './EventForm.jsx';
 import SettingsGroup, { SettingsAccordion } from './SettingsGroup.jsx';
 import { TabOrderSettings } from './TabOrder.jsx';
 import { SERVANT_TABS } from '../lib/tabs.js';
+import MenuHintItem from './MenuHintItem.jsx';
 
 // ——— الرئيسية: ترحيب وملخص زي الأدمن، و"بياناتي" مطوية تحتهم ———
 export function ServantSummary({ onGo, profile }) {
@@ -418,13 +419,23 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
               <ul className="absolute end-0 z-10 mt-1 min-w-52 overflow-hidden rounded-xl border border-[#e9cfa3] bg-white shadow-lg">
                 {menu.map((m) => (
                   <li key={m.key}>
-                    <button
-                      type="button"
-                      onClick={() => { setMenuOpen(false); setPanel(m.key); }}
-                      className="w-full px-4 py-3 text-start font-semibold text-[#1d2f52] hover:bg-[#fff8e4]"
-                    >
-                      {m.label}
-                    </button>
+                    {m.hint ? (
+                      <MenuHintItem
+                        label={m.label}
+                        hint={m.hint}
+                        actionLabel={m.actionLabel}
+                        icon={m.icon}
+                        onOpen={() => { setMenuOpen(false); setPanel(m.key); }}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setMenuOpen(false); setPanel(m.key); }}
+                        className="w-full px-4 py-3 text-start font-semibold text-[#1d2f52] hover:bg-[#fff8e4]"
+                      >
+                        {m.label}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
