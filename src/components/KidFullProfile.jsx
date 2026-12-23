@@ -40,7 +40,7 @@ export default function KidFullProfile({
   useEffect(() => {
     let alive = true;
     supabase.from('kid_details').select('phone').eq('kid_id', kid.id).maybeSingle()
-      .then(({ data }) => { if (alive) setLivePhone(data?.phone ?? ''); });
+      .then(({ data, error }) => { if (alive) setLivePhone(error ? 'خطأ: ' + error.message : (data?.phone ?? '')); });
     return () => { alive = false; };
   }, [kid.id]);
   const [photoBusy, setPhotoBusy] = useState(false);
