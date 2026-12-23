@@ -9,6 +9,24 @@ function previousFriday() {
   return date.toLocaleDateString('en-CA');
 }
 
+const field = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100';
+const primaryBtn = 'inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50';
+
+function PrepCard({ accent, title, description, children }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${accent}`} aria-hidden="true" />
+        <div className="min-w-0">
+          <h3 className="font-extrabold text-slate-900">{title}</h3>
+          {description && <p className="mt-1 text-xs leading-relaxed text-slate-500">{description}</p>}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col gap-3">{children}</div>
+    </section>
+  );
+}
+
 export default function AdminMessages() {
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState('');
@@ -59,39 +77,49 @@ export default function AdminMessages() {
   });
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-extrabold text-brand-900">رسائل واتساب</h2>
-        <p className="mt-1 text-sm text-slate-600">الموقع بيجهّز الرسالة وبيفتح واتساب برسالة جاهزة. اضغط إرسال من واتساب، وبعدين "تم الإرسال" عشان تتسجّل.</p>
+    <div className="space-y-6">
+      <header className="space-y-1.5">
+        <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">رسائل واتساب</h2>
+        <p className="text-sm leading-relaxed text-slate-500">
+          جهّز الرسائل من هنا، وبعدين ابعتها من واتساب الموبايل. بعد ما تبعتها اضغط "تم الإرسال" عشان تتسجّل.
+        </p>
+      </header>
+
+      {notice && (
+        <p className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>
+      )}
+      {error && (
+        <p className="whitespace-pre-line rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">{error}</p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <PrepCard accent="bg-sky-400" title="رسائل الترحيب" description="تتضمن كود الطفل الثابت، وتتجهز مرة واحدة لكل طفل له رقم.">
+          <button onClick={prepareWelcome} disabled={busy} className={`${primaryBtn} mt-auto`}>
+            تجهيز رسائل الترحيب
+          </button>
+        </PrepCard>
+
+        <PrepCard accent="bg-amber-400" title="اعتماد الحضور" description="اختار الفعالية والتاريخ، وبعدين اعتمد الحضور.">
+          <select value={eventId} onChange={(e) => setEventId(e.target.value)} className={field}>
+            <option value="">اختار الفعالية</option>
+            {events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
+          </select>
+          <input type="date" value={attendanceDate} onChange={(e) => setAttendanceDate(e.target.value)} className={field} />
+          <button onClick={finalizeAttendance} disabled={busy || !eventId} className={`${primaryBtn} mt-auto`}>
+            اعتماد الحضور وتجهيز الرسائل
+          </button>
+        </PrepCard>
+
+        <PrepCard accent="bg-emerald-400" title="نتيجة الأسبوع" description="الأسبوع من الجمعة إلى الخميس. لازم يتعتمد حضور كل فعاليات الأسبوع الأول.">
+          <input type="date" value={weekStart} onChange={(e) => setWeekStart(e.target.value)} className={field} />
+          <button onClick={prepareWeekly} disabled={busy} className={`${primaryBtn} mt-auto`}>
+            تجهيز رسائل النتيجة
+          </button>
+        </PrepCard>
       </div>
 
-      {notice && <p className="rounded-xl bg-emerald-50 p-3 font-semibold text-emerald-700">{notice}</p>}
-      {error && <p className="whitespace-pre-line rounded-xl bg-red-50 p-3 font-semibold text-red-600">{error}</p>}
-
-      <section className="grid gap-4 rounded-2xl bg-white p-5 shadow md:grid-cols-3">
-        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-          <h3 className="font-extrabold text-slate-800">رسائل الترحيب</h3>
-          <p className="text-sm text-slate-600">تتضمن كود الطفل الثابت، وتُجهّز مرة واحدة لكل طفل له رقم.</p>
-          <button onClick={prepareWelcome} disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">تجهيز رسائل الترحيب</button>
-        </div>
-        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-          <h3 className="font-extrabold text-slate-800">اعتماد الحضور</h3>
-          <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2">
-            <option value="">اختار الفعالية</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
-          </select>
-          <input type="date" value={attendanceDate} onChange={(e) => setAttendanceDate(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2" />
-          <button onClick={finalizeAttendance} disabled={busy || !eventId} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">اعتماد الحضور وتجهيز الرسائل</button>
-        </div>
-        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-          <h3 className="font-extrabold text-slate-800">نتيجة الأسبوع</h3>
-          <p className="text-sm text-slate-600">الأسبوع من الجمعة إلى الخميس. لا تُجهّز النتيجة قبل اعتماد حضور فعاليات الأسبوع.</p>
-          <input type="date" value={weekStart} onChange={(e) => setWeekStart(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2" />
-          <button onClick={prepareWeekly} disabled={busy} className="rounded-xl bg-brand-700 px-4 py-2 font-bold text-white disabled:opacity-50">تجهيز رسائل النتيجة</button>
-        </div>
-      </section>
-
-      <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
-        <h3 className="text-lg font-extrabold text-brand-900">قايمة الرسائل</h3>
+      <section className="space-y-4">
+        <h3 className="text-lg font-extrabold text-slate-900">قايمة الرسائل</h3>
         <MessagesCenter />
       </section>
     </div>
