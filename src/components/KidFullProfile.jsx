@@ -50,6 +50,8 @@ export default function KidFullProfile({
   // لو الصفحة جاية من الخادم (من غير نقط/ترتيب في الـ props) نأخذهم من الـ RPC
   const pts = points ?? profile?.points ?? null;
   const svcRank = serviceRank ?? (profile?.rank ? { rank: profile.rank, total: profile.total } : null);
+  // ترتيب الأسرة: من الـ props (الأدمن) أو من الـ RPC (الخادم)
+  const famRank = familyRank ?? (profile?.family_rank ?? null);
 
   useEffect(() => {
     let alive = true;
@@ -307,7 +309,7 @@ export default function KidFullProfile({
 
         <div className="grid grid-cols-2 gap-2 sm:gap-4">
           <Rank label="الترتيب في الخدمة" value={svcRank} />
-          <Rank label="الترتيب في الأسرة" value={familyName ? familyRank : null} />
+          <Rank label="الترتيب في الأسرة" value={familyName ? famRank : null} />
         </div>
       </article>
 
