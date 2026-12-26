@@ -234,41 +234,46 @@ function PhoneEditor({ code, current }) {
     }
   }
 
-  if (!editing) {
-    return (
-      <div className="flex flex-col gap-1">
-        <span dir="ltr">{current || '—'}</span>
-        <button
-          type="button"
-          onClick={() => { setEditing(true); setMsg(''); setErr(''); setValue(current ?? ''); }}
-          className="w-fit text-xs font-bold text-[#684a2c] underline"
-        >
-          تعديل الرقم
-        </button>
-        {msg && <span className="text-xs font-semibold text-emerald-700">{msg}</span>}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-2">
-      <input
-        dir="ltr"
-        inputMode="tel"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="01xxxxxxxxx"
-        className="w-full rounded-lg border border-[#e9cfa3] bg-white px-2 py-1 text-sm font-bold text-[#1d2f52] outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
-      />
-      {err && <span role="alert" className="text-xs font-semibold text-red-600">{err}</span>}
-      <div className="flex gap-2">
-        <button type="button" onClick={send} disabled={busy || !value.trim()} className="flex-1 rounded-lg bg-[#684a2c] py-1 text-xs font-bold text-white disabled:opacity-50">
-          {busy ? 'بيتبعت...' : 'ابعت للموافقة'}
-        </button>
-        <button type="button" onClick={() => setEditing(false)} disabled={busy} className="flex-1 rounded-lg border border-[#cfa878] bg-white py-1 text-xs font-bold text-[#684a2c]">
-          إلغاء
-        </button>
-      </div>
+    <div className="flex flex-col gap-1">
+      <span dir="ltr">{current || '—'}</span>
+      <button
+        type="button"
+        onClick={() => { setEditing(true); setMsg(''); setErr(''); setValue(current ?? ''); }}
+        className="w-fit text-xs font-bold text-[#684a2c] underline"
+      >
+        تعديل الرقم
+      </button>
+      {msg && <span className="text-xs font-semibold text-emerald-700">{msg}</span>}
+
+      {editing && (
+        <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+          <div role="dialog" aria-label="تعديل الرقم" className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-[#e9cfa3]">
+            <h3 className="text-lg font-black text-[#1d2f52]">تعديل الرقم</h3>
+            <p className="text-sm font-semibold text-[#7a5a2e]">
+              اكتب الرقم الجديد، والخادم أو الأدمن هيوافق عليه قبل ما يتغير.
+            </p>
+            <input
+              dir="ltr"
+              inputMode="tel"
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="01xxxxxxxxx"
+              className="h-12 w-full rounded-xl border border-[#e9cfa3] bg-white px-3 text-base font-bold text-[#1d2f52] outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
+            />
+            {err && <p role="alert" className="rounded-xl bg-red-50 p-2 text-center text-sm font-semibold text-red-600">{err}</p>}
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setEditing(false)} disabled={busy} className="h-11 flex-1 rounded-xl border border-[#cfa878] bg-white text-sm font-bold text-[#684a2c]">
+                إلغاء
+              </button>
+              <button type="button" onClick={send} disabled={busy || !value.trim()} className="h-11 flex-1 rounded-xl bg-[#684a2c] text-sm font-bold text-white disabled:opacity-50">
+                {busy ? 'بيتبعت...' : 'ابعت للموافقة'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
