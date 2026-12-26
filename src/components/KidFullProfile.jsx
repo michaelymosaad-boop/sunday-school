@@ -19,6 +19,7 @@ export default function KidFullProfile({
   onBack,
   canEdit = false,
   canEditPhoto = false,
+  canDirectPhoto = false, // يقدر يغيّر فوراً (غير كده بيبعت طلب)
   classList = [],
   familyEditable = false,
   birthEditable = false,
@@ -45,6 +46,7 @@ export default function KidFullProfile({
   }, [kid.id]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoErr, setPhotoErr] = useState('');
+  const [photoInfo, setPhotoInfo] = useState('');
   const [confirmClear, setConfirmClear] = useState(false); // تأكيد مسح الصورة قبل التنفيذ
 
   // لو الصفحة جاية من الخادم (من غير نقط/ترتيب في الـ props) نأخذهم من الـ RPC
@@ -83,10 +85,15 @@ export default function KidFullProfile({
     if (!file) return;
     setPhotoBusy(true);
     setPhotoErr('');
+    setPhotoInfo('');
     try {
-      const url = await changeKidPhoto(kid.id, file);
-      setRawPhoto(url);
-      setPhoto(await signPhotoUrl(url));
+      const res = await changeKidPhoto(kid.id, file);
+      if (res.type === 'pending') {
+        setPhotoInfo('اتبعت طلب تغيير الصورة للموافقة ✓');
+      } else {
+        setRawPhoto(res.url);
+        setPhoto(await signPhotoUrl(res.url));
+      }
     } catch (e) {
       setPhotoErr(friendlyError(e));
     } finally {
@@ -331,6 +338,7 @@ export default function KidFullProfile({
               )}
             </div>
             {photoErr && <p className="rounded-xl bg-red-50 p-2 text-center text-xs font-semibold text-red-600">{photoErr}</p>}
+            {photoInfo && <p className="rounded-xl bg-emerald-50 p-2 text-center text-xs font-semibold text-emerald-700">{photoInfo}</p>}
 
             {confirmClear ? (
               <div className="space-y-2">
@@ -353,7 +361,7 @@ export default function KidFullProfile({
                 )}
                 {canEditPhoto && (
                   <label className={`flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl bg-[#684a2c] text-sm font-bold text-white ${photoBusy ? 'pointer-events-none opacity-50' : ''}`}>
-                    {photoBusy ? 'بيتحفظ...' : 'تغيير'}
+                    {photoBusy ? 'بيتحفظ...' : canDirectPhoto ? 'تغيير' : 'طلب تغيير'}
                     <input
                       type="file"
                       accept="image/*"
@@ -367,7 +375,7 @@ export default function KidFullProfile({
                     />
                   </label>
                 )}
-                {canEditPhoto && photo && (
+                {canDirectPhoto && photo && (
                   <button type="button" onClick={() => setConfirmClear(true)} disabled={photoBusy} className="h-10 flex-1 rounded-xl bg-red-50 text-sm font-bold text-red-600 disabled:opacity-50">
                     مسح
                   </button>

@@ -51,7 +51,8 @@ function pathFromUrl(url) {
   return decodeURIComponent(url.split(MARK)[1].split('?')[0]);
 }
 
-// تغيير صورة المخدوم (الأدمن + الخادم اللي عنده صلاحية تعديل البيانات)
+// تغيير صورة المخدوم: الرفع بيتعمل الأول، وبعدين الـ RPC بيغيّرها فوراً (لو عنده صلاحية)
+// أو بيبعتها طلب للموافقة (لو مش عنده). بيرجّع { type: 'direct' | 'pending' }
 export async function changeKidPhoto(kidId, file) {
   if (!file.type.startsWith('image/')) throw new Error('لازم يكون ملف صورة');
   if (file.size > 5 * 1024 * 1024) throw new Error('الصورة أكبر من 5 ميجا');
@@ -62,9 +63,16 @@ export async function changeKidPhoto(kidId, file) {
     .upload(path, file, { contentType: file.type, upsert: false });
   if (upErr) throw upErr;
   const { data } = supabase.storage.from('kid-photos').getPublicUrl(path);
-  const { error } = await supabase.rpc('staff_set_kid_photo', { p_kid_id: kidId, p_url: data.publicUrl });
+  const { data: res, error } = await supabase.rpc('staff_request_kid_photo', { p_kid_id: kidId, p_url: data.publicUrl });
   if (error) throw error;
-  return data.publicUrl;
+  return { type: res?.type ?? 'direct', url: data.publicUrl };
+}
+
+// تغيير رقم المخدوم: مباشر لو عنده صلاحية، وإلا طلب للموافقة
+export async function changeKidPhone(kidId, phone) {
+  const { data, error } = await supabase.rpc('staff_request_kid_phone', { p_kid_id: kidId, p_phone: phone });
+  if (error) throw error;
+  return { type: data?.type ?? 'direct' };
 }
 
 // مسح الصورة بس: بيفصل الصورة عن المخدوم، وبعدين بيشيل الملف من التخزين (المخدوم وبياناته يفضلوا)

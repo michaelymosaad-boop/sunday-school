@@ -3,7 +3,7 @@
 -- - نفس دالة 0023 بالظبط، وزوّدنا family_rank: { rank, total }
 --   (المخدومين اللي فصولهم تحت نفس الأسرة، بنفس نقاط public_leaderboard)
 -- - لو الفصل مالهوش أسرة، family_rank بيرجع null
--- - الصورة زي ما هي (للأدمن بس) لحد ما نقرر
+-- - الصورة بتظهر لكل الخدام والأدمن (الكل يشوف الصورة)
 -- شغّل الملف ده في Supabase SQL Editor بعد 0062.
 -- ============================================================
 
@@ -61,7 +61,7 @@ begin
     'kid_id', v_kid.id,
     'name', v_kid.full_name,
     'class', v_cls,
-    'photo', case when public.is_admin() then v_kid.photo_url end,
+    'photo', v_kid.photo_url,
     'points', v_points,
     'rank', v_rank,
     'total', v_total,

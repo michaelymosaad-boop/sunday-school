@@ -21,6 +21,7 @@ import AppFooter from '../components/AppFooter.jsx';
 import BulkKidPhotos from '../components/BulkKidPhotos.jsx';
 import { CameraIcon } from '../components/MenuHintItem.jsx';
 import KidsFileTools from '../components/KidsFileTools.jsx';
+import PendingRequests from '../components/PendingRequests.jsx';
 
 // مكتبة قراءة QR تقيلة، بنأجل تحميلها لحد ما الخادم يفتح الكاميرا
 const QrScanner = lazy(() => import('../components/QrScanner.jsx'));
@@ -39,6 +40,8 @@ export default function ServantHome({ profile }) {
   useTabSwipe(orderTabs(SERVANT_TABS, tabOrder).map((t) => t.key), section, setSection);
   const [openKidId, setOpenKidId] = useState(null); // مخدوم بيتفتح من الترتيب
   const canAddKids = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
+  // صلاحية تعديل مباشر للمخدومين (صور وأرقام) + الموافقة على طلبات التعديل
+  const canDirectKidEdit = profile.permissions?.edit_data === 'direct' || profile.permissions?.admin === 'direct';
   const canSendMessages = ['direct', 'approve'].includes(profile.permissions?.messages);
   const canExport = (profile.permissions?.reports ?? 'none') !== 'none';
   const canEdit = ['direct', 'approve'].includes(profile.permissions?.kids_manage);
@@ -76,10 +79,11 @@ export default function ServantHome({ profile }) {
       </nav>
 
       <main className="min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl sm:p-8">
+        {canDirectKidEdit && <div className="mb-4"><PendingRequests /></div>}
         {section === 'home' && <ServantSummary onGo={setSection} profile={profile} />}
         {section === 'events' && <ServantEvents eventPerms={eventPerms} />}
         {section === 'people' && (
-          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} menu={peopleMenu} />
+          <ServantPeople initialKidId={openKidId} onKidOpened={() => setOpenKidId(null)} canEdit={canEdit} canDirectPhoto={canDirectKidEdit} menu={peopleMenu} />
         )}
         {section === 'board' && (
           <RankingPage onOpenKid={(id) => { setOpenKidId(id); setSection('people'); }} />

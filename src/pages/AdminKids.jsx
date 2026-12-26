@@ -649,6 +649,7 @@ export default function AdminKids({ section = 'kids', onGoSetup, initialKidId = 
           onBack={() => setProfileKid(null)}
           canEdit
           canEditPhoto
+          canDirectPhoto
           classList={classes}
           onSave={saveProfileKid}
         />

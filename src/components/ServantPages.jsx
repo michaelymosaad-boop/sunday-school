@@ -280,7 +280,7 @@ export function ServantSettings({ order, setOrder }) {
 }
 
 // ——— المخدومين: قايمة بحث، والضغط على الاسم بيفتح ملفه (من غير تعديل هنا) ———
-export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false, menu = [] }) {
+export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = false, canDirectPhoto = false, menu = [] }) {
   const [kids, setKids] = useState(null);
   const [panel, setPanel] = useState(null); // أداة من علامة + مفتوحة (إضافة / تعديل / سحب)
   const [menuOpen, setMenuOpen] = useState(false);
@@ -366,7 +366,8 @@ export function ServantPeople({ initialKidId = null, onKidOpened, canEdit = fals
           familyRank={null}
           onBack={() => setOpenKid(null)}
           canEdit={canEdit}
-          canEditPhoto={canEdit}
+          canEditPhoto={true}
+          canDirectPhoto={canDirectPhoto}
           classList={classList}
           familyEditable
           birthEditable

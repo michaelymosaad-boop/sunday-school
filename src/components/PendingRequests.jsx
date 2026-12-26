@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import { signPhotoUrls } from '../lib/photos.js';
 
 // طلبات الخدام اللي مستنية موافقة الأدمن (مخدومين، تعديل، فروق نقط، فعاليات)
 const EVENT_ACTION_LABEL = { add: 'إضافة فعالية', edit: 'تعديل فعالية', delete: 'حذف فعالية' };
@@ -18,7 +19,7 @@ export default function PendingRequests() {
       supabase
         .from('requests')
         .select('id,kind,payload,created_at,requested_by')
-        .in('kind', ['add_kid', 'edit_kid', 'adjust_points', 'event_change', 'past_scan'])
+        .in('kind', ['add_kid', 'edit_kid', 'adjust_points', 'event_change', 'past_scan', 'kid_photo', 'kid_phone'])
         .eq('status', 'pending')
         .order('created_at'),
       supabase.from('classes').select('id,name'),
@@ -32,7 +33,14 @@ export default function PendingRequests() {
       const { data: profs } = await supabase.from('profiles').select('id,display_name').in('id', ids);
       (profs ?? []).forEach((p) => { names[p.id] = p.display_name; });
     }
-    setItems(reqs.map((r) => ({ ...r, by: names[r.requested_by] ?? 'خادم' })));
+    // طلبات المخدوم نفسه (من غير حساب) مالهاش requested_by
+    const photoUrls = reqs.filter((r) => r.kind === 'kid_photo').map((r) => r.payload.url);
+    const signed = photoUrls.length ? await signPhotoUrls(photoUrls) : {};
+    setItems(reqs.map((r) => ({
+      ...r,
+      by: r.requested_by ? (names[r.requested_by] ?? 'خادم') : 'المخدوم نفسه',
+      photo: r.kind === 'kid_photo' ? signed[r.payload.url] ?? null : null,
+    })));
   }
 
   useEffect(() => {
@@ -52,8 +60,8 @@ export default function PendingRequests() {
           ? (r.payload.data?.name ?? 'فعالية')
           : r.kind === 'past_scan'
             ? (r.payload.kid_name ?? 'مخدوم')
-            : r.payload.full_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
-      const what = r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : r.kind === 'event_change' ? 'تغيير الفعالية' : r.kind === 'past_scan' ? 'الحضور المتأخر' : 'الإضافة';
+            : r.payload.full_name ?? r.payload.kid_name ?? className(Number(r.payload.class_id)) ?? 'مخدوم';
+      const what = r.kind === 'kid_photo' ? 'الصورة' : r.kind === 'kid_phone' ? 'الرقم' : r.kind === 'edit_kid' ? 'التعديل' : r.kind === 'adjust_points' ? 'الفروق' : r.kind === 'event_change' ? 'تغيير الفعالية' : r.kind === 'past_scan' ? 'الحضور المتأخر' : 'الإضافة';
       setMsg(approve ? `تمت موافقة ${what} لـ ${who}` : `اترفض ${what} لـ ${who}`);
       await load();
     } catch (e) {
@@ -80,6 +88,8 @@ export default function PendingRequests() {
                   : r.kind === 'edit_kid' ? '✏️ تعديل: '
                   : r.kind === 'event_change' ? `📅 ${EVENT_ACTION_LABEL[r.payload.action] ?? 'فعالية'}: `
                   : r.kind === 'past_scan' ? '🕓 حضور متأخر: '
+                  : r.kind === 'kid_photo' ? '📷 صورة: '
+                  : r.kind === 'kid_phone' ? '📞 رقم: '
                   : '➕ إضافة: '}
                 {r.kind === 'adjust_points'
                   ? `${(r.payload.kid_ids ?? []).length} مخدوم · ${r.payload.points} نقط · ${r.payload.service_date}`
@@ -87,12 +97,15 @@ export default function PendingRequests() {
                     ? (r.payload.data?.name ?? 'فعالية')
                     : r.kind === 'past_scan'
                       ? `${r.payload.kid_name ?? 'مخدوم'} · ${r.payload.event_name ?? 'فعالية'} · ${r.payload.service_date}`
-                      : r.payload.full_name ?? 'مخدوم'}
+                      : r.kind === 'kid_photo' || r.kind === 'kid_phone'
+                        ? `${r.payload.kid_name ?? 'مخدوم'}${r.kind === 'kid_phone' ? ` · ${r.payload.phone}` : ''}`
+                        : r.payload.full_name ?? 'مخدوم'}
               </div>
               <div className="text-xs text-[#806039]">
                 {r.payload.class_id ? `${className(Number(r.payload.class_id))} · ` : ''}طلبها: {r.by}
               </div>
             </div>
+            {r.photo && <img src={r.photo} alt="" className="h-12 w-12 rounded-full object-cover ring-2 ring-amber-300" />}
             <div className="flex gap-2">
               <button onClick={() => decide(r, true)} disabled={busy} className={BTN}>موافقة</button>
               <button onClick={() => decide(r, false)} disabled={busy} className={BTN2}>رفض</button>
