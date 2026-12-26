@@ -110,13 +110,13 @@ function KidSummary({ data }) {
         <SummaryTile label="الفصول" value={v('classes')} />
         <SummaryTile label="الفعاليات" value={v('events')} />
       </div>
-      <KidMyDataToggle data={data} />
+      <KidMyDataToggle data={data} code={code} />
     </section>
   );
 }
 
 // بياناتي مطوية تحت الملخص زي شاشة الخادم
-function KidMyDataToggle({ data }) {
+function KidMyDataToggle({ data, code }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-3 border-t border-[#e9cfa3] pt-5">
@@ -129,7 +129,7 @@ function KidMyDataToggle({ data }) {
         <span>بياناتي</span>
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
-      {open && <KidMyData data={data} />}
+      {open && <KidMyData data={data} code={code} />}
     </div>
   );
 }
@@ -144,7 +144,7 @@ function SummaryTile({ label, value }) {
 }
 
 /* ——— بياناتي: كل بيانات المخدوم المسجلة + الـ QR ——— */
-function KidMyData({ data }) {
+function KidMyData({ data, code }) {
   const [qr, setQr] = useState(null);
   const link = data.short_code
     ? `${window.location.origin}${window.location.pathname}?k=${encodeURIComponent(data.short_code)}`
@@ -181,7 +181,7 @@ function KidMyData({ data }) {
           <DataRow label="الفصل" value={data.class || '—'} />
           <DataRow label="الأسرة" value={data.family || '—'} />
           <DataRow label="كود الدخول" value={<span dir="ltr" className="font-mono tracking-widest">{data.short_code || '—'}</span>} />
-          <DataRow label="الرقم" value={<span dir="ltr">{data.phone || '—'}</span>} />
+          <DataRow label="الرقم" value={<PhoneEditor code={code} current={data.phone} />} />
           <DataRow label="عدد مرات الحضور" value={attended} />
         </dl>
 
@@ -206,6 +206,69 @@ function StatBox({ label, value }) {
     <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-2 text-center">
       <span className="text-lg font-black text-[#1d2f52]">{value}</span>
       <span className="text-xs font-semibold text-[#684a2c]">{label}</span>
+    </div>
+  );
+}
+
+// تعديل الرقم من الكارت: بيبعت طلب للخادم أو الأدمن يوافق عليه
+function PhoneEditor({ code, current }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  async function send() {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      const { data, error } = await supabase.rpc('kid_request_phone', { p_code: code, p_phone: value });
+      if (error) throw error;
+      if (data?.type === 'unknown') throw new Error('الكود مش صح');
+      setMsg('اتبعت طلب تغيير الرقم للموافقة ✓');
+      setEditing(false);
+      setValue('');
+    } catch (e) {
+      setErr(e.message || 'حصلت مشكلة، جرب تاني');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex flex-col gap-1">
+        <span dir="ltr">{current || '—'}</span>
+        <button
+          type="button"
+          onClick={() => { setEditing(true); setMsg(''); setErr(''); setValue(current ?? ''); }}
+          className="w-fit text-xs font-bold text-[#684a2c] underline"
+        >
+          تعديل الرقم
+        </button>
+        {msg && <span className="text-xs font-semibold text-emerald-700">{msg}</span>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <input
+        dir="ltr"
+        inputMode="tel"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="01xxxxxxxxx"
+        className="w-full rounded-lg border border-[#e9cfa3] bg-white px-2 py-1 text-sm font-bold text-[#1d2f52] outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
+      />
+      {err && <span role="alert" className="text-xs font-semibold text-red-600">{err}</span>}
+      <div className="flex gap-2">
+        <button type="button" onClick={send} disabled={busy || !value.trim()} className="flex-1 rounded-lg bg-[#684a2c] py-1 text-xs font-bold text-white disabled:opacity-50">
+          {busy ? 'بيتبعت...' : 'ابعت للموافقة'}
+        </button>
+        <button type="button" onClick={() => setEditing(false)} disabled={busy} className="flex-1 rounded-lg border border-[#cfa878] bg-white py-1 text-xs font-bold text-[#684a2c]">
+          إلغاء
+        </button>
+      </div>
     </div>
   );
 }
