@@ -34,6 +34,16 @@ export default function KidPublic({ code }) {
         if (!cancelled) {
           setData(d);
           setBoard(b ?? []);
+          // صور الترتيب بروابط موقتة (الـ bucket خاص): بنبدّل الروابط الخام لما ترجع
+          supabase.functions
+            .invoke('kid-photo', { body: { action: 'board' } })
+            .then(({ data: res }) => {
+              if (cancelled || !res?.urls) return;
+              setBoard((prev) => prev.map((row) => (
+                res.urls[String(row.kid_id)] ? { ...row, photo_url: res.urls[String(row.kid_id)] } : row
+              )));
+            })
+            .catch(() => {});
           setStarLevels(Array.isArray(cs?.star_levels) && cs.star_levels.length ? cs.star_levels : DEFAULT_STAR_LEVELS);
           setBoardSettings({ nameFormat: cs?.theme?.nameFormat ?? 'full', showGlobalRank: cs?.theme?.showGlobalRank ?? true });
           setAllEvents((evs ?? []).map((e) => e.name));
@@ -275,13 +285,7 @@ function KidMyData({ data, code }) {
 
       <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow">
         <div className="flex items-center gap-4">
-          {data.photo ? (
-            <img src={data.photo} alt={data.name} className="h-20 w-20 shrink-0 rounded-full object-cover" />
-          ) : (
-            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]">
-              {data.name.charAt(0)}
-            </div>
-          )}
+          <KidAvatar data={data} code={code} />
           <h3 className="min-w-0 text-xl font-black leading-snug text-[#1d2f52]">{data.name}</h3>
         </div>
 
@@ -316,6 +320,97 @@ function StatBox({ label, value }) {
       <span className="text-xs font-semibold text-[#684a2c]">{label}</span>
     </div>
   );
+}
+
+// صورة المخدوم: بتتعرض برابط موقت لو الـ bucket خاص، وتقدر تتغير بطلب للموافقة
+const PHOTO_MARK = '/storage/v1/object/public/kid-photos/';
+
+function KidAvatar({ data, code }) {
+  const [url, setUrl] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    if (!data.photo) { setUrl(null); return; }
+    if (!data.photo.includes(PHOTO_MARK)) { setUrl(data.photo); return; }
+    supabase.functions
+      .invoke('kid-photo', { body: { action: 'view', code } })
+      .then(({ data: res }) => { if (alive) setUrl(res?.url ?? null); })
+      .catch(() => { if (alive) setUrl(null); });
+    return () => { alive = false; };
+  }, [data.photo, code]);
+
+  async function pick(file) {
+    if (!file) return;
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      const b64 = await resizeToBase64(file, 800);
+      const { data: res, error } = await supabase.functions.invoke('kid-photo', {
+        body: { action: 'request', code, type: 'image/jpeg', data: b64 },
+      });
+      if (error) {
+        let text = 'حصلت مشكلة، جرب تاني';
+        try { text = (await error.context?.json())?.error ?? text; } catch { /* نكمل بالرسالة الافتراضية */ }
+        throw new Error(text);
+      }
+      if (res?.error) throw new Error(res.error);
+      setMsg('اتبعت طلب تغيير الصورة للموافقة ✓');
+    } catch (e) {
+      setErr(e.message || 'حصلت مشكلة، جرب تاني');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      {url ? (
+        <img src={url} alt={data.name} className="h-20 w-20 rounded-full object-cover" />
+      ) : (
+        <div className="grid h-20 w-20 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]">
+          {data.name.charAt(0)}
+        </div>
+      )}
+      <label className={`cursor-pointer text-xs font-bold text-[#684a2c] underline ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+        {busy ? 'بيتبعت...' : 'تغيير الصورة'}
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            pick(f);
+          }}
+        />
+      </label>
+      {msg && <span className="max-w-[9rem] text-center text-[11px] font-semibold text-emerald-700">{msg}</span>}
+      {err && <span role="alert" className="max-w-[9rem] text-center text-[11px] font-semibold text-red-600">{err}</span>}
+    </div>
+  );
+}
+
+// تصغير الصورة لحد 800 بكسل JPEG وتحويلها لـ base64 (من غير البادئة)
+function resizeToBase64(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const src = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(src);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      resolve(dataUrl.split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('الصورة مش مقروءة')); };
+    img.src = src;
+  });
 }
 
 // تعديل الرقم من الكارت: بيبعت طلب للخادم أو الأدمن يوافق عليه
