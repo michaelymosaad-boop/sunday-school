@@ -78,7 +78,7 @@ export default function KidPublic({ code }) {
   return (
     <Shell name={data.name} nav={<BottomNav tab={tab} setTab={setTab} />} bell={<KidBell code={code} />}>
       <main className="mb-4 min-w-0 rounded-[1.75rem] border border-[#e9cfa3] bg-white p-4 text-[#1d2f52] shadow-2xl">
-        {tab === 'home' && <KidSummary data={data} />}
+        {tab === 'home' && <KidSummary data={data} code={code} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
       </main>
@@ -87,7 +87,7 @@ export default function KidPublic({ code }) {
 }
 
 /* ——— الرئيسية: ملخص الخدمة زي شاشة الخادم والأدمن ——— */
-function KidSummary({ data }) {
+function KidSummary({ data, code }) {
   const [counts, setCounts] = useState(null);
 
   useEffect(() => {
