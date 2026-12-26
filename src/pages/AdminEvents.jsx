@@ -50,7 +50,7 @@ export default function AdminEvents() {
   async function load() {
     const { data, error } = await supabase
       .from('events')
-      .select('id,name,is_active,event_versions(*)')
+      .select('id,name,description,is_active,event_versions(*)')
       .order('id', { ascending: false });
     if (error) throw error;
     setEvents(data);
@@ -89,7 +89,7 @@ export default function AdminEvents() {
     run(async () => {
       const { data: ev, error } = await supabase
         .from('events')
-        .insert({ name: f.name, start_time: f.start, end_time: f.end || null })
+        .insert({ name: f.name, description: f.description || null, start_time: f.start, end_time: f.end || null })
         .select('id')
         .single();
       if (error) throw error;
@@ -109,7 +109,7 @@ export default function AdminEvents() {
   // ——— تعديل فعالية: نسخة جديدة سارية من تاريخ معين ———
   function saveEdit(ev, f) {
     run(async () => {
-      const { error: nErr } = await supabase.from('events').update({ name: f.name }).eq('id', ev.id);
+      const { error: nErr } = await supabase.from('events').update({ name: f.name, description: f.description || null }).eq('id', ev.id);
       if (nErr) throw nErr;
 
       const existing = (ev.event_versions ?? []).find((v) => v.effective_from === f.from);
@@ -168,6 +168,7 @@ export default function AdminEvents() {
             submitLabel="إضافة الفعالية"
             busy={busy}
             onSubmit={addEvent}
+            showDescription
             initial={{
               name: '', kind: 'weekly', weekdays: [5], dates: [], start: '09:00', end: '11:00', tiers: DEFAULT_TIERS,
             }}
@@ -301,8 +302,10 @@ export default function AdminEvents() {
                     busy={busy}
                     editing
                     onSubmit={(f) => saveEdit(ev, f)}
+                    showDescription
                     initial={{
                       name: ev.name,
+                      description: ev.description ?? '',
                       kind: current.kind,
                       weekdays: current.weekdays,
                       dates: current.dates,

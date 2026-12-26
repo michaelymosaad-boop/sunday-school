@@ -79,8 +79,9 @@ const firstWeekday = (days) => WEEK_ORDER.find((d) => days.includes(d));
 
 /* ——— فورم الإضافة / التعديل ———
    endOffset = عدد الأيام اللي بعد يوم البداية اللي الفعالية بتخلص فيه (0 = نفس اليوم) */
-export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit }) {
+export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit, showDescription = false }) {
   const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description ?? '');
   const [kind, setKind] = useState(initial.kind);
   const [weekdays, setWeekdays] = useState(initial.weekdays);
   const [dates, setDates] = useState(initial.dates);
@@ -143,7 +144,7 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
     if (editing && !from) return setLocalErr('اختار تاريخ التطبيق');
     if (tiers.some((t) => Number(t.points) < 0)) return setLocalErr('النقط لازم تكون صفر أو أكتر');
     setLocalErr('');
-    onSubmit({ name: n, kind, weekdays, dates, start, end, endOffset: offset, tiers, from });
+    onSubmit({ name: n, description: description.trim(), kind, weekdays, dates, start, end, endOffset: offset, tiers, from });
   }
 
   const chip = (on) =>
@@ -164,6 +165,19 @@ export function EventForm({ title, submitLabel, initial, busy, editing, onSubmit
           required
         />
       </label>
+
+      {showDescription && (
+        <label className="block space-y-1">
+          <span className="text-sm font-semibold text-slate-600">وصف الفعالية (اختياري، بيظهر للمخدوم)</span>
+          <textarea
+            className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            rows={3}
+            placeholder="اكتب وصف مختصر للفعالية"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+      )}
 
       {/* نوع الفعالية */}
       <div className="space-y-2">

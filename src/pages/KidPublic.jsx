@@ -81,8 +81,116 @@ export default function KidPublic({ code }) {
         {tab === 'home' && <KidSummary data={data} code={code} />}
         {tab === 'board' && <BoardTab data={data} board={board} meId={data.kid_id} boardSettings={boardSettings} />}
         {tab === 'points' && <PointsTab data={data} starLevels={starLevels} allEvents={allEvents} />}
+        {tab === 'events' && <KidEventsTab />}
       </main>
     </Shell>
+  );
+}
+
+/* ——— تاب الفاعليات: الفعاليات النشطة بوصفها وميعادها وفترات النقط ——— */
+const KID_WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const KID_TIER_NAMES = ['في الموعد', 'متأخر شوية', 'متأخر'];
+const cairoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const fmtKidTime = (t) => {
+  const [h, m] = String(t).split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+};
+const fmtKidDate = (d) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+
+// النسخة السارية النهارده: آخر نسخة بدأت قبل أو في النهارده
+function currentVersion(versions, today) {
+  const sorted = [...(versions ?? [])].sort((a, b) => b.effective_from.localeCompare(a.effective_from));
+  return sorted.find((v) => v.effective_from <= today) ?? null;
+}
+
+function KidEventsTab() {
+  const [events, setEvents] = useState(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from('events')
+      .select('id,name,description,is_active,event_versions(effective_from,kind,weekdays,dates,start_time,end_time,tiers)')
+      .eq('is_active', true)
+      .order('name')
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) setErr('ما قدرناش نحمّل الفاعليات دلوقتي');
+        else setEvents(data ?? []);
+      });
+    return () => { alive = false; };
+  }, []);
+
+  if (err) return <p className="text-center text-sm font-semibold text-red-600">{err}</p>;
+  if (!events) return <p className="text-center text-sm text-slate-500">جاري التحميل...</p>;
+
+  const today = cairoToday();
+  const items = events
+    .map((ev) => {
+      const v = currentVersion(ev.event_versions, today);
+      if (!v) return null;
+      if (v.kind === 'weekly') {
+        const when = `كل ${[...v.weekdays].sort().map((d) => KID_WEEKDAYS[d]).join('، ')}`;
+        return { ev, v, when, repeat: 'أسبوعي' };
+      }
+      // مرة واحدة / تواريخ محددة: بنعرض اللي جاي بس، والفاعلية اللي خلصت بتتخفي
+      const upcoming = [...(v.dates ?? [])].filter((d) => d >= today).sort();
+      if (upcoming.length === 0) return null;
+      return {
+        ev, v,
+        when: upcoming.map(fmtKidDate).join(' · '),
+        repeat: v.kind === 'once' ? 'مرة واحدة' : 'تواريخ محددة',
+      };
+    })
+    .filter(Boolean);
+
+  if (items.length === 0) {
+    return <p className="text-center text-sm text-slate-500">مفيش فاعليات قادمة دلوقتي</p>;
+  }
+
+  return (
+    <section aria-label="الفاعليات" className="flex flex-col gap-3">
+      <h2 className="text-lg font-black text-[#1d2f52]">الفاعليات</h2>
+      {items.map(({ ev, v, when, repeat }) => {
+        const tiers = [...(v.tiers ?? [])].sort((a, b) => a.position - b.position);
+        return (
+          <article key={ev.id} className="flex flex-col gap-2 rounded-2xl border border-[#e9cfa3] bg-[#fff8e4] p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="min-w-0 text-base font-black text-[#1d2f52]">{ev.name}</h3>
+              <span className="shrink-0 rounded-full bg-[#684a2c] px-2 py-0.5 text-xs font-bold text-white">{repeat}</span>
+            </div>
+            {ev.description && <p className="whitespace-pre-line text-sm text-[#5a4327]">{ev.description}</p>}
+            <dl className="grid grid-cols-1 gap-1 text-sm">
+              <div className="flex flex-wrap gap-1">
+                <dt className="font-bold text-[#7a5a2e]">الميعاد:</dt>
+                <dd className="font-semibold text-[#1d2f52]">
+                  {when} · {fmtKidTime(v.start_time)}
+                  {v.end_time ? ` إلى ${fmtKidTime(v.end_time)}` : ''}
+                </dd>
+              </div>
+            </dl>
+            {tiers.length > 0 && (
+              <div className="flex flex-col gap-1 rounded-xl bg-white p-2">
+                <p className="text-xs font-bold text-[#7a5a2e]">النقط حسب ميعاد الوصول</p>
+                {tiers.map((t) => (
+                  <div key={t.position} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-semibold text-[#1d2f52]">
+                      {KID_TIER_NAMES[t.position - 1] ?? `الفترة ${t.position}`}
+                      <span className="text-xs text-[#7a5a2e]">
+                        {' '}({t.up_to_minutes == null ? 'بعد كده' : `لحد ${t.up_to_minutes} دقيقة`})
+                      </span>
+                    </span>
+                    <span className="font-black text-[#684a2c]">{t.points} نقطة</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </section>
   );
 }
 
@@ -313,6 +421,7 @@ function BottomNav({ tab, setTab }) {
     { id: 'home', label: 'الرئيسية' },
     { id: 'board', label: 'الترتيب' },
     { id: 'points', label: 'نقاطي' },
+    { id: 'events', label: 'الفاعليات' },
   ];
   return (
     <nav aria-label="أقسام صفحة المخدوم" className="no-print flex w-full gap-2 rounded-2xl border border-[#e9cfa3] bg-[#3b2412] p-2 shadow-lg">
