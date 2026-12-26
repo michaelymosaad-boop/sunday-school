@@ -330,6 +330,7 @@ function KidAvatar({ data, code }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -367,29 +368,67 @@ function KidAvatar({ data, code }) {
 
   return (
     <div className="flex shrink-0 flex-col items-center gap-1">
-      {url ? (
-        <img src={url} alt={data.name} className="h-20 w-20 rounded-full object-cover" />
-      ) : (
-        <div className="grid h-20 w-20 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]">
-          {data.name.charAt(0)}
+      <button
+        type="button"
+        onClick={() => { setOpen(true); setMsg(''); setErr(''); }}
+        aria-label="عرض صورة المخدوم وتغييرها"
+        className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4af37]"
+      >
+        {url ? (
+          <img src={url} alt={data.name} className="h-20 w-20 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-20 w-20 place-items-center rounded-full bg-[#e9cfa3] text-2xl font-black text-[#3b2412]">
+            {data.name.charAt(0)}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => !busy && setOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="صورة المخدوم"
+            onClick={(e) => e.stopPropagation()}
+            className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            {url ? (
+              <img src={url} alt={data.name} className="aspect-square w-full max-w-[16rem] rounded-2xl object-cover" />
+            ) : (
+              <div className="grid aspect-square w-full max-w-[16rem] place-items-center rounded-2xl bg-[#e9cfa3] text-6xl font-black text-[#3b2412]">
+                {data.name.charAt(0)}
+              </div>
+            )}
+            <p className="text-center text-base font-black text-[#1d2f52]">{data.name}</p>
+
+            {msg && <p className="w-full rounded-xl bg-emerald-50 p-2 text-center text-sm font-semibold text-emerald-700">{msg}</p>}
+            {err && <p role="alert" className="w-full rounded-xl bg-red-50 p-2 text-center text-sm font-semibold text-red-600">{err}</p>}
+
+            <label className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#684a2c] text-sm font-bold text-white ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+              {busy ? 'بيتبعت...' : 'تغيير الصورة'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={busy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  pick(f);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              disabled={busy}
+              className="h-11 w-full rounded-xl border border-[#cfa878] bg-white text-sm font-bold text-[#684a2c]"
+            >
+              إغلاق
+            </button>
+          </div>
         </div>
       )}
-      <label className={`cursor-pointer text-xs font-bold text-[#684a2c] underline ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-        {busy ? 'بيتبعت...' : 'تغيير الصورة'}
-        <input
-          type="file"
-          accept="image/*"
-          className="hidden"
-          disabled={busy}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            pick(f);
-          }}
-        />
-      </label>
-      {msg && <span className="max-w-[9rem] text-center text-[11px] font-semibold text-emerald-700">{msg}</span>}
-      {err && <span role="alert" className="max-w-[9rem] text-center text-[11px] font-semibold text-red-600">{err}</span>}
     </div>
   );
 }
