@@ -351,9 +351,10 @@ function KidAvatar({ data, code }) {
         body: { action: 'request', code, type: 'image/jpeg', data: b64 },
       });
       if (error) {
-        let text = 'حصلت مشكلة، جرب تاني';
-        try { text = (await error.context?.json())?.error ?? text; } catch { /* نكمل بالرسالة الافتراضية */ }
-        throw new Error(text);
+        const status = error.context?.status ?? '';
+        let text = '';
+        try { const j = await error.context?.json(); text = j?.error ?? j?.message ?? ''; } catch { /* مفيش JSON */ }
+        throw new Error(text || `حصلت مشكلة (${status || 'بدون كود'})، جرب تاني`);
       }
       if (res?.error) throw new Error(res.error);
       setMsg('اتبعت طلب تغيير الصورة للموافقة ✓');
